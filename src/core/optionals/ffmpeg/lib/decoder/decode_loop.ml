@@ -864,9 +864,9 @@ let decode t buffer =
       t.buffer <- Some buffer;
       step t)
 
-(* Copy fields shorter than the longest field end with a gap, which carries no
-   data. *)
-let pad_copy_fields t generator =
+(* A copy-only track keeps every packet: shorter fields end with a gap, which
+   carries no data. *)
+let pad_to_longest t generator =
   let longest =
     List.fold_left
       (fun l e -> max l (Generator.field_length generator e.stream.field))
@@ -876,7 +876,7 @@ let pad_copy_fields t generator =
     (fun e ->
       let field = e.stream.Stream_description.field in
       let missing = longest - Generator.field_length generator field in
-      if e.kind = `Copy && missing > 0 then
+      if missing > 0 then
         Generator.put generator field
           (Ffmpeg_content.Copy.lift_data
              (Ffmpeg_content.Copy.Data.make ~length:missing
@@ -884,8 +884,8 @@ let pad_copy_fields t generator =
                    (Stream_description.copy_params e.stream)))))
     (non_sparse t)
 
-(* Decoded content past the shortest field cannot be aligned with the other
-   fields. Left in place, it would lead them into the next track. *)
+(* Content past the shortest field cannot be aligned with the other fields.
+   Left in place, it would lead them into the next track. *)
 let cut_to_shortest t generator =
   let fields = List.map (fun e -> e.stream.field) (non_sparse t) in
   match List.map (Generator.field_length generator) fields with
@@ -901,8 +901,9 @@ let cut_to_shortest t generator =
 
 let end_track_unlocked t buffer =
   let generator = buffer.Decoder.generator in
-  pad_copy_fields t generator;
-  cut_to_shortest t generator;
+  if List.for_all (fun e -> e.kind = `Copy) (non_sparse t) then
+    pad_to_longest t generator
+  else cut_to_shortest t generator;
   Generator.add_track_mark generator
 
 let end_track t buffer = locked t (fun () -> end_track_unlocked t buffer)
