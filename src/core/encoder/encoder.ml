@@ -174,6 +174,7 @@ type hls_id3_mode = [ `None | `In_stream | `Prepended ]
 type hls_piece =
   | Bytes of Strings.t
   | Split of { time : int }
+  | Restarting of { time : int }
   | Restart of { time : int; init : string option }
 
 type hls_ready = { init : string option; pieces : hls_piece list }

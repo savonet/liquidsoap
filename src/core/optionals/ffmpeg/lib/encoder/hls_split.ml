@@ -14,6 +14,8 @@ type t = {
   (* Fields with a packet in the current container, and its start time. *)
   mutable started : string list;
   mutable container_time : int;
+  (* Restart times not yet announced, latest first. *)
+  mutable restarts : int list;
 }
 
 let create ~fields ~init_length () =
@@ -26,6 +28,7 @@ let create ~fields ~init_length () =
     requests = [];
     started = [];
     container_time = 0;
+    restarts = [];
   }
 
 let buffer t = t.buffer
@@ -38,10 +41,10 @@ let all_key t = List.for_all (fun (_, k) -> !k) t.streams
 let inter_coded_fields t =
   List.filter_map (fun (f, k) -> if !k then None else Some f) t.streams
 
+(* A sync can ask for a time before a pending grid request. *)
 let request t time =
-  match List.rev t.requests with
-    | last :: _ when last >= time -> ()
-    | _ -> t.requests <- t.requests @ [time]
+  if not (List.mem time t.requests) then
+    t.requests <- List.sort compare (time :: t.requests)
 
 let accept t c =
   t.marks <-
@@ -93,6 +96,7 @@ let packet t ~flush ~field ~key ~time =
         if not key then all_key := false
 
 let container_start t ~first ~time =
+  if not first then t.restarts <- time :: t.restarts;
   t.candidates <- [];
   t.started <- [];
   t.container_time <- time;
@@ -129,6 +133,10 @@ let take t =
                   rest)
     | marks -> (init, limit, bytes pos limit acc, marks)
   in
+  let announced =
+    List.rev_map (fun time -> Encoder.Restarting { time }) t.restarts
+  in
+  t.restarts <- [];
   let init, consumed, pieces, marks = go ~init:None 0 [] t.marks in
   let rest = Buffer.sub t.buffer consumed (Buffer.length t.buffer - consumed) in
   Buffer.clear t.buffer;
@@ -136,4 +144,4 @@ let take t =
   t.marks <- List.map (fun (o, m) -> (o - consumed, m)) marks;
   t.candidates <-
     List.map (fun c -> { c with offset = c.offset - consumed }) t.candidates;
-  { init; pieces = List.rev pieces }
+  { init; pieces = announced @ List.rev pieces }

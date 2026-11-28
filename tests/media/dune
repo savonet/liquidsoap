@@ -1430,6 +1430,7 @@
   (alias test_hls_bound)
   (alias test_hls_mpegts_pat_pmt)
   (alias test_hls_restart)
+  (alias test_hls_restart_off_grid)
   (alias test_hls_timed_id3)
   (alias test_hls_init_segments)
   (alias test_hls_main_playlist_codecs)
@@ -1675,6 +1676,42 @@
 (rule
  (alias mediatest)
  (package liquidsoap)
+ (target hls-restart-high-short.mkv)
+ (action
+  (run
+   ffmpeg
+   -hide_banner
+   -loglevel
+   error
+   -f
+   lavfi
+   -i
+   "testsrc=duration=7.12:size=320x240:rate=25"
+   -f
+   lavfi
+   -i
+   "sine=frequency=440:duration=7.12:sample_rate=44100"
+   -c:v
+   libx264
+   -profile:v
+   high
+   -pix_fmt
+   yuv420p
+   -g
+   50
+   -keyint_min
+   50
+   -sc_threshold
+   0
+   -c:a
+   aac
+   -ac
+   2
+   %{target})))
+
+(rule
+ (alias mediatest)
+ (package liquidsoap)
  (target hls-restart-baseline.mkv)
  (action
   (run
@@ -1785,6 +1822,29 @@
    hls_restart.liq
    --
    hls-restart-high.mkv
+   hls-restart-baseline.mkv)))
+
+(rule
+ (alias test_hls_restart_off_grid)
+ (package liquidsoap)
+ (deps
+  hls-restart-high-short.mkv
+  hls-restart-baseline.mkv
+  hls_lib.liq
+  hls_restart.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   "HLS container restart at an off-grid copy switch"
+   liquidsoap
+   hls_restart.liq
+   --
+   hls-restart-high-short.mkv
    hls-restart-baseline.mkv)))
 
 (rule

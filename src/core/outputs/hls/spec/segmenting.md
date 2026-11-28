@@ -84,8 +84,9 @@ has key frames, and the output has no say in where they are.
 The **request** passed to the encoder with each chunk is the next media
 time at which the output wants a split point: the first grid boundary at or
 after the chunk's media time (and after 0), or a pending sync time (§7) when
-that comes first. A free-split encoder makes a split point there; a
-key-frame variant's split points do not depend on it.
+that comes first. A free-split encoder makes a split point there, even when
+the request is before one it was given earlier; a key-frame variant's split
+points do not depend on it.
 
 ## 3. Applying pieces
 
@@ -94,7 +95,7 @@ The pieces an encoder returns for a chunk are applied in order:
 - **Bytes**: appended to the open segment.
 - **Split** `{time}`: recorded (§2) if after the segment's start, then
   pending sync cuts (§7) and the variant's cut rule (§4) run.
-- **Restart** `{time, init}`: §8.
+- **Restarting** `{time}`, **Restart** `{time, init}`: §8.
 
 ## 4. The cut rule
 
@@ -271,19 +272,35 @@ one variant and one in another, so counts can differ by one after it.
 
 ## 8. Container restart
 
-On `Restart {time, init}` in one variant:
+A discontinuity is synchronous: every variant cuts at it, and no media
+timestamped before it is in a segment at or after it, in any variant. This
+is the output's half of a track boundary; the source's half is that a track
+carries no media of the track before it
+([decoder.md §13.1](../../../optionals/ffmpeg/spec/decoder.md#131-end-of-input)).
 
-1. Its open segment is cut at (`time`, current byte position) (§4.1); the
-   new segment is discontinuous and takes `init` as its init segment
-   ([files.md §6](files.md#6-init-segments)).
-2. A discontinuous sync cut at `time` (§7) is made in every other variant.
-   A variant that restarts at the same `time` (copied streams of one
-   source) takes its own restart as that cut.
+On `Restarting {time}` in one variant, a discontinuous sync cut at `time`
+(§7) is made in every other variant. An encoder announces a restart in the
+call that decides it (encoder-contract.md §5), so the other variants have
+not passed `time` by more than one chunk. Variants encoded after it in the
+same chunk take `time` as their request (operator.md §4).
+
+On `Restart {time, init}`, the variant's open segment is cut at (`time`,
+current byte position) (§4.1); the new segment is discontinuous and takes
+`init` as its init segment ([files.md §6](files.md#6-init-segments)). A
+variant that restarts at the same `time` (copied streams of one source)
+takes its own restart as the sync cut.
 
 A restart is a split point, a discontinuity and possibly a new init
-segment at once; the three land on the same segment. A `Restart` may reach
-the output after other variants have passed `time`; they cut at their next
-split point, and the mismatch of §7 covers the content in between.
+segment at once; the three land on the same segment. Since a sync cut is at
+the first split point at or after `time`, media of the new track can be in
+the segment before the discontinuity, never the reverse, and only up to
+that split point: within one codec frame in a free-split variant, up to the
+next key frame in a key-frame variant that does not itself restart (§7).
+
+Reason: an fMP4 muxer writes the new init segment with the first fragment
+after it, so the `Restart` that carries it reaches the output up to a
+segment later. Cutting the other variants then puts that much media of the
+new track before their discontinuity.
 
 ## 9. Warnings
 

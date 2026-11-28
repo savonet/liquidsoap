@@ -58,11 +58,17 @@ def media_packets(seg, kind) =
   )
 end
 
-def check_variant(name, p, kind, j) =
+# [grid_origin]: where the variant's grid starts after the switch. Copied
+# video is cut at the second file's key frames, which count from the switch.
+def check_variant(name, p, kind, j, ~grid_origin) =
   starts = hls_test.starts(p.segments)
   t = list.nth(starts, j)
+
+  # Nothing from before the switch is after the discontinuity.
   hls_test.check(
-    switch_time() > 0. and abs(t - switch_time()) <= tolerance,
+    switch_time() > 0.
+    and t >= switch_time() - 0.001
+    and t - switch_time() <= tolerance,
     "#{name}: the discontinuous segment starts at #{t}, the switch is at #{
       switch_time()
     }"
@@ -88,9 +94,10 @@ def check_variant(name, p, kind, j) =
       if
         i > j and i < list.length(starts) - 1
       then
-        k = float(int_of_float(start / 2. + 0.5)) * 2.
+        origin = grid_origin(t)
+        k = float(int_of_float((start - origin) / 2. + 0.5)) * 2.
         hls_test.check(
-          abs(start - k) <= tolerance,
+          abs(start - origin - k) <= tolerance,
           "#{name}: segment #{i} starts at #{start}, off the 2 s grid"
         )
       end,
@@ -131,8 +138,14 @@ def check() =
     ),
     "video: no EXT-X-MAP line names #{map_after}"
   )
-  check_variant("video", video_pl, "video", j)
-  check_variant("audio", audio_pl, "audio", list.hd(da))
+  check_variant("video", video_pl, "video", j, grid_origin=fun (t) -> t)
+  check_variant(
+    "audio",
+    audio_pl,
+    "audio",
+    list.hd(da),
+    grid_origin=fun (_) -> 0.
+  )
   hls_test.done(14)
 end
 

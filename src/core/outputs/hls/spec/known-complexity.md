@@ -632,18 +632,23 @@ media whose codec headers change between files, for instance.
 
 **What went wrong.** Codec header changes were rejected or broke the
 variant. Re-encoded audio restarted its timeline at zero after a restart.
+An encoded audio variant cut a segment after a switch off the grid: the
+fMP4 muxer writes the new init segment with the next fragment, and the
+restart reached the other variants only then (#5729).
 
 **Why it is hard.** A restart is a split point, a discontinuity and possibly
 a new init segment at once, and the three must land on the same segment. It
 happens in the middle of the encoder's output, so the output learns of it
-through the encoder and not from its own schedule. Timestamps must keep
-increasing across it.
+through the encoder and not from its own schedule, possibly a segment
+late. Timestamps must keep increasing across it.
 
 **How to tell.** Binding: copy two files whose H.264 extradata differ into
 an fMP4 variant: the segment after the switch is marked discontinuous, is
 preceded by the new init segment's URI, and starts with a key packet;
-timestamps keep increasing. The grid does not move. Incidental: whether the
-segment before the switch is short.
+timestamps keep increasing. With a switch off the grid, every variant's
+discontinuous segment starts within one codec frame after the switch. The
+grid of an encoded variant does not move. Incidental: whether the segment
+before the switch is short.
 
 **Evidence.** 4bf0f1d12 (CHANGES "HLS with MP4 segments starts a new segment
 after a discontinuity"). Recurred 1 time.

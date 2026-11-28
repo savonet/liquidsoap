@@ -103,6 +103,8 @@ type factory = pos:Pos.t option -> string -> Frame.Metadata.Export.t -> encoder
     - [Bytes]: output bytes;
     - [Split]: a position where a segment may start, [time] the media time of
       what follows;
+    - [Restarting]: a container restart at [time], announced as soon as it is
+      decided, before its [Restart];
     - [Restart]: a split point that also starts a new container, with its init
       segment.
 
@@ -120,6 +122,7 @@ type hls_id3_mode = [ `None | `In_stream | `Prepended ]
 type hls_piece =
   | Bytes of Strings.t
   | Split of { time : int }
+  | Restarting of { time : int }
   | Restart of { time : int; init : string option }
 
 type hls_ready = { init : string option; pieces : hls_piece list }

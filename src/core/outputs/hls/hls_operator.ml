@@ -1018,10 +1018,7 @@ class output p =
           | Encoder.Bytes b -> Segmenter.add_bytes r.segmenter b
           | Encoder.Split { time } ->
               Segmenter.split r.segmenter ~cadence:(Variant.cadence r) ~time
-          | Encoder.Restart { time; init } ->
-              self#set_init v init;
-              Segmenter.restart r.segmenter ~time;
-              r.properties <- Some (Variant.read_properties r.encoder);
+          | Encoder.Restarting { time } ->
               List.iter
                 (fun other ->
                   if other != v then
@@ -1030,7 +1027,11 @@ class output p =
                         Segmenter.sync r.Variant.segmenter ~time
                           ~discontinuous:true)
                       other.Variant.run)
-                variants)
+                variants
+          | Encoder.Restart { time; init } ->
+              self#set_init v init;
+              Segmenter.restart r.segmenter ~time;
+              r.properties <- Some (Variant.read_properties r.encoder))
         pieces
 
     (* spec/operator.md §4.1: one offset for every variant, the largest
@@ -1095,12 +1096,14 @@ class output p =
         in
         let in_stream = self#take_metadata ~time in
         self#take_tag_cut ~time;
-        let pieces =
-          List.map
-            (fun v ->
-              let r = Option.get v.Variant.run in
-              if offset_set then Segmenter.ensure_open r.segmenter;
-              let boundary = Segmenter.request r.segmenter in
+        (* One variant at a time: a restart announced by one variant is a
+           request of the variants encoded after it in the same chunk. *)
+        List.iter
+          (fun v ->
+            let r = Option.get v.Variant.run in
+            if offset_set then Segmenter.ensure_open r.segmenter;
+            let boundary = Segmenter.request r.segmenter in
+            let pieces =
               if r.properties <> None then
                 r.encoder.split_encode ~boundary chunk
               else (
@@ -1111,15 +1114,11 @@ class output p =
                          wrote what it held. *)
                       if (not offset_set) && ready.pieces <> [] then
                         self#settle_offset ~force:true ();
-                      self#apply_init v r ready))
-            variants
-        in
-        List.iter2
-          (fun v pieces ->
-            let r = Option.get v.Variant.run in
+                      self#apply_init v r ready)
+            in
             Segmenter.advance r.segmenter length;
             self#apply_pieces v pieces)
-          variants pieces;
+          variants;
         List.iter
           (fun v ->
             match (v.Variant.metadata, v.run) with

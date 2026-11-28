@@ -99,12 +99,16 @@ whose format has a header MUST NOT return empty init bytes.
 - `Split {time}`: a position where a segment may start; `time` is the media
   time of what follows. Every stream's first packet after it is a key
   packet.
+- `Restarting {time}`: a container restart at `time`, returned by the call
+  whose chunk starts the new container, before the init segment is known.
+  Every `Restart` but the first container's is announced this way first.
 - `Restart {time, init}`: a split point that also starts a new container;
   `init` its init segment or none.
 
 `boundary` is the request ([segmenting.md §2](segmenting.md#2-segments-in-memory)).
 An encoder whose streams are all-key has a split point within one codec
-frame after it. An encoder with key frames has a split point at each of
+frame after it, also when the request is before one it was given earlier
+(a sync cut, [segmenting.md §7](segmenting.md#7-output-wide-cuts)). An encoder with key frames has a split point at each of
 them and does not place them by the request.
 
 An encoder that encodes video SHOULD default its key-frame interval from
