@@ -28,6 +28,8 @@ not registered (I2). Absent descriptions and pad names do not make it fail
   instances.
 - **Kept alive by**: every dependent handle of §2.2 (L3).
 - **Release**: by collection only.
+- **Accounting**: reports a fixed estimate of a configured graph's native
+  memory (L9), so abandoned graphs are collected on a normal major cycle.
 - **Guard**: §6.2.
 - **States**:
 
