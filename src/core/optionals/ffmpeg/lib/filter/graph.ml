@@ -706,6 +706,17 @@ let read_sink t ~field ~handler ~at_end ~process mode =
         in
         go ()
 
+(* §13.2: graph inputs stamp one timeline shared by every input, so the first
+   PTS of a generation re-aligns the sinks; [timeline] keeps positions
+   increasing. *)
+let generation_anchor ~timeline ~time_base frame =
+  match
+    Option.bind (Avutil.Frame.pts frame)
+      (Time_base.rescale_int64 ~src:time_base ~dst:(Time_base.main ()))
+  with
+    | Some position -> max timeline position
+    | None -> timeline
+
 let audio_sink t ~element ~field ~pass_metadata =
   let handler = ref None in
   let time_base = ref (Time_base.main ()) in
@@ -715,6 +726,7 @@ let audio_sink t ~element ~field ~pass_metadata =
   let start = ref 0 in
   let samples = ref 0 in
   let timeline = ref 0 in
+  let anchored = ref false in
   let seen = Hashtbl.create 10 in
   let pending = ref [] in
   let emit _ frame =
@@ -738,12 +750,15 @@ let audio_sink t ~element ~field ~pass_metadata =
          (Ffmpeg_content.Audio.Data.of_run
             (Ffmpeg_content.Audio.get_params format)
             (Ffmpeg_content.Audio.Data.run ~source_id:(generation_source_id t)
-               ~time_base:(Time_base.main ()) ~length:(next - position)
-               [(0, frame)])));
+               ~time_base:(Time_base.main ()) ~length:(next - !timeline)
+               [(position - !timeline, frame)])));
     timeline := next;
     mark_produced t
   in
   let process frame =
+    if not !anchored then (
+      anchored := true;
+      start := generation_anchor ~timeline:!timeline ~time_base:!time_base frame);
     pending :=
       !pending @ sink_entries ~seen ~pass_metadata ~time_base:!time_base frame;
     Conformer.Audio.convert (Option.get !conformer) ~time_base:!time_base emit
@@ -761,7 +776,7 @@ let audio_sink t ~element ~field ~pass_metadata =
         time_base := Avfilter.time_base output.context;
         at_end := false;
         Hashtbl.reset seen;
-        start := !timeline;
+        anchored := false;
         samples := 0);
     read = read_sink t ~field ~handler ~at_end ~process;
     at_end = (fun () -> !at_end);
@@ -795,6 +810,7 @@ let video_sink t ~element ~field ~pass_metadata =
   let format = ref None in
   let timeline = ref 0 in
   let helper = ref None in
+  let gap = ref 0 in
   let last_pts = ref None in
   let seen = Hashtbl.create 10 in
   let carried = ref [] in
@@ -815,7 +831,8 @@ let video_sink t ~element ~field ~pass_metadata =
   in
   let emit { Duration.length; items } =
     if length > 0 then (
-      let position = !timeline in
+      let position = !timeline + !gap in
+      gap := 0;
       List.iter
         (fun f -> Avutil.Frame.set_pts f (Some (Int64.of_int position)))
         items;
@@ -831,8 +848,9 @@ let video_sink t ~element ~field ~pass_metadata =
            (Ffmpeg_content.Video.Data.of_run
               (Ffmpeg_content.Video.get_params format)
               (Ffmpeg_content.Video.Data.run ~source_id:(generation_source_id t)
-                 ~time_base:(Time_base.main ()) ~length
-                 (List.map (fun f -> (0, f)) items))));
+                 ~time_base:(Time_base.main ())
+                 ~length:(position + length - !timeline)
+                 (List.map (fun f -> (position - !timeline, f)) items))));
       timeline := position + length;
       mark_produced t)
   in
@@ -859,7 +877,12 @@ let video_sink t ~element ~field ~pass_metadata =
           new_helper (Option.value ~default:!timeline (flush_helper ()))
       | _ -> ());
     if pts <> None then last_pts := pts;
-    if !helper = None then new_helper !timeline;
+    if !helper = None then (
+      let start =
+        generation_anchor ~timeline:!timeline ~time_base:!time_base frame
+      in
+      gap := start - !timeline;
+      new_helper start);
     match Duration.push (Option.get !helper) frame with
       | `Chunk chunk -> emit chunk
       | `Nothing | `Dropped | `Discontinuity _ -> ()
@@ -903,6 +926,7 @@ let video_sink t ~element ~field ~pass_metadata =
         conformer := Some (Conformer.Video.create ~log:t.log f);
         handler := None;
         helper := None;
+        gap := 0;
         timeline := 0;
         carried := [];
         Queue.clear entries);
