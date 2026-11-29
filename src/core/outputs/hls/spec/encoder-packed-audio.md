@@ -15,7 +15,8 @@ holding its timestamp. These writers build that tag.
 ## 2. Calls and order
 
 As the contract. The writer counts media time as the sum of the chunk
-lengths it has received.
+lengths it has received. `initial_delay` answers 0. Its bytes are held
+until `set_offset`, which is added to every timestamp of §7.
 
 ## 3. ID3 mode
 

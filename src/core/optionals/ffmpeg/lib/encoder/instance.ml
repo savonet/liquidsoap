@@ -110,7 +110,7 @@ let marking_muxers =
   @ F.iso_family
 
 let open_container ?interrupt
-    ?(on_packet = fun _ ~key:_ ~time:_ ~write -> write ())
+    ?(on_packet = fun _ ~key:_ ~time:_ ~dts:_ ~write -> write ())
     ?(on_sync_point = fun () -> ()) ?direct ?filename ~log ~(format : F.t) ~pos
     ~buffer () =
   let opts = Opts.of_list (convert_container_opts pos format.opts) in
@@ -236,7 +236,15 @@ let open_container ?interrupt
                        ~on_packet:(on_packet field) encoded output) ))
         format.streams
     in
-    { output; muxer; copy; tracks; streams_created = false; wait_start = None }
+    {
+      output;
+      muxer;
+      copy;
+      tracks;
+      streams_created = false;
+      flushed = false;
+      wait_start = None;
+    }
   with exn -> release_and_raise exn
 
 let copy_tracks c =

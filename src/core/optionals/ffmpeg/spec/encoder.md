@@ -470,6 +470,9 @@ can be useful:
    A candidate decided by a key packet that takes a candidate of its own is
    dropped in favour of that one: the two are one split point, and keeping
    both would leave a segment of a few packets between them.
+   The candidate before a stream's first packet in a container has the
+   container's start time, not the packet's: at the packet's time it would
+   cut a segment of the other streams' earlier packets alone.
 3. Bytes written after an undecided candidate are held by the writer and
    written into the sink in order once it is decided, the candidate's
    `access_point` before them when it is accepted; no byte is dropped.

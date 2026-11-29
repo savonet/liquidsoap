@@ -149,13 +149,18 @@ non-empty chunk, in order:
 1. Metadata starting in the chunk is given to every variant
    ([metadata.md §1](metadata.md#1-track-metadata)); a cut on metadata is
    requested if due ([metadata.md §4](metadata.md#4-cuts-on-metadata-and-tags)).
-2. For each variant: open a segment if none is open
-   ([segmenting.md §6](segmenting.md#6-opening-a-segment)); hand the chunk to
-   the writer, with the split request in its sink
-   ([encoder-contract.md §2](encoder-contract.md#2-calls-and-order)).
-3. For each variant: the media time advances by the chunk's length, then
-   the pieces are applied
-   ([segmenting.md §3](segmenting.md#3-applying-pieces)).
+2. For each variant in turn: once the run's offset is set, open a segment
+   if none is open ([segmenting.md §6](segmenting.md#6-opening-a-segment));
+   hand the chunk to the writer, with the split request in its sink
+   ([encoder-contract.md §2](encoder-contract.md#2-calls-and-order));
+   advance the media time by the chunk's length; apply the pieces
+   ([segmenting.md §3](segmenting.md#3-applying-pieces)). Reason: a restart
+   one variant announces is the request of the variants encoded after it
+   in the same chunk
+   ([segmenting.md §8](segmenting.md#8-container-restart)).
+3. Until the run's offset is set, the offset step of
+   [encoder-contract.md §2](encoder-contract.md#2-calls-and-order). A stop
+   before it is set runs that step first, final, when the run has media.
 
 ## 5. Methods and callbacks
 

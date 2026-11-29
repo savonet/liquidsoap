@@ -30,6 +30,8 @@ MP3, AC-3 and E-AC-3, mode prepended, and `id3 = false` is rejected; any
 other muxer, mode none, and `id3 = true` is rejected.
 [encoder.md §8.1](../../../optionals/ffmpeg/spec/encoder.md#81-id3-mode).
 
+`initial_delay` and `set_offset`: [encoder.md §8.9](../../../optionals/ffmpeg/spec/encoder.md#89-initial-offset).
+
 ## 4. The first stream start
 
 No stream start until the container header is known; then the header as the

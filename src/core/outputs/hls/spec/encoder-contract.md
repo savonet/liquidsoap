@@ -33,12 +33,13 @@ output's ([encoder.md §3.3](../../../encoder/spec/encoder.md#33-frames-in)).
 
 In this tree's terms, the writer's items are:
 
-| This tree             | Writer                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------- |
-| init segment          | the header of a stream start                                                                |
-| split point at `time` | `access_point(time)`, and the stream start that begins each stream                          |
-| restart               | a later `stream_start(header_length, time)`: a split point that also starts a new container |
-| pieces                | the bytes and markers a call writes into the sink, in order                                 |
+| This tree             | Writer                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| init segment          | the header of a stream start                                                                           |
+| split point at `time` | `access_point(time)`, and the stream start that begins each stream                                     |
+| restart               | a later `stream_start(header_length, time)`: a split point that also starts a new container            |
+| restart announcement  | `restarting(time)`, marked by the write whose chunk starts a new container, before its header is known |
+| pieces                | the bytes and markers a call writes into the sink, in order                                            |
 
 ## 2. Calls and order
 
@@ -49,7 +50,7 @@ In this tree's terms, the writer's items are:
    the ID3 mode of §3) without building a writer
    ([encoder.md §1](../../../encoder/spec/encoder.md#1-registry), item 4).
    Reading the ID3 mode is not a call on a writer: it is a function of the
-   configuration, needed at evaluation, so the writer's calls are items 2–6
+   configuration, needed at evaluation, so the writer's calls are items 2–7
    only.
 2. A new writer is built for each variant at the start of every run, with
    the variant name for its logs
@@ -58,14 +59,35 @@ In this tree's terms, the writer's items are:
    chunk's **split request**, the media time of
    [segmenting.md §2](segmenting.md#2-segments-in-memory); the writer reads
    it from its sink while it writes that chunk.
-4. At every segment open: `insert_id3` when the variant's ID3 mode is
+4. Until the run's offset is set, after each chunk: `initial_delay
+~final:false` on every variant. It answers how far before media time 0
+   the variant's first timestamp lies, the lowest first DTS of its audio
+   and video streams: `Known`, or `Partial` with the lowest so far while one
+   of them has produced no packet. Until the offset is set the writer
+   writes nothing into its sink, except after a container restart, which
+   writes what it held with the variant's own offset. Once every variant
+   answers `Known`, or after 10 s of media time, or when a writer writes
+   into its sink first (the partial answers counting, and logged),
+   `set_offset` with the largest answer on every variant, and each
+   variant's first segment opens at media time 0. At a stop of a run with
+   media, `initial_delay ~final:true` flushes the codecs first, so that
+   every answer is `Known`; a failure there is logged and the stop goes on.
+   A packet of a stream that had none when the offset was set, and that
+   falls below it, is dropped and logged. Every timestamp a writer writes,
+   ID3 timestamps included, is media time plus the offset. Reason: one
+   offset for all streams and variants keeps their timestamps matching
+   (lip-sync, and RFC 8216 §6.2.4 across variants), and none is negative,
+   which MPEG-TS cannot store: its 33-bit timestamps wrap. The first DTS is
+   measured, not read from the codec: a codec may report a reordering delay
+   below its real one.
+5. At every segment open: `insert_id3` when the variant's ID3 mode is
    prepended, the first segment included, before the first `write`.
    `insert_id3` for in-stream ID3 at the times of
    [metadata.md §2](metadata.md#2-id3).
-5. `end(clean)` once, at the end of a run that ends on a stop (§8);
+6. `end(clean)` once, at the end of a run that ends on a stop (§8);
    `end(abandoned)` once, at the end of a run that ends on an error
    ([operator.md §6](operator.md#6-errors-and-reopening)).
-6. Properties (§6) once the writer's first stream start has been written.
+7. Properties (§6) once the writer's first stream start has been written.
 
 One caller makes every call: the output's streaming work
 ([encoder.md §7](../../../encoder/spec/encoder.md#7-concurrency)). The
@@ -107,8 +129,13 @@ After its first stream start, a writer writes bytes, access points and
 restarts (§1) in byte order. At an access point every stream's next packet
 is a key packet. A restart's header is its init segment, or none.
 
+Every restart but the first container's is announced first, by a
+`restarting(time)` mark in the write that decides it.
+
 A writer whose streams are all-key marks an access point within one codec
-frame after each split request. A writer with key frames marks one at each
+frame after each split request, also when the request is before one it was
+given earlier (a sync cut,
+[segmenting.md §7](segmenting.md#7-output-wide-cuts)). A writer with key frames marks one at each
 of them and does not place them by the request.
 
 A writer that encodes video SHOULD default its key-frame interval from `D`
