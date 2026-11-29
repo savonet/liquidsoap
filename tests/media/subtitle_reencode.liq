@@ -11,7 +11,13 @@ input_source = once(input_source)
 
 clock.assign_new(id="encode", sync="none", [input_source])
 
+# The output is stopped once its file is written: restarted, it would open
+# the file again, empty.
+stop_output = ref(fun () -> ())
+
 def on_close(_) =
+  stop_output()
+
   # Now re-encode subtitles from the generated MKV
   let {video = v2} = source.tracks(input.ffmpeg("subtitle_reencode_input.mkv"))
   let {subtitles = sub2} =
@@ -36,19 +42,22 @@ def on_close(_) =
   )
 end
 
-output.file(
-  fallible=true,
-  on_close=on_close,
-  reopen_on_error=fun (_) ->
-    begin
-      test.fail()
-      null
-    end,
-  %ffmpeg(
-    format = "matroska",
-    %video(codec = "libx264"),
-    %subtitles(codec = "subrip")
-  ),
-  "subtitle_reencode_input.mkv",
-  input_source
-)
+o =
+  output.file(
+    fallible=true,
+    on_close=on_close,
+    reopen_on_error=fun (_) ->
+      begin
+        test.fail()
+        null
+      end,
+    %ffmpeg(
+      format = "matroska",
+      %video(codec = "libx264"),
+      %subtitles(codec = "subrip")
+    ),
+    "subtitle_reencode_input.mkv",
+    input_source
+  )
+
+stop_output := o.stop

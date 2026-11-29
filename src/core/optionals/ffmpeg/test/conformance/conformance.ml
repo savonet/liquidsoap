@@ -1380,22 +1380,66 @@ let with_stalled_peer ~send f =
       ignore (Unix.waitpid [] pid))
     (fun () -> f port)
 
+(* A peer on a loopback port, in a child process: it accepts one connection
+   and writes what it receives to [path] until the connection closes. Returns
+   the port and the child's pid. *)
+let recording_peer ~path () =
+  let socket = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
+  Unix.setsockopt socket Unix.SO_REUSEADDR true;
+  Unix.bind socket (Unix.ADDR_INET (Unix.inet_addr_loopback, 0));
+  Unix.listen socket 1;
+  let port =
+    match Unix.getsockname socket with
+      | Unix.ADDR_INET (_, port) -> port
+      | _ -> fail "recording peer: no port"
+  in
+  match Unix.fork () with
+    | 0 ->
+        (try
+           let client, _ = Unix.accept socket in
+           Out_channel.with_open_bin path (fun out ->
+               let buffer = Bytes.create 65536 in
+               let rec copy () =
+                 match Unix.read client buffer 0 (Bytes.length buffer) with
+                   | 0 -> ()
+                   | length ->
+                       Out_channel.output out buffer 0 length;
+                       copy ()
+               in
+               copy ())
+         with _ -> ());
+        Unix._exit 0
+    | pid ->
+        Unix.close socket;
+        (port, pid)
+
 (* io.md §11: output.url's start/stop methods and restart policy; io.md §3: a
    blocking read or write that outlasts [timeout] on a stalled peer. *)
 let io () =
+  let port, pid = recording_peer ~path:"url_lifecycle.ts" () in
   let log =
-    run_ok "url_lifecycle"
-      {|o = output.url(start=false, url="url_lifecycle.ts", %ffmpeg(format="mpegts", %audio(codec="aac")), sine())
+    Fun.protect
+      ~finally:(fun () ->
+        (* The peer ends at the connection's close; it is killed only when
+           no connection came. *)
+        Unix.sleepf 0.5;
+        (try Unix.kill pid Sys.sigkill with Unix.Unix_error _ -> ());
+        ignore (Unix.waitpid [] pid))
+      (fun () ->
+        run_ok "url_lifecycle"
+          (Printf.sprintf
+             {|o = output.url(start=false, url="tcp://127.0.0.1:%d", %%ffmpeg(format="mpegts", %%audio(codec="aac")), sine())
 thread.run(delay=0.5, fun () -> begin print("<io: before start #{o.is_started()}>"); o.start() end)
 thread.run(delay=2., fun () -> begin print("<io: after start #{o.is_started()}>"); o.stop() end)
 thread.run(delay=3., fun () -> begin print("<io: after stop #{o.is_started()}>"); shutdown() end)
 |}
+             port))
   in
   check "io: is_started follows start and stop"
     (marks ~prefix:"io: " log
     = ["io: before start false"; "io: after start true"; "io: after stop false"]
     );
-  check "io: a stopped output.url leaves a complete file"
+  check "io: a stopped output.url sends a complete stream"
     (packets "url_lifecycle.ts" `Audio <> []);
   let log =
     run_ok "url_no_restart"
