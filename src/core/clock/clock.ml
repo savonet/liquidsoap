@@ -92,7 +92,14 @@ let started t = state (get t) = `Started
 let in_animator () = Pacing.context () <> None
 
 let animating t =
-  match Pacing.context () with Some (c, _) -> c == get t | None -> false
+  match Pacing.context () with
+    | None -> false
+    | Some (c, _) ->
+        let rec runs_on_loop t =
+          get t == c
+          || match parent t with Some p -> runs_on_loop p | None -> false
+        in
+        runs_on_loop t
 
 let pending t = Atomic.get (get t).pending
 let on_tick t fn = push (running_streaming (get t)).on_tick fn

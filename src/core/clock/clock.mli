@@ -119,7 +119,8 @@ val started : t -> bool
     there must never wait for that clock to make progress. *)
 val in_animator : unit -> bool
 
-(** Whether the calling code runs on the animator of this clock. *)
+(** Whether the calling code runs on the animator of this clock, which for a
+    sub-clock is that of the clock at the top of its tree. *)
 val animating : t -> bool
 
 (** [None] unless the clock is stopped. *)

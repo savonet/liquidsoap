@@ -29,7 +29,12 @@ module WeakQueue = Queues.WeakQueue
 module Per_cycle = Per_cycle
 
 type readiness = { cached : int; can_generate : bool }
-type seek_request = { length : int; seeked : int option Atomic.t }
+type seek_outcome = (int, exn * Printexc.raw_backtrace) result
+type seek_request = { length : int; answer : seek_outcome -> unit }
+
+let seek_result = function
+  | Ok seeked -> seeked
+  | Error (exn, bt) -> Printexc.raise_with_backtrace exn bt
 
 (* Why a source's data stops where it does in a cycle. [`Pause]: the track
    goes on, and the source must be asked again before it produces more. *)
@@ -571,21 +576,39 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       Atomic.get cycle_open && Per_cycle.find cycle_produced <> None
 
     method private carry_out_seeks =
-      Queue.flush_iter seek_requests (fun request ->
-          Atomic.set request.seeked (Some (self#seek request.length)));
-      Scheduler.Condition.signal seek_done
+      Queue.flush_iter seek_requests (fun { length; answer } ->
+          answer
+            (try Ok (self#seek length)
+             with exn -> Error (exn, Printexc.get_raw_backtrace ())))
 
-    method private seek_when_produced length =
-      let request = { length; seeked = Atomic.make None } in
+    initializer self#on_sleep (fun () -> self#carry_out_seeks)
+
+    method private queue_seek request =
       Queue.push seek_requests request;
-      (match
-         Clock.after_segment self#clock (fun () -> self#carry_out_seeks)
-       with
+      match Clock.after_segment self#clock (fun () -> self#carry_out_seeks) with
         | () -> ()
-        | exception _ -> self#carry_out_seeks);
-      Scheduler.Condition.until seek_done (fun () ->
-          Atomic.get request.seeked <> None);
-      Option.get (Atomic.get request.seeked)
+        | exception _ -> self#carry_out_seeks
+
+    method private wait_for_seek length =
+      let outcome = Atomic.make None in
+      self#queue_seek
+        {
+          length;
+          answer =
+            (fun answered ->
+              Atomic.set outcome (Some answered);
+              Scheduler.Condition.signal seek_done);
+        };
+      Scheduler.Condition.until seek_done (fun () -> Atomic.get outcome <> None);
+      seek_result (Option.get (Atomic.get outcome))
+
+    method private cannot_wait_for_seek =
+      self#log#important
+        "Cannot seek %s from its streaming cycle before it has produced: \
+         nothing seeked. Use cue points, e.g. liq_cue_in, to start a track at \
+         a given position."
+        self#id;
+      0
 
     method request_seek length =
       if
@@ -593,13 +616,9 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         || self#produced_this_cycle
         || (Clock.animating self#clock && not (Atomic.get cycle_open))
       then self#seek length
-      else if Clock.in_animator () && not (Scheduler.parkable ()) then (
-        self#log#important
-          "Cannot seek %s before it produces in the running streaming \
-           cycle:            nothing seeked."
-          self#id;
-        0)
-      else self#seek_when_produced length
+      else if Clock.in_animator () && not (Scheduler.parkable ()) then
+        self#cannot_wait_for_seek
+      else self#wait_for_seek length
 
     method seek n =
       let s = self#effective_source in
