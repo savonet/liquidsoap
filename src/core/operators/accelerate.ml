@@ -35,7 +35,6 @@ class accelerate ~ratio ~randomize source_val =
       let rem = source#remaining in
       if rem = -1 then rem else int_of_float (float rem *. ratio ())
 
-    method abort_track = source#abort_track
     method private can_generate_frame = self#child_is_ready
 
     (** Filled ticks. *)
