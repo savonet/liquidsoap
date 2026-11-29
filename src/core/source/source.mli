@@ -278,9 +278,8 @@ object
   (** An empty frame with a track mark. *)
   method end_of_track : Frame.t
 
-  (** Number of main ticks left in the current track, -1 when unknown. During a
-      streaming cycle it is [compute_remaining] settled until the source
-      produces and again after, so a graph is walked at most twice per cycle. *)
+  (** Main ticks left in the current track, -1 when unknown, computed at most
+      once before and once after the source produces in a streaming cycle. *)
   method remaining : int
 
   method virtual private compute_remaining : int
@@ -346,7 +345,7 @@ object
   method private run_callbacks :
     'a 'payload.
     ?wants:('a -> bool) ->
-    prepare:(unit -> 'payload) ->
+    prepare:('a list -> 'payload) ->
     'a Callbacks.t ->
     ('a -> 'payload -> unit) ->
     unit

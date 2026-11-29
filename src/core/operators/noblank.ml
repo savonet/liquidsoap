@@ -113,9 +113,9 @@ class detect ~start_blank ~max_blank ~min_noise ~threshold ~track_sensitive
       in
       (match (was_blank, is_blank) with
         | true, false ->
-            self#run_callbacks ~prepare:Fun.id on_noise (fun fn () -> fn ())
+            self#run_callbacks ~prepare:ignore on_noise (fun fn () -> fn ())
         | false, true ->
-            self#run_callbacks ~prepare:Fun.id on_blank (fun fn () -> fn ())
+            self#run_callbacks ~prepare:ignore on_blank (fun fn () -> fn ())
         | _ -> ());
       buf
   end

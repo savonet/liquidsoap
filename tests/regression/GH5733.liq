@@ -1,8 +1,7 @@
 %include "../test.liq"
 
-# Each amplify muxes two sources leading back to the one below it. Pending
-# remaining-mode callbacks on every level make each level ask for its remaining
-# time every frame: walking the graph each time is 2^depth per frame.
+# Each amplify muxes two sources leading back to the one below it, so asking
+# every level for its remaining time walks the graph 2^depth times per frame.
 depth = 30
 
 def rec nest(k, s) =

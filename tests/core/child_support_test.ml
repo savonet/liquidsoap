@@ -19,7 +19,7 @@ class ready_source =
     method fallible = false
     method private can_generate_frame = true
     method private self_sync = (`Static, None)
-    method remaining = -1
+    method private compute_remaining = -1
     method abort_track = ()
 
     method private generate_frame =

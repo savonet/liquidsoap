@@ -39,18 +39,17 @@ val register : 'a t -> 'a -> unit -> unit
 (** Register a callback that its registrant will never release. *)
 val add : 'a t -> 'a -> unit
 
-(** [run ?wants ?hold ~prepare callbacks apply] calls [apply callback payload]
-    on every callback [wants] accepts, in registration order. [payload] is
-    [prepare ()], computed once, and not at all when no callback is accepted.
+(** [run ?wants ?hold ~prepare callbacks apply] calls [apply callback payload],
+    in registration order, on every callback [wants] accepts, with [payload]
+    what [prepare] makes of them, not computed when none is accepted.
 
-    With [hold], the list is a snapshot taken by the first run after the
-    previous one was released, and [hold] is given its release: a source passes
-    its cycle's, so that registering and releasing during a streaming cycle
-    apply from the next one. *)
+    With [hold], the callbacks are a snapshot that [hold] is given the release
+    of, so that a source passing its cycle's applies registering and releasing
+    from the next streaming cycle. *)
 val run :
   ?wants:('a -> bool) ->
   ?hold:((unit -> unit) -> unit) ->
-  prepare:(unit -> 'payload) ->
+  prepare:('a list -> 'payload) ->
   'a t ->
   ('a -> 'payload -> unit) ->
   unit

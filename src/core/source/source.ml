@@ -101,7 +101,7 @@ let max_script_callbacks = 5
 
 let on_finalize ~on_collect id =
  fun () ->
-  Callbacks.run ~prepare:Fun.id on_collect (fun fn () -> fn ());
+  Callbacks.run ~prepare:ignore on_collect (fun fn () -> fn ());
   source_log#info "Source %s is collected." !id
 
 class virtual operator ?(stack = []) ?clock ~name sources =
@@ -415,7 +415,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
           self#log#debug "Clock is %s." (Clock.name self#clock);
           self#log#important "Content type is %s."
             (Frame.string_of_content_type self#content_type);
-          self#run_callbacks ~prepare:Fun.id on_wake_up (fun fn () -> fn ())
+          self#run_callbacks ~prepare:ignore on_wake_up (fun fn () -> fn ())
         with exn ->
           Atomic.set is_up `Error;
           let bt = Printexc.get_raw_backtrace () in
@@ -441,7 +441,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         (* Sources are typically put to sleep while already failing: a shutdown
            error escaping here would kill the clock thread, defeating the
            clock's [on_error] containment. *)
-        self#run_callbacks ~prepare:Fun.id on_sleep (fun fn () ->
+        self#run_callbacks ~prepare:ignore on_sleep (fun fn () ->
             try fn ()
             with exn ->
               let bt = Printexc.get_raw_backtrace () in
@@ -534,14 +534,23 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     (* Number of maste ticks left in the current track: -1 means unknown, time unit
        is master tick. *)
     method virtual private compute_remaining : int
-    val cycle_remaining : int Per_cycle.t = Per_cycle.make ()
 
-    (* Settled until the source produces, then again for the rest of the
-       cycle: the frame it produces is what tells the two values apart. *)
+    (* Moves on when a cycle opens and when the source produces: a value
+       settled by another thread from before either is never read back. *)
+    val remaining_epoch = Atomic.make 0
+    val settled_remaining : (int * int) option Atomic.t = Atomic.make None
+
     method remaining =
-      if Atomic.get cycle_open then
-        self#per_cycle cycle_remaining (fun () -> self#compute_remaining)
-      else self#compute_remaining
+      if not (Atomic.get cycle_open) then self#compute_remaining
+      else (
+        let epoch = Atomic.get remaining_epoch in
+        match Atomic.get settled_remaining with
+          | Some (settled_epoch, remaining) when settled_epoch = epoch ->
+              remaining
+          | _ ->
+              let remaining = self#compute_remaining in
+              Atomic.set settled_remaining (Some (epoch, remaining));
+              remaining)
 
     val mutable elapsed = 0
     method elapsed = elapsed
@@ -599,7 +608,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private run_callbacks :
         'a 'payload.
         ?wants:('a -> bool) ->
-        prepare:(unit -> 'payload) ->
+        prepare:('a list -> 'payload) ->
         'a Callbacks.t ->
         ('a -> 'payload -> unit) ->
         unit =
@@ -748,6 +757,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private before_streaming_cycle =
       if not (Atomic.get cycle_open) then (
         self#carry_out_abort;
+        Atomic.incr remaining_epoch;
         self#release_cycle_values;
         List.iter (fun fn -> fn ()) on_before_streaming_cycle;
         ignore self#readiness;
@@ -936,8 +946,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     val on_after_frame : (after_frame_payload -> unit) Callbacks.t =
       Callbacks.create ()
 
-    val on_elapsed : position_callback Callbacks.t = Callbacks.create ()
-    val on_remaining : position_callback Callbacks.t = Callbacks.create ()
+    val on_position : position_callback Callbacks.t = Callbacks.create ()
 
     (* One list, so that metadata and track callbacks run in the order they
        were registered. *)
@@ -947,9 +956,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       function
       | `Before_frame fn -> Callbacks.register on_before_frame fn
       | `After_frame fn -> Callbacks.register on_after_frame fn
-      | `Position ({ mode = `Elapsed } as p) -> Callbacks.register on_elapsed p
-      | `Position ({ mode = `Remaining } as p) ->
-          Callbacks.register on_remaining p
+      | `Position p -> Callbacks.register on_position p
       | (`Metadata _ | `Track _) as fn -> Callbacks.register on_metadata fn
 
     method on_frame fn =
@@ -985,7 +992,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
           Option.value ~default:(0, Frame.Metadata.empty) last_metadata
         in
         self#log#debug "calling on_track handlers..";
-        self#run_callbacks ~prepare:Fun.id on_metadata (fun cb () ->
+        self#run_callbacks ~prepare:ignore on_metadata (fun cb () ->
             match cb with `Track fn -> fn m | `Metadata _ -> ()))
 
     val mutable last_images = Hashtbl.create 0
@@ -1068,29 +1075,35 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         p.on_position ~pos m
       in
       let reached_end p = p.allow_partial && end_of_track in
+      let remaining accepted =
+        if List.exists (fun p -> p.mode = `Remaining) accepted then
+          self#remaining
+        else -1
+      in
       self#run_callbacks
         ~wants:(fun p ->
-          (not p.executed) && (reached_end p || p.position () <= elapsed))
-        ~prepare:metadata on_elapsed
-        (fun p m -> execute p ~pos:(Frame.seconds_of_main elapsed) m);
-      self#run_callbacks
-        ~wants:(fun p -> not p.executed)
-        ~prepare:(fun () -> (self#remaining, metadata ()))
-        on_remaining
+          (not p.executed)
+          && (reached_end p || p.mode = `Remaining || p.position () <= elapsed))
+        ~prepare:(fun accepted -> (remaining accepted, metadata ()))
+        on_position
         (fun p (rem, m) ->
-          if reached_end p || (0 <= rem && rem <= p.position ()) then
-            execute p ~pos:(Frame.seconds_of_main rem) m)
+          match p.mode with
+            | `Elapsed -> execute p ~pos:(Frame.seconds_of_main elapsed) m
+            | `Remaining when reached_end p || (0 <= rem && rem <= p.position ())
+              ->
+                execute p ~pos:(Frame.seconds_of_main rem) m
+            | `Remaining -> ())
 
     method private instrumented_generate_frame =
       let watched = watchers <> [] in
       let watch_time () = if watched then Unix.gettimeofday () else 0. in
       let start_time = watch_time () in
-      self#run_callbacks ~prepare:Fun.id on_before_frame (fun fn () ->
+      self#run_callbacks ~prepare:ignore on_before_frame (fun fn () ->
           fn _cache);
       let buf = self#normalize_video_content self#generate_frame in
-      Per_cycle.release cycle_remaining;
+      Atomic.incr remaining_epoch;
       self#run_callbacks
-        ~prepare:(fun () -> { frame = buf; cache = _cache })
+        ~prepare:(fun _ -> { frame = buf; cache = _cache })
         on_after_frame
         (fun fn payload -> fn payload);
       let end_time = watch_time () in
@@ -1133,8 +1146,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
               elapsed <- 0;
               if self#reset_last_metadata_on_track then self#clear_last_metadata;
               let rearm p () = p.executed <- false in
-              self#run_callbacks ~prepare:Fun.id on_elapsed rearm;
-              self#run_callbacks ~prepare:Fun.id on_remaining rearm;
+              self#run_callbacks ~prepare:ignore on_position rearm;
               self#on_position ~end_of_track:false new_track;
               true
           | buf, None ->
@@ -1161,7 +1173,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
                   true
               | _ -> false
           in
-          self#run_callbacks ~prepare:Fun.id on_metadata (fun cb () ->
+          self#run_callbacks ~prepare:ignore on_metadata (fun cb () ->
               match cb with
                 | `Metadata fn -> fn m
                 | `Track fn when is_on_track -> fn m

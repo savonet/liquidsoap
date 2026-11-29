@@ -182,7 +182,7 @@ class virtual output ~output_kind ?clock ?(name = "") ~infallible
     method on_output fn = Callbacks.add on_output fn
 
     method private fire_on_output ~before () =
-      self#run_callbacks ~prepare:Fun.id on_output (fun fn () -> fn ~before ())
+      self#run_callbacks ~prepare:ignore on_output (fun fn () -> fn ~before ())
 
     (* Data gathered over the segments of the running tick. *)
     val mutable gathered = None

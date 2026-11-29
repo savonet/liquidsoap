@@ -146,7 +146,7 @@ class virtual ['reaction] connection ~(log : unit -> Log.t) ~name ~params
 
     method private fire : 'a. string -> 'a Callbacks.t -> ('a -> unit) -> unit =
       fun callback_name callbacks call ->
-        Callbacks.run ~prepare:Fun.id callbacks (fun fn () ->
+        Callbacks.run ~prepare:ignore callbacks (fun fn () ->
             try call fn
             with exn ->
               (log ())#severe "Error in %s callback: %s" callback_name

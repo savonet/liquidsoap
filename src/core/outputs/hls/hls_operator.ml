@@ -307,7 +307,7 @@ class output p =
               File_store.create ~dir ~temp_dir ~perm ~dir_perm ~reserved
                 ~on_event:(fun ~state ~path ->
                   self#run_callbacks
-                    ~prepare:(fun () ->
+                    ~prepare:(fun _ ->
                       Lang.record
                         [
                           ("state", Lang.string state);

@@ -53,5 +53,5 @@ let run ?(wants = fun _ -> true) ?hold ~prepare t apply =
   match List.filter wants callbacks with
     | [] -> ()
     | callbacks ->
-        let payload = prepare () in
+        let payload = prepare callbacks in
         List.iter (fun fn -> apply fn payload) callbacks

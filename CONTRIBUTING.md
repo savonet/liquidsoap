@@ -292,7 +292,7 @@ class my_operator (source : source) param =
     inherit operator ~name:"my_operator" [source]
     method fallible = source#fallible
     method private can_generate_frame = source#is_ready
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method abort_track = source#abort_track
     method self_sync = source#self_sync
 

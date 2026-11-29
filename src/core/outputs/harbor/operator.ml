@@ -277,7 +277,7 @@ class output p =
             connected [])
 
     method private fire callbacks record =
-      self#run_callbacks ~prepare:Fun.id callbacks (fun fn () ->
+      self#run_callbacks ~prepare:ignore callbacks (fun fn () ->
           try fn record
           with exn ->
             let bt = Printexc.get_backtrace () in
