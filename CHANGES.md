@@ -76,6 +76,7 @@
 
 - FFmpeg:
   - Raw `%ffmpeg` audio no longer drifts against video when its sample rate differs from `settings.frame.audio.samplerate`, e.g. 48 kHz input with the default 44.1 kHz: no sample is dropped to timestamp rounding, and timestamp jitter up to `settings.ffmpeg.content.raw.max_audio_drift` (40 ms by default) no longer cuts samples. Cuts split raw audio frames at the sample, audio missing from the input leaves a timestamp gap instead of moving the rest earlier, and copied streams keep their source timestamps exactly ([#5720](https://github.com/savonet/liquidsoap/issues/5720)).
+  - Playlists of short video files no longer grow memory by about 430 KB a file: abandoned filter graphs are collected on a normal major cycle ([#5732](https://github.com/savonet/liquidsoap/pull/5732)).
   - The FFmpeg decoder no longer leaves up to 150 ms of silence after a seek, which made CUE playlists click ([#5324](https://github.com/savonet/liquidsoap/pull/5324)).
   - FFmpeg filter graphs no longer drop the tail their filters hold at end of stream ([#5332](https://github.com/savonet/liquidsoap/pull/5332)).
   - `%ffmpeg` copied video carries its frame rate, and inline `ffmpeg.encode.*` operators report unknown options and keep them past the first track ([#5302](https://github.com/savonet/liquidsoap/pull/5302)).
@@ -101,7 +102,7 @@
   - The native ogg decoder plays chained ogg/flac streams past their first track, e.g. a `%ogg(%flac)` source client on `input.harbor`, instead of stopping with `Invalid_stream` ([#3010](https://github.com/savonet/liquidsoap/issues/3010)).
   - Seeking with the `mad` decoder goes to the requested position instead of the end of the file ([#3584](https://github.com/savonet/liquidsoap/issues/3584)).
   - LV2 plugins that require host features, such as `options`, are no longer registered: they are instantiated without any host feature, so they could not work. The reason is logged at level 4 ([#2013](https://github.com/savonet/liquidsoap/issues/2013)).
-  - The SDL image decoder loads PNG files with an alpha channel, e.g. cover art, instead of failing with `img_of_surface: unhandled format`.
+  - The SDL image decoder loads PNG files with an alpha channel, e.g. cover art, instead of failing with `img_of_surface: unhandled format` ([#5732](https://github.com/savonet/liquidsoap/pull/5732)).
 - Video:
   - `video.fade.in` and `video.fade.out` apply their transition: the transformed image was discarded, so no fade was visible. The `fade` and `disc` transitions go to and from black instead of acting on transparency (use `video.opacity` to fade an overlay), and `grow` shows the scaled image instead of an empty frame ([#3180](https://github.com/savonet/liquidsoap/issues/3180)).
   - `video.tile` scales its first track into the top-left tile, like the others, instead of showing the top-left part of the full-size image ([#3606](https://github.com/savonet/liquidsoap/issues/3606)).
