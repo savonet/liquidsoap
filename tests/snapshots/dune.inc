@@ -209,6 +209,23 @@
   (diff expected/coalesce.expected coalesce.actual)))
 
 (rule
+ (target content_type_args.actual)
+ (deps
+  (:case cases/content_type_args.liq)
+  (glob_files cases/*.liq-inc)
+  (:snapshot snapshot.exe))
+ (action
+  (with-stdout-to
+   %{target}
+   (run %{snapshot} %{case}))))
+
+(rule
+ (aliases lang_snapshot runtest)
+ (package liquidsoap)
+ (action
+  (diff expected/content_type_args.expected content_type_args.actual)))
+
+(rule
  (target control_flow.actual)
  (deps
   (:case cases/control_flow.liq)

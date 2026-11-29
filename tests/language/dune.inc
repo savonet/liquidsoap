@@ -111,6 +111,20 @@
   (run %{run_test} comments.liq liquidsoap comments.liq)))
 
 (rule
+ (alias test_content_bool_param)
+ (package liquidsoap)
+ (deps
+  content_bool_param.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} content_bool_param.liq liquidsoap content_bool_param.liq)))
+
+(rule
  (alias test_conversions)
  (package liquidsoap)
  (deps
@@ -1107,6 +1121,7 @@
   (alias test_builtins_dropped)
   (alias test_closure_methods)
   (alias test_comments)
+  (alias test_content_bool_param)
   (alias test_conversions)
   (alias test_cron)
   (alias test_cue_test)

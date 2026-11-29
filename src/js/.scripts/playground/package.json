@@ -3,7 +3,7 @@
   "private": true,
   "overrides": {
     "@codemirror/state": "$@codemirror/state",
-    "liquidsoap-prettier": "1.9.1"
+    "liquidsoap-prettier": "1.9.3"
   },
   "dependencies": {
     "@codemirror/state": "^6.7.1",

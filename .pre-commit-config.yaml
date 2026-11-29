@@ -26,7 +26,7 @@ repos:
         exclude: (dune.inc|fixtures/)
 
   - repo: https://github.com/savonet/pre-commit-liquidsoap
-    rev: 075b88f4e5da266181fb48d6008c8dda2e236939
+    rev: b4923da566f5efea25203eb2b54aea7cb80d30a2
     hooks:
       - id: liquidsoap-prettier
         # Snapshot inputs: their exact text is what the snapshots cover.

@@ -451,6 +451,7 @@ ty_content_arg:
   | VAR GETS STRING      { ($1, `String ($loc($3), $3)) }
   | VAR GETS INT         { ($1, `Verbatim $3) }
   | VAR GETS FLOAT       { ($1, `Verbatim $3) }
+  | VAR GETS BOOL        { ($1, `Verbatim (string_of_bool $3)) }
 
 ty_tuple:
   | ty TIMES ty { [$1; $3] }

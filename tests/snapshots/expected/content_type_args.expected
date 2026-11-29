@@ -1,0 +1,258 @@
+=== content_type_args.liq ===
+# Every form a content type argument takes. Parsing only: content types belong
+# to the streaming core, so typechecking fails without it.
+def f(s) =
+  ignore((s : source(audio=pcm(stereo))))
+  ignore((s : source(audio=pcm("5.1"))))
+  ignore((s : source(video=yuv420p(width=1280, height=720.))))
+  ignore((s : source(video=yuv420p(alpha=true))))
+  ignore((s : source(video=yuv420p(alpha=false))))
+end
+--- parsed ---
+{
+  "type": "block",
+  "value": [
+    {
+    "type": "def",
+    "decoration": null,
+    "pat": { "type": "pvar", "value": [ "f" ] },
+    "arglist": [
+      {
+      "type": "term",
+      "value": {
+        "type": "fun_arg",
+        "label": "",
+        "as_variable": { "type": "pvar", "value": [ "s" ] },
+        "typ": null,
+        "default": null
+      }
+    }
+    ],
+    "cast": null,
+    "body": [
+      {
+      "type": "app",
+      "op": { "type": "var", "value": "ignore" },
+      "args": [
+        {
+        "type": "term",
+        "value": {
+          "type": "app_arg",
+          "label": "",
+          "value": {
+            "type": "cast",
+            "left": { "type": "var", "value": "s" },
+            "right": {
+              "type": "type_annotation",
+              "subtype": "source",
+              "value": {
+                "type": "type_annotation",
+                "subtype": "source_annotation",
+                "value": [
+                  {
+                  "type": "type_annotation",
+                  "subtype": "source_track_annotation",
+                  "value": "pcm",
+                  "name": "audio",
+                  "params": [
+                    {
+                    "type": "app_arg",
+                    "label": "",
+                    "value": { "type": "var", "value": "stereo" }
+                  }
+                  ]
+                }
+                ],
+                "extensible": false
+              },
+              "base": "source"
+            }
+          }
+        }
+      }
+      ]
+    },
+      {
+      "type": "app",
+      "op": { "type": "var", "value": "ignore" },
+      "args": [
+        {
+        "type": "term",
+        "value": {
+          "type": "app_arg",
+          "label": "",
+          "value": {
+            "type": "cast",
+            "left": { "type": "var", "value": "s" },
+            "right": {
+              "type": "type_annotation",
+              "subtype": "source",
+              "value": {
+                "type": "type_annotation",
+                "subtype": "source_annotation",
+                "value": [
+                  {
+                  "type": "type_annotation",
+                  "subtype": "source_track_annotation",
+                  "value": "pcm",
+                  "name": "audio",
+                  "params": [
+                    {
+                    "type": "app_arg",
+                    "label": "",
+                    "value": { "type": "ground", "value": "\"5.1\"" }
+                  }
+                  ]
+                }
+                ],
+                "extensible": false
+              },
+              "base": "source"
+            }
+          }
+        }
+      }
+      ]
+    },
+      {
+      "type": "app",
+      "op": { "type": "var", "value": "ignore" },
+      "args": [
+        {
+        "type": "term",
+        "value": {
+          "type": "app_arg",
+          "label": "",
+          "value": {
+            "type": "cast",
+            "left": { "type": "var", "value": "s" },
+            "right": {
+              "type": "type_annotation",
+              "subtype": "source",
+              "value": {
+                "type": "type_annotation",
+                "subtype": "source_annotation",
+                "value": [
+                  {
+                  "type": "type_annotation",
+                  "subtype": "source_track_annotation",
+                  "value": "yuv420p",
+                  "name": "video",
+                  "params": [
+                    {
+                    "type": "app_arg",
+                    "label": "width",
+                    "value": { "type": "var", "value": "1280" }
+                  },
+                    {
+                    "type": "app_arg",
+                    "label": "height",
+                    "value": { "type": "var", "value": "720." }
+                  }
+                  ]
+                }
+                ],
+                "extensible": false
+              },
+              "base": "source"
+            }
+          }
+        }
+      }
+      ]
+    },
+      {
+      "type": "app",
+      "op": { "type": "var", "value": "ignore" },
+      "args": [
+        {
+        "type": "term",
+        "value": {
+          "type": "app_arg",
+          "label": "",
+          "value": {
+            "type": "cast",
+            "left": { "type": "var", "value": "s" },
+            "right": {
+              "type": "type_annotation",
+              "subtype": "source",
+              "value": {
+                "type": "type_annotation",
+                "subtype": "source_annotation",
+                "value": [
+                  {
+                  "type": "type_annotation",
+                  "subtype": "source_track_annotation",
+                  "value": "yuv420p",
+                  "name": "video",
+                  "params": [
+                    {
+                    "type": "app_arg",
+                    "label": "alpha",
+                    "value": { "type": "var", "value": "true" }
+                  }
+                  ]
+                }
+                ],
+                "extensible": false
+              },
+              "base": "source"
+            }
+          }
+        }
+      }
+      ]
+    },
+      {
+      "type": "app",
+      "op": { "type": "var", "value": "ignore" },
+      "args": [
+        {
+        "type": "term",
+        "value": {
+          "type": "app_arg",
+          "label": "",
+          "value": {
+            "type": "cast",
+            "left": { "type": "var", "value": "s" },
+            "right": {
+              "type": "type_annotation",
+              "subtype": "source",
+              "value": {
+                "type": "type_annotation",
+                "subtype": "source_annotation",
+                "value": [
+                  {
+                  "type": "type_annotation",
+                  "subtype": "source_track_annotation",
+                  "value": "yuv420p",
+                  "name": "video",
+                  "params": [
+                    {
+                    "type": "app_arg",
+                    "label": "alpha",
+                    "value": { "type": "var", "value": "false" }
+                  }
+                  ]
+                }
+                ],
+                "extensible": false
+              },
+              "base": "source"
+            }
+          }
+        }
+      }
+      ]
+    }
+    ]
+  }
+  ]
+}
+--- hash ---
+fcec3eafc97f848626eb85af9b46b14d
+--- term ---
+At cases/content_type_args.liq, line 6, char 9-61:
+  ignore((s : source(video=yuv420p(width=1280, height=720.))))
+
+Error 3: Unknown type constructor: yuv420p(width=1280,height=720.).
