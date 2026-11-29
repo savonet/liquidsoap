@@ -35,12 +35,15 @@ def run() =
   )
   wait_until(
     what="both peers",
-    {connections() == 1 and listener_output.sockets() != []}
+    {connections() >= 1 and listener_output.sockets() != []}
   )
+
+  # A slow startup can trip a latency reset of its own and reconnect early.
+  connections_before_reset = connections()
   block := true
   wait_until(
     what="the caller output's reconnection",
-    {connections() == 2}
+    {connections() > connections_before_reset}
   )
   wait_until(
     what="data after the reset",
