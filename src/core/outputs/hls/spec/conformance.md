@@ -88,8 +88,11 @@ check here, cited by its number.
   switch is discontinuous in both, starting within one codec frame of the
   switch, the fMP4 one preceded by the new `EXT-X-MAP` and starting with a
   key packet; discontinuity sequences are
-  equal across variants; timestamps keep increasing; boundaries after the
-  switch are on the grid.
+  equal across variants; timestamps keep increasing; no segment at or after
+  the discontinuity starts before the switch; boundaries after the switch
+  are on the grid in the encoded variant, and on the second file's key
+  frames in the copied one. The same holds with a switch off the grid,
+  where the fMP4 restart reaches the output a segment after the switch.
 
 ## 3. Playlists
 
