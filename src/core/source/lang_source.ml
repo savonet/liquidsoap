@@ -179,7 +179,8 @@ let callback { name; params; descr; arg_t; register } : _ Lang.meth =
                   error backtrace
             in
             let fn =
-              if synchronous then fn
+              if synchronous then fun args ->
+                Scheduler.run_parkable (fun () -> fn args)
               else fun args ->
                 let task =
                   {
@@ -656,7 +657,8 @@ let source_methods : source_meth list =
             (fun p ->
               float
                 (Frame.seconds_of_main
-                   (s#seek (Frame.main_of_seconds (to_float (List.assoc "" p)))))));
+                   (s#request_seek
+                      (Frame.main_of_seconds (to_float (List.assoc "" p)))))));
     };
     {
       name = "skip";

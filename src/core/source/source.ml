@@ -29,6 +29,7 @@ module WeakQueue = Queues.WeakQueue
 module Per_cycle = Per_cycle
 
 type readiness = { cached : int; can_generate : bool }
+type seek_request = { length : int; seeked : int option Atomic.t }
 
 (* Why a source's data stops where it does in a cycle. [`Pause]: the track
    goes on, and the source must be asked again before it produces more. *)
@@ -561,6 +562,44 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       if r < 0 || e < 0 then -1 else e + r
 
     method virtual effective_source : source
+    val seek_requests : seek_request Queue.t = Queue.create ()
+    val seek_done = Scheduler.Condition.create ()
+
+    (* What the source delivers in the running cycle is settled once it has
+       produced: a seek from then on changes the next cycle only. *)
+    method private produced_this_cycle =
+      Atomic.get cycle_open && Per_cycle.find cycle_produced <> None
+
+    method private carry_out_seeks =
+      Queue.flush_iter seek_requests (fun request ->
+          Atomic.set request.seeked (Some (self#seek request.length)));
+      Scheduler.Condition.signal seek_done
+
+    method private seek_when_produced length =
+      let request = { length; seeked = Atomic.make None } in
+      Queue.push seek_requests request;
+      (match
+         Clock.after_segment self#clock (fun () -> self#carry_out_seeks)
+       with
+        | () -> ()
+        | exception _ -> self#carry_out_seeks);
+      Scheduler.Condition.until seek_done (fun () ->
+          Atomic.get request.seeked <> None);
+      Option.get (Atomic.get request.seeked)
+
+    method request_seek length =
+      if
+        (not (Clock.started self#clock))
+        || self#produced_this_cycle
+        || (Clock.animating self#clock && not (Atomic.get cycle_open))
+      then self#seek length
+      else if Clock.in_animator () && not (Scheduler.parkable ()) then (
+        self#log#important
+          "Cannot seek %s before it produces in the running streaming \
+           cycle:            nothing seeked."
+          self#id;
+        0)
+      else self#seek_when_produced length
 
     method seek n =
       let s = self#effective_source in
@@ -795,6 +834,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         Fun.protect
           ~finally:(fun () -> generating <- false)
           (fun () -> self#produce ~position);
+        if not (Queue.is_empty seek_requests) then self#carry_out_seeks;
         self#serve ~position)
 
     method get_partial_frame cb =

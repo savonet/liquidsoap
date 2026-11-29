@@ -230,6 +230,25 @@ end
 (* A parked computation resumes in a task of the scheduler's own, with the
    handlers installed inside [run] only. *)
 let run fn = Duppy.run (fun () -> prepared fn)
+
+type _ Effect.t += Parkable : bool Effect.t
+
+let parkable () = try Effect.perform Parkable with Effect.Unhandled _ -> false
+
+let run_parkable fn =
+  run (fun () ->
+      Effect_utils.try_with fn ()
+        {
+          Effect.Deep.effc =
+            (fun (type a) (eff : a Effect.t) ->
+              match eff with
+                | Parkable ->
+                    Some
+                      (fun (k : (a, _) Effect.Deep.continuation) ->
+                        Effect.Deep.continue k true)
+                | _ -> None);
+        })
+
 let reschedule ?delay ~priority () = Duppy.reschedule ?delay ~priority raw
 let reserve_blocking () = Duppy.reserve_blocking raw
 

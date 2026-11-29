@@ -114,7 +114,9 @@ class virtual output ~output_kind ?clock ?(name = "") ~infallible
         self#register_command "seek"
           (fun v ->
             try
-              let len = self#seek (Frame.main_of_seconds (float_of_string v)) in
+              let len =
+                self#request_seek (Frame.main_of_seconds (float_of_string v))
+              in
               Printf.sprintf "Seeked %.02f" (Frame.seconds_of_main len)
             with exn -> Printf.sprintf "Error: %s" (Printexc.to_string exn))
           ~usage:"seek <seconds>" ~descr:"Seek forward.";
