@@ -144,7 +144,7 @@ class url_output ~url ~format ~format_val ~restart_delay ~timeout ~self_sync p =
                 self#log#important "Will try again in %.2f seconds." delay)
               restart_delay);
           let error = Lang.runtime_error_of_exception ~bt ~kind:"output" exn in
-          List.iter (fun fn -> fn error) (Callbacks.elements on_error);
+          self#run_callbacks ~prepare:Fun.id on_error (fun fn () -> fn error);
           if restart_delay = None then Atomic.set stop_requested true))
 
     method private hold frame =

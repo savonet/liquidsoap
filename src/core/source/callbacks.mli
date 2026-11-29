@@ -23,16 +23,13 @@
 (** An ordered list of callbacks that a callback can be removed from.
 
     Callbacks a source holds live as long as it does, so anything registering on
-    a source that outlives it has to be able to take its callbacks back. *)
+    a source that outlives it has to be able to take its callbacks back.
+    Callbacks only ever fire through {!run}, which computes their payload only
+    when one of them is there to receive it. *)
 
 type 'a t
 
 val create : unit -> 'a t
-
-(** Callbacks in registration order. Iteration is over a snapshot, so a callback
-    may be released while the list is being iterated. *)
-val elements : 'a t -> 'a list
-
 val count : 'a t -> int
 
 (** Register a callback and return the function releasing it. Calling that
@@ -41,3 +38,19 @@ val register : 'a t -> 'a -> unit -> unit
 
 (** Register a callback that its registrant will never release. *)
 val add : 'a t -> 'a -> unit
+
+(** [run ?wants ?hold ~prepare callbacks apply] calls [apply callback payload]
+    on every callback [wants] accepts, in registration order. [payload] is
+    [prepare ()], computed once, and not at all when no callback is accepted.
+
+    With [hold], the list is a snapshot taken by the first run after the
+    previous one was released, and [hold] is given its release: a source passes
+    its cycle's, so that registering and releasing during a streaming cycle
+    apply from the next one. *)
+val run :
+  ?wants:('a -> bool) ->
+  ?hold:((unit -> unit) -> unit) ->
+  prepare:(unit -> 'payload) ->
+  'a t ->
+  ('a -> 'payload -> unit) ->
+  unit

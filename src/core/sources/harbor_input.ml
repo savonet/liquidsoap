@@ -303,7 +303,8 @@ class virtual http_input_base ~dumpfile ~logfile ~bufferize ~max ~replay_meta
       self#register_decoder (Option.get (Atomic.get mime_type));
       Option.iter (Generator.add_metadata self#buffer) pending_metadata;
       pending_metadata <- None;
-      List.iter (fun fn -> fn pending_headers) (Callbacks.elements on_connect);
+      self#run_callbacks ~prepare:Fun.id on_connect (fun fn () ->
+          fn pending_headers);
       begin match dumpfile with
         | Some f -> (
             try dump <- Some (open_out_bin (Lang_string.home_unrelate f))
@@ -372,7 +373,7 @@ class virtual http_input_base ~dumpfile ~logfile ~bufferize ~max ~replay_meta
             close_out f;
             logf <- None
         | None -> ());
-      List.iter (fun fn -> fn ()) (Callbacks.elements on_disconnect)
+      self#run_callbacks ~prepare:Fun.id on_disconnect (fun fn () -> fn ())
 
     method disconnect =
       Option.iter self#close_connection (Atomic.exchange relay None)

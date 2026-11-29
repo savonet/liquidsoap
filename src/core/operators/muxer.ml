@@ -62,7 +62,7 @@ class muxer ~pos ~base tracks =
         | [s] -> s#effective_source
         | _ -> (self :> Source.source)
 
-    method remaining =
+    method private compute_remaining =
       List.fold_left
         (fun r s -> if r = -1 then s#remaining else min r s#remaining)
         (-1)

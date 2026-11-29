@@ -26,7 +26,7 @@ class available ~track_sensitive ~override p (source : source) =
   object (self)
     inherit operator ~name:"source.available" [source]
     method fallible = true
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method abort_track = source#abort_track
     method effective_source = source#effective_source
     method private self_sync = source#cached_self_sync

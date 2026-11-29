@@ -651,7 +651,7 @@ class output p =
               with _ -> ())
           | _ -> ());
 
-        List.iter (fun fn -> fn ()) (Callbacks.elements on_connect)
+        self#run_callbacks ~prepare:Fun.id on_connect (fun fn () -> fn ())
       with
       (* In restart mode, no_connect and no_login are not fatal.
          The output will just try to reconnect later. *)
@@ -679,7 +679,8 @@ class output p =
                Utils.log_exception ~log:self#log ~bt
                  (Printf.sprintf "Error while closing connection: %s"
                     (Printexc.to_string exn)));
-            List.iter (fun fn -> fn ()) (Callbacks.elements on_disconnect)
+            self#run_callbacks ~prepare:Fun.id on_disconnect (fun fn () ->
+                fn ())
       end;
       match dump with Some f -> close_out f | None -> ()
   end

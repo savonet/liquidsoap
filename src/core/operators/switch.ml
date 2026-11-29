@@ -59,7 +59,7 @@ class insert_initial_track_mark ~name src =
       track_ended <- true;
       src#abort_track
 
-    method remaining = src#remaining
+    method private compute_remaining = src#remaining
     method private self_sync = src#cached_self_sync
     method effective_source = src#effective_source
     method! last_metadata = src#last_metadata
@@ -417,7 +417,7 @@ class switch children =
           | Some s -> snd s.effective_source#cached_self_sync
           | None -> None )
 
-    method remaining =
+    method private compute_remaining =
       match self#selected with
         | None -> 0
         | Some s -> s.effective_source#remaining

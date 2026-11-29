@@ -272,9 +272,8 @@ class client ~(args : Lang.regexp Harbor_input.parse_result) ~timeout
                       (Generator.add_metadata self#buffer)
                       pending_metadata;
                     pending_metadata <- None;
-                    List.iter
-                      (fun fn -> fn headers)
-                      (Callbacks.elements on_connect);
+                    Callbacks.run ~prepare:Fun.id on_connect (fun fn () ->
+                        fn headers);
                     self#feed_loop loop)
                   else Decode_loop.close loop)
         | _ -> ()
@@ -350,7 +349,7 @@ class client ~(args : Lang.regexp Harbor_input.parse_result) ~timeout
         logf <- None;
         on_end (self :> client);
         if Atomic.get handed then
-          List.iter (fun fn -> fn ()) (Callbacks.elements on_disconnect))
+          Callbacks.run ~prepare:Fun.id on_disconnect (fun fn () -> fn ()))
 
     (* The feed task, when one runs, finishes what it started: it holds the
        container until its read returns. *)

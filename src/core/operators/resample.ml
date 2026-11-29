@@ -38,7 +38,7 @@ class resample ~field ~ratio source =
 
     method effective_source = (self :> Source.source)
 
-    method remaining =
+    method private compute_remaining =
       let rem = source#remaining in
       if rem = -1 then rem
       else

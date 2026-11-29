@@ -37,7 +37,7 @@ class virtual base ~name tracks =
     method fallible = not infallible
     method private self_sync = self_sync ~source:self ()
 
-    method remaining =
+    method private compute_remaining =
       let f cur pos =
         match (cur, pos) with
           | -1, -1 -> -1

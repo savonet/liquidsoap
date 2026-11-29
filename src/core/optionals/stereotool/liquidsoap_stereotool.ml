@@ -74,7 +74,7 @@ class virtual base ~field ~handler (source : Source.source) =
             | Some s -> self#log#severe "Using unlicensed features: %s" s)
 
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private can_generate_frame = source#is_ready
     method abort_track = source#abort_track

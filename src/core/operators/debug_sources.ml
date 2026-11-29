@@ -28,7 +28,7 @@ class fail name =
     method private can_generate_frame = false
     method! exhausted = true
     method private self_sync = (`Static, None)
-    method remaining = 0
+    method private compute_remaining = 0
     method abort_track = ()
     method generate_frame = assert false
   end
@@ -68,7 +68,7 @@ class is_ready s =
     method fallible = true
     method private can_generate_frame = true
     method private self_sync = (`Static, None)
-    method remaining = 0
+    method private compute_remaining = 0
     method abort_track = ()
     method generate_frame = if s#is_ready then s#get_frame else self#empty_frame
   end

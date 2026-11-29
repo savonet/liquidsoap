@@ -33,7 +33,7 @@ class soundtouch source_val rate tempo pitch =
     method private self_sync = source#cached_self_sync
     method private can_generate_frame = self#child_is_ready
     method effective_source = source#effective_source
-    method remaining = -1
+    method private compute_remaining = -1
 
     method abort_track =
       Generator.add_track_mark self#child_buffer;

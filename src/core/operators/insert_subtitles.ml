@@ -29,7 +29,7 @@ class insert_subtitles ~field (s : source option) =
     inherit operator ~name:"track.subtitles.insert" (opt (fun s -> [s]) [])
     method fallible = opt (fun s -> s#fallible) false
     method private can_generate_frame = opt (fun s -> s#is_ready) true
-    method remaining = opt (fun s -> s#remaining) (-1)
+    method private compute_remaining = opt (fun s -> s#remaining) (-1)
     method abort_track = opt (fun s -> s#abort_track) ()
 
     method effective_source =

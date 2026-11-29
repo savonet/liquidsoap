@@ -34,7 +34,7 @@ class max_duration ~override_meta ~duration source =
     method private can_generate_frame = remaining > 0 && s#is_ready
     method abort_track = s#abort_track
 
-    method remaining =
+    method private compute_remaining =
       match (remaining, s#remaining) with
         | 0, _ -> 0
         | _, -1 -> -1

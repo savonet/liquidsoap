@@ -38,7 +38,7 @@ class virtual output :
 object
   inherit Source.active_source
   method fallible : bool
-  method remaining : int
+  method private compute_remaining : int
   method abort_track : unit
   method private can_generate_frame : bool
   method private generate_frame : Frame.t

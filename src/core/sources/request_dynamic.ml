@@ -66,7 +66,7 @@ class dynamic ?(name = "request.dynamic") ~retry_delay ~available ~prefetch
     inherit source ~name ()
     method fallible = true
     val mutable remaining = 0
-    method remaining = remaining
+    method private compute_remaining = remaining
     val mutable first_fill = false
     val mutable current = Atomic.make None
     method current = Atomic.get current

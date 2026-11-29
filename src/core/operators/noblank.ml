@@ -94,7 +94,7 @@ class detect ~start_blank ~max_blank ~min_noise ~threshold ~track_sensitive
     method fallible = source#fallible
     method private can_generate_frame = source#is_ready
     method abort_track = source#abort_track
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private self_sync = source#cached_self_sync
     val on_blank = Callbacks.create ()
@@ -113,9 +113,9 @@ class detect ~start_blank ~max_blank ~min_noise ~threshold ~track_sensitive
       in
       (match (was_blank, is_blank) with
         | true, false ->
-            List.iter (fun fn -> fn ()) (Callbacks.elements on_noise)
+            self#run_callbacks ~prepare:Fun.id on_noise (fun fn () -> fn ())
         | false, true ->
-            List.iter (fun fn -> fn ()) (Callbacks.elements on_blank)
+            self#run_callbacks ~prepare:Fun.id on_blank (fun fn () -> fn ())
         | _ -> ());
       buf
   end
@@ -136,7 +136,8 @@ class strip ~start_blank ~max_blank ~min_noise ~threshold ~track_sensitive
       let is_source_ready = source#is_ready in
       (not self#is_blank) && is_source_ready
 
-    method remaining = if self#is_blank then 0 else source#remaining
+    method private compute_remaining =
+      if self#is_blank then 0 else source#remaining
 
     method effective_source =
       if self#is_blank then (self :> Source.source) else source#effective_source
@@ -186,7 +187,7 @@ class eat ~track_sensitive ~at_beginning ~start_blank ~max_blank ~min_noise
     val mutable beginning = true
     method fallible = true
     method private can_generate_frame = self#child_is_ready
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method abort_track = source#abort_track
     method private self_sync = source#cached_self_sync

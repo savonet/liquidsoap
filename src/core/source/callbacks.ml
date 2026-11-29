@@ -22,13 +22,17 @@
 
 module Queue = Queues.Queue
 
-(* [Queues.Queue] preserves order, locks internally and iterates over a
-   snapshot, so a callback can be released while the list is being iterated. *)
-type 'a t = { ids : int Atomic.t; entries : (int * 'a) Queue.t }
+type 'a t = {
+  ids : int Atomic.t;
+  entries : (int * 'a) Queue.t;
+  held : 'a list Per_cycle.t;
+}
 
-let create () = { ids = Atomic.make 0; entries = Queue.create () }
-let elements { entries } = List.map snd (Queue.elements entries)
+let create () =
+  { ids = Atomic.make 0; entries = Queue.create (); held = Per_cycle.make () }
+
 let count { entries } = Queue.length entries
+let snapshot { entries } = List.map snd (Queue.elements entries)
 
 let register t fn =
   let id = Atomic.fetch_and_add t.ids 1 in
@@ -38,3 +42,16 @@ let register t fn =
 let add t fn =
   let _release = register t fn in
   ()
+
+let run ?(wants = fun _ -> true) ?hold ~prepare t apply =
+  let callbacks =
+    match hold with
+      | Some on_release ->
+          Per_cycle.get ~on_release t.held (fun () -> snapshot t)
+      | None -> snapshot t
+  in
+  match List.filter wants callbacks with
+    | [] -> ()
+    | callbacks ->
+        let payload = prepare () in
+        List.iter (fun fn -> apply fn payload) callbacks

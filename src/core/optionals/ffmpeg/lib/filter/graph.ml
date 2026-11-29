@@ -918,7 +918,7 @@ class graph_input ~clock ~name ~take (source : Source.source) =
     method private can_generate_frame = source#is_ready
     method private generate_frame = source#get_frame
     method abort_track = source#abort_track
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method private self_sync = source#cached_self_sync
     method effective_source = source#effective_source
     method reset = ()
@@ -937,7 +937,7 @@ class graph_source t =
       if List.exists (field_short t size) t.sinks then fill t;
       Generator.slice t.buffer size
 
-    method remaining = Generator.remaining t.buffer
+    method private compute_remaining = Generator.remaining t.buffer
     method! seek _ = 0
 
     method abort_track =

@@ -306,13 +306,15 @@ class output p =
             let s =
               File_store.create ~dir ~temp_dir ~perm ~dir_perm ~reserved
                 ~on_event:(fun ~state ~path ->
-                  let record =
-                    Lang.record
-                      [("state", Lang.string state); ("path", Lang.string path)]
-                  in
-                  List.iter
-                    (fun fn -> fn record)
-                    (Callbacks.elements on_file_change))
+                  self#run_callbacks
+                    ~prepare:(fun () ->
+                      Lang.record
+                        [
+                          ("state", Lang.string state);
+                          ("path", Lang.string path);
+                        ])
+                    on_file_change
+                    (fun fn record -> fn record))
                 ()
             in
             store <- Some s;

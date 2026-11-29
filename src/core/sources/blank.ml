@@ -40,7 +40,7 @@ class blank d =
       d
 
     (** Remaining time, -1 for infinity. *)
-    method remaining =
+    method private compute_remaining =
       match (Atomic.get position, self#blank_duration) with
         | `New_track, _ -> 0
         | `Elapsed _, d when d < 0. -> -1

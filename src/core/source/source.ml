@@ -26,25 +26,7 @@ exception Unavailable
 
 module Queue = Queues.Queue
 module WeakQueue = Queues.WeakQueue
-
-(* A value settled once per streaming cycle: computed on first read, then held
-   until its source releases it at the cycle's boundaries. *)
-module Per_cycle = struct
-  type 'a t = 'a option Atomic.t
-
-  let make () = Atomic.make None
-  let find = Atomic.get
-  let release settled = Atomic.set settled None
-
-  let get ~on_release settled compute =
-    match find settled with
-      | Some value -> value
-      | None ->
-          let value = compute () in
-          Atomic.set settled (Some value);
-          on_release (fun () -> release settled);
-          value
-end
+module Per_cycle = Per_cycle
 
 type readiness = { cached : int; can_generate : bool }
 
@@ -95,9 +77,11 @@ type position_callback = {
 
 type after_frame_payload = { frame : Frame.t; cache : Frame.t option }
 
+type on_metadata =
+  [ `Metadata of Frame.metadata -> unit | `Track of Frame.metadata -> unit ]
+
 type on_frame =
-  [ `Metadata of Frame.metadata -> unit
-  | `Track of Frame.metadata -> unit
+  [ on_metadata
   | `Position of position_callback
   | `Before_frame of Frame.t option -> unit
   | `After_frame of after_frame_payload -> unit ]
@@ -117,7 +101,7 @@ let max_script_callbacks = 5
 
 let on_finalize ~on_collect id =
  fun () ->
-  List.iter (fun fn -> fn ()) (Callbacks.elements on_collect);
+  Callbacks.run ~prepare:Fun.id on_collect (fun fn () -> fn ());
   source_log#info "Source %s is collected." !id
 
 class virtual operator ?(stack = []) ?clock ~name sources =
@@ -431,7 +415,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
           self#log#debug "Clock is %s." (Clock.name self#clock);
           self#log#important "Content type is %s."
             (Frame.string_of_content_type self#content_type);
-          List.iter (fun fn -> fn ()) (Callbacks.elements on_wake_up)
+          self#run_callbacks ~prepare:Fun.id on_wake_up (fun fn () -> fn ())
         with exn ->
           Atomic.set is_up `Error;
           let bt = Printexc.get_raw_backtrace () in
@@ -457,16 +441,14 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         (* Sources are typically put to sleep while already failing: a shutdown
            error escaping here would kill the clock thread, defeating the
            clock's [on_error] containment. *)
-        List.iter
-          (fun fn ->
+        self#run_callbacks ~prepare:Fun.id on_sleep (fun fn () ->
             try fn ()
             with exn ->
               let bt = Printexc.get_raw_backtrace () in
               Utils.log_exception ~log
                 ~bt:(Printexc.raw_backtrace_to_string bt)
                 (Printf.sprintf "Error while shutting down source %s: %s!"
-                   self#id (Printexc.to_string exn)))
-          (Callbacks.elements on_sleep))
+                   self#id (Printexc.to_string exn))))
 
     method sleep (src : Clock.activation) =
       if not (WeakQueue.exists activations (fun a -> a == src)) then (
@@ -551,7 +533,16 @@ class virtual operator ?(stack = []) ?clock ~name sources =
 
     (* Number of maste ticks left in the current track: -1 means unknown, time unit
        is master tick. *)
-    method virtual remaining : int
+    method virtual private compute_remaining : int
+    val cycle_remaining : int Per_cycle.t = Per_cycle.make ()
+
+    (* Settled until the source produces, then again for the rest of the
+       cycle: the frame it produces is what tells the two values apart. *)
+    method remaining =
+      if Atomic.get cycle_open then
+        self#per_cycle cycle_remaining (fun () -> self#compute_remaining)
+      else self#compute_remaining
+
     val mutable elapsed = 0
     method elapsed = elapsed
 
@@ -604,6 +595,19 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       let held = Atomic.get held_for_cycle in
       if not (Atomic.compare_and_set held_for_cycle held (release :: held)) then
         self#on_cycle_release release
+
+    method private run_callbacks :
+        'a 'payload.
+        ?wants:('a -> bool) ->
+        prepare:(unit -> 'payload) ->
+        'a Callbacks.t ->
+        ('a -> 'payload -> unit) ->
+        unit =
+      fun ?wants ~prepare callbacks apply ->
+        let hold =
+          if Atomic.get cycle_open then Some self#on_cycle_release else None
+        in
+        Callbacks.run ?wants ?hold ~prepare callbacks apply
 
     method private release_cycle_values =
       List.iter (fun release -> release ()) (Atomic.exchange held_for_cycle [])
@@ -925,9 +929,33 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method end_of_track = Frame.add_track_mark self#empty_frame 0
     val mutable last_metadata = None
     method last_metadata = last_metadata
-    val on_frame : on_frame Callbacks.t = Callbacks.create ()
-    method register_on_frame fn = Callbacks.register on_frame fn
-    method on_frame fn = Callbacks.add on_frame fn
+
+    val on_before_frame : (Frame.t option -> unit) Callbacks.t =
+      Callbacks.create ()
+
+    val on_after_frame : (after_frame_payload -> unit) Callbacks.t =
+      Callbacks.create ()
+
+    val on_elapsed : position_callback Callbacks.t = Callbacks.create ()
+    val on_remaining : position_callback Callbacks.t = Callbacks.create ()
+
+    (* One list, so that metadata and track callbacks run in the order they
+       were registered. *)
+    val on_metadata : on_metadata Callbacks.t = Callbacks.create ()
+
+    method register_on_frame : on_frame -> unit -> unit =
+      function
+      | `Before_frame fn -> Callbacks.register on_before_frame fn
+      | `After_frame fn -> Callbacks.register on_after_frame fn
+      | `Position ({ mode = `Elapsed } as p) -> Callbacks.register on_elapsed p
+      | `Position ({ mode = `Remaining } as p) ->
+          Callbacks.register on_remaining p
+      | (`Metadata _ | `Track _) as fn -> Callbacks.register on_metadata fn
+
+    method on_frame fn =
+      let _release = self#register_on_frame fn in
+      ()
+
     val mutable reset_last_metadata_on_track = Atomic.make true
 
     method reset_last_metadata_on_track =
@@ -957,9 +985,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
           Option.value ~default:(0, Frame.Metadata.empty) last_metadata
         in
         self#log#debug "calling on_track handlers..";
-        List.iter
-          (function `Track fn -> fn m | _ -> ())
-          (Callbacks.elements on_frame))
+        self#run_callbacks ~prepare:Fun.id on_metadata (fun cb () ->
+            match cb with `Track fn -> fn m | `Metadata _ -> ()))
 
     val mutable last_images = Hashtbl.create 0
 
@@ -1032,38 +1059,38 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private on_position ~end_of_track buf =
       let length = Frame.position buf in
       elapsed <- elapsed + length;
-      let rem = self#remaining in
       self#set_last_metadata buf;
-      let _, m =
-        Option.value ~default:(0, Frame.Metadata.empty) last_metadata
+      let metadata () =
+        snd (Option.value ~default:(0, Frame.Metadata.empty) last_metadata)
       in
-      let is_allowed = function
-        | { executed = true } -> false
-        | { allow_partial = true } when end_of_track -> true
-        | { mode = `Elapsed; position } -> position () <= elapsed
-        | { mode = `Remaining; position } -> 0 <= rem && rem <= position ()
+      let execute p ~pos m =
+        p.executed <- true;
+        p.on_position ~pos m
       in
-      let position = function
-        | { mode = `Elapsed } -> Frame.seconds_of_main elapsed
-        | { mode = `Remaining } -> Frame.seconds_of_main rem
-      in
-      List.iter
-        (function
-          | `Position p when is_allowed p ->
-              p.executed <- true;
-              p.on_position ~pos:(position p) m
-          | _ -> ())
-        (Callbacks.elements on_frame)
+      let reached_end p = p.allow_partial && end_of_track in
+      self#run_callbacks
+        ~wants:(fun p ->
+          (not p.executed) && (reached_end p || p.position () <= elapsed))
+        ~prepare:metadata on_elapsed
+        (fun p m -> execute p ~pos:(Frame.seconds_of_main elapsed) m);
+      self#run_callbacks
+        ~wants:(fun p -> not p.executed)
+        ~prepare:(fun () -> (self#remaining, metadata ()))
+        on_remaining
+        (fun p (rem, m) ->
+          if reached_end p || (0 <= rem && rem <= p.position ()) then
+            execute p ~pos:(Frame.seconds_of_main rem) m)
 
     method private instrumented_generate_frame =
       let start_time = Unix.gettimeofday () in
-      let on_frame = Callbacks.elements on_frame in
-      List.iter (function `Before_frame fn -> fn _cache | _ -> ()) on_frame;
+      self#run_callbacks ~prepare:Fun.id on_before_frame (fun fn () ->
+          fn _cache);
       let buf = self#normalize_video_content self#generate_frame in
-      List.iter
-        (function
-          | `After_frame fn -> fn { frame = buf; cache = _cache } | _ -> ())
-        on_frame;
+      Per_cycle.release cycle_remaining;
+      self#run_callbacks
+        ~prepare:(fun () -> { frame = buf; cache = _cache })
+        on_after_frame
+        (fun fn payload -> fn payload);
       let end_time = Unix.gettimeofday () in
       let length = Frame.position buf in
       (* An empty frame without track mark, e.g. from a buffered input that
@@ -1103,9 +1130,9 @@ class virtual operator ?(stack = []) ?clock ~name sources =
               if 0 < elapsed then self#on_position ~end_of_track:true buf;
               elapsed <- 0;
               if self#reset_last_metadata_on_track then self#clear_last_metadata;
-              List.iter
-                (function `Position p -> p.executed <- false | _ -> ())
-                on_frame;
+              let rearm p () = p.executed <- false in
+              self#run_callbacks ~prepare:Fun.id on_elapsed rearm;
+              self#run_callbacks ~prepare:Fun.id on_remaining rearm;
               self#on_position ~end_of_track:false new_track;
               true
           | buf, None ->
@@ -1132,13 +1159,11 @@ class virtual operator ?(stack = []) ?clock ~name sources =
                   true
               | _ -> false
           in
-          List.iter
-            (fun cb ->
+          self#run_callbacks ~prepare:Fun.id on_metadata (fun cb () ->
               match cb with
                 | `Metadata fn -> fn m
                 | `Track fn when is_on_track -> fn m
-                | _ -> ())
-            on_frame)
+                | `Track _ -> ()))
         metadata;
 
       (* Then, if we have a track mark but no metadata, executed the on_track callbacks. *)

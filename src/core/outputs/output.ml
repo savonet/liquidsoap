@@ -141,7 +141,7 @@ class virtual output ~output_kind ?clock ?(name = "") ~infallible
               Printf.sprintf "%.2f" t)))
 
     method private can_generate_frame = source#is_ready
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method abort_track = source#abort_track
     method effective_source = source#effective_source
 
@@ -182,7 +182,7 @@ class virtual output ~output_kind ?clock ?(name = "") ~infallible
     method on_output fn = Callbacks.add on_output fn
 
     method private fire_on_output ~before () =
-      List.iter (fun fn -> fn ~before ()) (Callbacks.elements on_output)
+      self#run_callbacks ~prepare:Fun.id on_output (fun fn () -> fn ~before ())
 
     (* Data gathered over the segments of the running tick. *)
     val mutable gathered = None

@@ -46,7 +46,7 @@ class delay ~initial (source : source) delay =
        otherwise. *)
     val mutable in_track = false
     method fallible = true
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
 
     (* delay controls when [source] advances by leaving it unavailable between
        tracks. This only works if [source] is animated solely by us, so refuse

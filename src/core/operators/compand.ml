@@ -26,7 +26,7 @@ class compand ~field (source : source) mu =
   object (self)
     inherit operator ~name:"compand" [source]
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private self_sync = source#cached_self_sync
     method private can_generate_frame = source#is_ready

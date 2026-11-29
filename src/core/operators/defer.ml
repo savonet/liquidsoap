@@ -47,7 +47,7 @@ class defer ~delay ~overhead ~field source =
   object (self)
     inherit Source.operator ~name:"defer" [source]
     method fallible = true
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method abort_track = source#abort_track
     method effective_source = source#effective_source
     method private self_sync = source#cached_self_sync

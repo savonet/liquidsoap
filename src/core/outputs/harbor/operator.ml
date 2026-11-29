@@ -277,15 +277,13 @@ class output p =
             connected [])
 
     method private fire callbacks record =
-      List.iter
-        (fun fn ->
+      self#run_callbacks ~prepare:Fun.id callbacks (fun fn () ->
           try fn record
           with exn ->
             let bt = Printexc.get_backtrace () in
             Utils.log_exception ~log:self#log ~bt
               (Printf.sprintf "Listener callback failed: %s"
                  (Printexc.to_string exn)))
-        (Callbacks.elements callbacks)
 
     method private teardown listener =
       Mutex.protect connected_lock (fun () ->

@@ -132,7 +132,7 @@ class dyn ~init ~track_sensitive ~infallible ~self_sync ~merge next_fn =
                 "failure";
             None
 
-    method remaining =
+    method private compute_remaining =
       match self#current_source with Some s -> s#remaining | None -> -1
 
     method abort_track =

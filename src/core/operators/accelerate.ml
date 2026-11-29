@@ -31,7 +31,7 @@ class accelerate ~ratio ~randomize source_val =
     method fallible = source#fallible
     method effective_source = source#effective_source
 
-    method remaining =
+    method private compute_remaining =
       let rem = source#remaining in
       if rem = -1 then rem else int_of_float (float rem *. ratio ())
 
