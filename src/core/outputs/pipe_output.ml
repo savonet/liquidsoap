@@ -251,13 +251,15 @@ class virtual piped_output ?clock ~name p =
     val on_reopen = Callbacks.create ()
     method register_on_reopen fn = Callbacks.register on_reopen fn
     method on_reopen fn = Callbacks.add on_reopen fn
-    method start = self#prepare_pipe
+
+    (* No piece, no file: the pipe opens with the first piece ([encode]). A
+       run without one leaves an earlier file as it was. *)
+    method start = ()
     method stop = self#cleanup_pipe
 
     method reopen =
       self#log#important "Re-opening output pipe.";
       self#cleanup_pipe;
-      self#prepare_pipe;
       self#run_callbacks ~prepare:ignore on_reopen (fun fn () -> fn ())
 
     method private reopen_on_error ~bt exn =
@@ -277,7 +279,6 @@ class virtual piped_output ?clock ~name p =
 
     method! encode frame =
       (match self#is_open with
-        | false when open_date <= Unix.gettimeofday () -> self#prepare_pipe
         | true when Atomic.get need_reopen ->
             if open_date <= Unix.gettimeofday () then self#reopen
         | true
@@ -285,6 +286,8 @@ class virtual piped_output ?clock ~name p =
                && reopen_when () ->
             self#reopen
         | _ -> ());
+      if (not self#is_open) && open_date <= Unix.gettimeofday () then
+        self#prepare_pipe;
       base#encode frame
 
     method! private on_metadata metadata =
