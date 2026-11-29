@@ -281,10 +281,21 @@ that source's selection, counters or track state.
 - **Registration.** Every callback is registered by a method of the source,
   `s.on_<event>(synchronous=b, fn)`, which returns a value whose `release()`
   unregisters `fn`; a second `release()` does nothing.
-  `synchronous=true` runs `fn` in the thread that fires the event, before
-  the source goes on with it: such a handler MUST be short, since the
-  streaming path waits for it. `synchronous=false` queues `fn` on the
-  scheduler's threaded queue.
+  `synchronous=true` means during this streaming cycle: `fn` runs in the
+  thread that fires the event, before the source goes on with it, and MUST
+  be short, since the streaming path waits for it. A synchronous handler
+  that has to wait for the stream, such as a seek on a source that has not
+  produced yet, parks: the cycle goes on producing its data, and the rest of
+  the handler runs once what it waits for is done, as a threaded task. It is
+  synchronous with the cycle, after its data is prepared, not with the
+  event. `synchronous=false` queues `fn` on the scheduler's threaded queue.
+- **Seek** from a script or a server command never changes what a source
+  delivers in the running cycle, nor holds that cycle up. It is carried out
+  at once when the source has produced in the cycle, or no cycle is running
+  it; otherwise once the source has produced, the caller waiting for it.
+  Code on the streaming path that cannot park, such as a transition, gets 0
+  and nothing is seeked: a track meant to start at a position is cued
+  (`liq_cue_in`), not seeked by the operator composing it.
 - **Order.** For each event the source's own reaction completes first, then
   the callbacks run in registration order.
 - **A handler that raises** is logged at `severe` with its backtrace and the

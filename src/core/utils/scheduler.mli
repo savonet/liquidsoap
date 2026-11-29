@@ -77,6 +77,13 @@ end
     parks. *)
 val run : (unit -> unit) -> unit
 
+(** {!run}, telling the computation that it may park: on a clock's animator, the
+    tick then goes on without it instead of waiting with it. *)
+val run_parkable : (unit -> unit) -> unit
+
+(** Whether the calling computation runs under {!run_parkable}. *)
+val parkable : unit -> bool
+
 (** {!Duppy.reschedule} on {!raw}. *)
 val reschedule : ?delay:float -> priority:priority -> unit -> unit
 

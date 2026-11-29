@@ -79,7 +79,7 @@ let _ =
       let s = Lang.to_source (Lang.assoc "" 1 p) in
       let time = Lang.to_float (Lang.assoc "" 2 p) in
       let len = Frame.main_of_seconds time in
-      let ret = s#seek len in
+      let ret = s#request_seek len in
       Lang.float (Frame.seconds_of_main ret))
 
 let _ =

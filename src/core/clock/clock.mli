@@ -115,6 +115,14 @@ val start : ?force:bool -> t -> unit
 val stop : t -> unit
 val started : t -> bool
 
+(** Whether the calling code runs on a clock's animator, inside its loop. Code
+    there must never wait for that clock to make progress. *)
+val in_animator : unit -> bool
+
+(** Whether the calling code runs on the animator of this clock, which for a
+    sub-clock is that of the clock at the top of its tree. *)
+val animating : t -> bool
+
 (** [None] unless the clock is stopped. *)
 val stop_reason : t -> stop_reason option
 

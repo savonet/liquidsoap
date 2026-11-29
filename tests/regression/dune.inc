@@ -2970,6 +2970,24 @@
   (run %{run_test} scheduler_parallel liquidsoap scheduler_parallel.liq)))
 
 (rule
+ (alias test_seek_before_produced)
+ (package liquidsoap)
+ (deps
+  seek_before_produced.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} seek_before_produced liquidsoap seek_before_produced.liq)))
+
+(rule
  (alias test_seek_cue_out)
  (package liquidsoap)
  (deps
@@ -4151,6 +4169,7 @@
   (alias test_runtime_file_descriptors)
   (alias test_scheduler_legacy)
   (alias test_scheduler_parallel)
+  (alias test_seek_before_produced)
   (alias test_seek_cue_out)
   (alias test_seek_track_map)
   (alias test_sequence_item_end)

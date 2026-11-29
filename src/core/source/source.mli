@@ -301,6 +301,14 @@ object
       so they should not interfere. *)
   method seek : int -> int
 
+  (** [seek] as a script or a server command asks for it: at once, or, before
+      the source has produced in the running streaming cycle, once it has, the
+      caller waiting without holding the cycle up.
+
+      On a clock's animator outside [Scheduler.run_parkable], where waiting
+      would hold the cycle up, it seeks nothing and returns 0. *)
+  method request_seek : int -> int
+
   (** The source's last metadata. *)
   method last_metadata : (int * Frame.metadata) option
 
