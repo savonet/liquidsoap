@@ -101,6 +101,7 @@
   - The native ogg decoder plays chained ogg/flac streams past their first track, e.g. a `%ogg(%flac)` source client on `input.harbor`, instead of stopping with `Invalid_stream` ([#3010](https://github.com/savonet/liquidsoap/issues/3010)).
   - Seeking with the `mad` decoder goes to the requested position instead of the end of the file ([#3584](https://github.com/savonet/liquidsoap/issues/3584)).
   - LV2 plugins that require host features, such as `options`, are no longer registered: they are instantiated without any host feature, so they could not work. The reason is logged at level 4 ([#2013](https://github.com/savonet/liquidsoap/issues/2013)).
+  - The SDL image decoder loads PNG files with an alpha channel, e.g. cover art, instead of failing with `img_of_surface: unhandled format`.
 - Video:
   - `video.fade.in` and `video.fade.out` apply their transition: the transformed image was discarded, so no fade was visible. The `fade` and `disc` transitions go to and from black instead of acting on transparency (use `video.opacity` to fade an overlay), and `grow` shows the scaled image instead of an empty frame ([#3180](https://github.com/savonet/liquidsoap/issues/3180)).
   - `video.tile` scales its first track into the top-left tile, like the others, instead of showing the top-left part of the full-size image ([#3606](https://github.com/savonet/liquidsoap/issues/3606)).
