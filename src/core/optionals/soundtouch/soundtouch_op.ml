@@ -35,10 +35,6 @@ class soundtouch source_val rate tempo pitch =
     method effective_source = source#effective_source
     method private compute_remaining = -1
 
-    method abort_track =
-      Generator.add_track_mark self#child_buffer;
-      source#abort_track
-
     method process_frame generator databuf =
       let st = Option.get st in
       Soundtouch.set_rate st (rate ());

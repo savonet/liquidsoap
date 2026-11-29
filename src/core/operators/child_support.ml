@@ -161,6 +161,7 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
     method virtual source_type : Clock.source_type
     method virtual activations : Clock.activation list
     method virtual wake_up : Clock.source -> Clock.activation
+    method virtual private discard_held : unit
 
     method child_clock_controller :
         [ `Other of string * < id : string > ] option =
@@ -229,6 +230,18 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
     method child_is_ready =
       0 < Generator.length child_buffer || self#child#is_ready
 
+    (* What we buffered of the aborted track is dropped with it. When the child
+       already ended that track, the buffer holds the start of the next one,
+       which is kept, and the child is not aborted. *)
+    method abort_track =
+      self#discard_held;
+      match Generator.remaining child_buffer with
+        | -1 ->
+            Generator.clear child_buffer;
+            Generator.add_track_mark child_buffer;
+            self#child#abort_track
+        | track_end -> Generator.truncate child_buffer track_end
+
     (* Return a frame of data from [child_buffer], ticking the child clock
        until enough data is available (or the child cannot produce more).
        [get_partial_frame] can decide to consume less than a full frame, e.g.
@@ -276,9 +289,4 @@ class producer ?stack ?child_frame_type ~check_self_sync ~name child_val =
 
     method private can_generate_frame = self#child_is_ready
     method private generate_frame = self#child_get_frame ()
-
-    method abort_track =
-      Generator.clear self#child_buffer;
-      Generator.add_track_mark self#child_buffer;
-      self#child#abort_track
   end
