@@ -61,7 +61,7 @@ class virtual base source =
   object
     inherit operator ~name:"ladspa" [source]
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private can_generate_frame = source#is_ready
     method private self_sync = source#cached_self_sync
@@ -77,7 +77,7 @@ class virtual base_nosource =
     method private self_sync = (`Static, None)
     val mutable must_fail = false
     method abort_track = must_fail <- true
-    method remaining = -1
+    method private compute_remaining = -1
   end
 
 let instantiate d samplerate =

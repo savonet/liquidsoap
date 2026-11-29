@@ -62,18 +62,18 @@ class virtual base =
       match (s, self#state) with
         | `Started, `Stopped | `Started, `Idle ->
             self#start;
-            List.iter (fun fn -> fn ()) (Callbacks.elements on_start);
+            Callbacks.run ~prepare:ignore on_start (fun fn () -> fn ());
             state <- `Started
         | `Started, `Started -> ()
         | `Stopped, `Started ->
             self#stop;
-            List.iter (fun fn -> fn ()) (Callbacks.elements on_stop);
+            Callbacks.run ~prepare:ignore on_stop (fun fn () -> fn ());
             state <- `Stopped
         | `Stopped, `Idle -> state <- `Stopped
         | `Stopped, `Stopped -> ()
         | `Idle, `Started ->
             self#stop;
-            List.iter (fun fn -> fn ()) (Callbacks.elements on_stop);
+            Callbacks.run ~prepare:ignore on_stop (fun fn () -> fn ());
             state <- `Idle
         | `Idle, `Stopped | `Idle, `Idle -> ()
 

@@ -96,7 +96,7 @@ class sequence ?(name = "sequence") ?(merge = false)
       decided <- ([], queue);
       match queue with s :: _ -> Some s | [] -> None
 
-    method remaining =
+    method private compute_remaining =
       if merge then (
         let ( + ) a b = if a < 0 || b < 0 then -1 else a + b in
         List.fold_left ( + ) 0 (List.map (fun s -> s#remaining) self#queue))
@@ -132,7 +132,7 @@ class merge_tracks source =
     method fallible = source#fallible
     method private can_generate_frame = source#is_ready
     method abort_track = source#abort_track
-    method remaining = -1
+    method private compute_remaining = -1
     method private self_sync = source#cached_self_sync
     method effective_source = source#effective_source
 

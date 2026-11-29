@@ -38,7 +38,7 @@ class consumer ~name ~clock buffer =
     method abort_track = Generator.clear buffer
     method private self_sync = (`Static, None)
     method effective_source = (self :> Source.source)
-    method remaining = Generator.length buffer + self#held
+    method private compute_remaining = Generator.length buffer + self#held
   end
 
 (* What was read of one track of the child and not delivered yet. *)
@@ -575,7 +575,7 @@ class cross val_source ~override_duration ~duration_getter ~persist_override
         | `Transition { source } -> source#is_ready || self#track_can_deliver
 
     (* The time to the next mark we will put. *)
-    method remaining =
+    method private compute_remaining =
       let ( + ) a b = if a < 0 || b < 0 then -1 else a + b in
       let track_remaining () =
         match tracks with

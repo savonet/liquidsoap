@@ -44,12 +44,7 @@ type segment_end = [ `Full | `Track_end | `Pause | `Late ]
     track, continuing the current one, or as the source gives it. *)
 type entry = [ `Track | `Continue | `As_is ]
 
-(** A value settled once per streaming cycle. *)
-module Per_cycle : sig
-  type 'a t
-
-  val make : unit -> 'a t
-end
+module Per_cycle = Per_cycle
 
 (** Instrumentation. *)
 
@@ -87,9 +82,11 @@ type position_callback = {
 
 type after_frame_payload = { frame : Frame.t; cache : Frame.t option }
 
+type on_metadata =
+  [ `Metadata of Frame.metadata -> unit | `Track of Frame.metadata -> unit ]
+
 type on_frame =
-  [ `Metadata of Frame.metadata -> unit
-  | `Track of Frame.metadata -> unit
+  [ on_metadata
   | `Position of position_callback
   | `Before_frame of Frame.t option -> unit
   | `After_frame of after_frame_payload -> unit ]
@@ -281,8 +278,11 @@ object
   (** An empty frame with a track mark. *)
   method end_of_track : Frame.t
 
-  (** Number of main ticks left in the current track. Defaults to -1=unknown. *)
-  method virtual remaining : int
+  (** Main ticks left in the current track, -1 when unknown, computed at most
+      once before and once after the source produces in a streaming cycle. *)
+  method remaining : int
+
+  method virtual private compute_remaining : int
 
   (* Elapsed time since the last track mark. *)
   method elapsed : int
@@ -339,6 +339,16 @@ object
       streaming cycle, and that same value until the cycle ends. The source
       releases the value when the cycle ends and when the next one opens. *)
   method private per_cycle : 'a. 'a Per_cycle.t -> (unit -> 'a) -> 'a
+
+  (** [Callbacks.run], with the callbacks frozen for the running streaming
+      cycle, if any. *)
+  method private run_callbacks :
+    'a 'payload.
+    ?wants:('a -> bool) ->
+    prepare:('a list -> 'payload) ->
+    'a Callbacks.t ->
+    ('a -> 'payload -> unit) ->
+    unit
 
   method on_before_streaming_cycle : (unit -> unit) -> unit
   method on_after_streaming_cycle : (unit -> unit) -> unit

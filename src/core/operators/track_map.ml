@@ -26,7 +26,7 @@ class track_map ~name ~field ~fn s =
   object
     inherit operator ~name [s]
     method fallible = s#fallible
-    method remaining = s#remaining
+    method private compute_remaining = s#remaining
     method abort_track = s#abort_track
     method effective_source = s#effective_source
     method private self_sync = s#cached_self_sync

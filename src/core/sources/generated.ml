@@ -61,7 +61,7 @@ class virtual source ?(seek = false) ?(replay_meta = false) ~bufferize
         r > bufferize)
       else r > 0
 
-    method remaining =
+    method private compute_remaining =
       if add_track_mark then 0
       else if buffering && self#length <= bufferize then 0
       else Generator.remaining self#buffer

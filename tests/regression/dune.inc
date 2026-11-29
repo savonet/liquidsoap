@@ -1589,6 +1589,42 @@
   (run %{run_test} GH5666 liquidsoap GH5666.liq)))
 
 (rule
+ (alias test_GH5733)
+ (package liquidsoap)
+ (deps
+  GH5733.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} GH5733 liquidsoap GH5733.liq)))
+
+(rule
+ (alias test_GH5733_cross)
+ (package liquidsoap)
+ (deps
+  GH5733_cross.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} GH5733_cross liquidsoap GH5733_cross.liq)))
+
+(rule
  (alias test_LS268)
  (package liquidsoap)
  (deps
@@ -2706,6 +2742,28 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} playlist-id liquidsoap playlist-id.liq)))
+
+(rule
+ (alias test_position_callbacks_order)
+ (package liquidsoap)
+ (deps
+  position_callbacks_order.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   position_callbacks_order
+   liquidsoap
+   position_callbacks_order.liq)))
 
 (rule
  (alias test_probes_change_nothing)
@@ -4022,6 +4080,8 @@
   (alias test_GH5630)
   (alias test_GH5643)
   (alias test_GH5666)
+  (alias test_GH5733)
+  (alias test_GH5733_cross)
   (alias test_LS268)
   (alias test_LS354-1)
   (alias test_LS354-2)
@@ -4080,6 +4140,7 @@
   (alias test_output_reopen_on_error_delay)
   (alias test_output_time_thread)
   (alias test_playlist-id)
+  (alias test_position_callbacks_order)
   (alias test_probes_change_nothing)
   (alias test_process_run_timeout_while_starting)
   (alias test_protocol_http_failed_download)

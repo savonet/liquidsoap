@@ -157,7 +157,7 @@ class dtmf ~duration ~bands ~threshold ~smoothing ~debug callback
   object (self)
     inherit operator ~name:"dtmf" [source]
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private can_generate_frame = source#is_ready
     method abort_track = source#abort_track
@@ -295,7 +295,7 @@ class detect ~duration ~bands ~threshold ~smoothing ~debug ~frequencies callback
   object (self)
     inherit operator ~name:"dtmf.detect" [source]
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private can_generate_frame = source#is_ready
     method abort_track = source#abort_track

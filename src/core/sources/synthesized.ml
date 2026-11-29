@@ -48,7 +48,7 @@ class virtual source ~name duration =
     method effective_source = (self :> Source.source)
     method private self_sync = (`Static, None)
 
-    method remaining =
+    method private compute_remaining =
       match remaining with None -> -1 | Some remaining -> remaining
 
     val mutable add_track_mark = true

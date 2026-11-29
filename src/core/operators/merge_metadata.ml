@@ -37,7 +37,7 @@ class merge_metadata tracks =
         | s :: [] -> s
         | _ -> (self :> Source.source)
 
-    method remaining =
+    method private compute_remaining =
       match self#ready_sources with s :: [] -> s#remaining | _ -> -1
 
     method private generate_frame =

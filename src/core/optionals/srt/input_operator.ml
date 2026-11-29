@@ -182,7 +182,7 @@ class input ~params ~read_timeout ~max ~self_sync ~dump ~content_type ~autostart
 
     method private start = self#connection#start
     method private stop = self#connection#stop
-    method remaining = -1
+    method private compute_remaining = -1
     method abort_track = Generator.add_track_mark self#buffer
     method effective_source = (self :> Source.source)
 

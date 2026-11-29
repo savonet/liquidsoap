@@ -53,7 +53,7 @@ class dssi ?chan plugin descr outputs params source =
     inherit operator ~name:"dssi" [source]
     method effective_source = source#effective_source
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method private can_generate_frame = source#is_ready
     method private self_sync = source#cached_self_sync
     method abort_track = source#abort_track

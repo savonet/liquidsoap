@@ -28,7 +28,7 @@ class midimeter source =
     inherit operator ~name:"midi.inspect" [source]
     method fallible = source#fallible
     method private can_generate_frame = source#is_ready
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method abort_track = source#abort_track
     method private self_sync = source#cached_self_sync
     method effective_source = source#effective_source

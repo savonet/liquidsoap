@@ -394,7 +394,7 @@ class iir (source : source) filter_family filter_type order freq1 freq2 qfactor
 
     (* Digital filter based on mkfilter/mkshape/gencode by A.J. Fisher *)
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private self_sync = source#cached_self_sync
     method private can_generate_frame = source#is_ready

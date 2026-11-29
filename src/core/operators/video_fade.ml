@@ -32,7 +32,7 @@ class fade_in ?(meta = "liq_video_fade_in") duration fader fadefun source =
     method fallible = source#fallible
     method private can_generate_frame = source#is_ready
     method abort_track = source#abort_track
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method private self_sync = source#cached_self_sync
     method effective_source = source#effective_source
     val mutable state = `Idle
@@ -96,7 +96,7 @@ class fade_out ?(meta = "liq_video_fade_out") duration fader fadefun source =
     (* Fade-out length (in video frames) for the current track.
      * The value is set at the beginning of every track, depending on metadata. *)
     val mutable cur_length = None
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method private can_generate_frame = source#is_ready
 
     method private process_frame ~remaining frame =

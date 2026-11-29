@@ -127,7 +127,7 @@ class child_output ~clock ~stack src =
     method private can_generate_frame = src#is_ready
     method private generate_frame = src#get_frame
     method abort_track = src#abort_track
-    method remaining = src#remaining
+    method private compute_remaining = src#remaining
     method private self_sync = src#cached_self_sync
     method effective_source = src#effective_source
   end
@@ -266,7 +266,7 @@ class producer ?stack ?child_frame_type ~check_self_sync ~name child_val =
       if gen_len < len then gen_len + self#child#seek (len - gen_len)
       else gen_len
 
-    method remaining =
+    method private compute_remaining =
       match Generator.remaining self#child_buffer with
         | -1 -> (
             match self#child#remaining with

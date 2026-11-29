@@ -499,7 +499,7 @@ class input ~server ~autostart =
       else false
 
     method abort_track = ()
-    method remaining = -1
+    method private compute_remaining = -1
     method private is_input = true
 
     method private drain_ringbuffer =

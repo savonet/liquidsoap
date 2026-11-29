@@ -167,7 +167,7 @@ class input p =
     inherit base ~self_sync ~client ~device ()
     method private start = self#open_device
     method private stop = self#close_device
-    method remaining = -1
+    method private compute_remaining = -1
     method abort_track = ()
     method effective_source = (self :> Source.source)
 

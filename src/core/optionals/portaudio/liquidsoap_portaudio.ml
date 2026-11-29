@@ -241,7 +241,7 @@ class input ~self_sync ~start ~fallible ~device_name ~device_id ~latency buflen
       if self_sync then self#dynamic_self_sync else (`Static, None)
 
     method abort_track = ()
-    method remaining = -1
+    method private compute_remaining = -1
     method effective_source = (self :> Source.source)
     method private can_generate_frame = active_source#started
 

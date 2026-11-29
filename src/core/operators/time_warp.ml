@@ -54,7 +54,7 @@ module Buffer = struct
       method private self_sync = (`Static, None)
       method fallible = true
 
-      method remaining =
+      method private compute_remaining =
         proceed c (fun () ->
             Generator.remaining (Lazy.Mutexed.force c.generator))
 
@@ -291,7 +291,10 @@ module AdaptativeBuffer = struct
       method effective_source = (self :> Source.source)
       method private self_sync = (`Static, None)
       method fallible = true
-      method remaining = proceed c (fun () -> Generator.remaining c.mg)
+
+      method private compute_remaining =
+        proceed c (fun () -> Generator.remaining c.mg)
+
       method private can_generate_frame = proceed c (fun () -> not c.buffering)
       method ratio = proceed c (fun () -> c.rb_length /. prebuf)
 

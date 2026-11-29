@@ -256,7 +256,7 @@ class virtual piped_output ?clock ~name p =
       self#log#important "Re-opening output pipe.";
       self#cleanup_pipe;
       self#prepare_pipe;
-      List.iter (fun fn -> fn ()) (Callbacks.elements on_reopen)
+      self#run_callbacks ~prepare:ignore on_reopen (fun fn () -> fn ())
 
     method private reopen_on_error ~bt exn =
       open_date <- reopen_time_on_error ~log:self#log reopen_on_error ~bt exn

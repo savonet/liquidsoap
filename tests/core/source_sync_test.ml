@@ -13,7 +13,7 @@ class pacer =
     method fallible = true
     method private can_generate_frame = ready
     method private self_sync = (`Dynamic, Some sync)
-    method remaining = -1
+    method private compute_remaining = -1
     method abort_track = ()
 
     method private generate_frame =
@@ -31,7 +31,7 @@ class reader sources =
       List.exists (fun s -> s#is_ready) sources
 
     method private self_sync = self_sync ~source:self ()
-    method remaining = -1
+    method private compute_remaining = -1
     method abort_track = ()
 
     method private generate_frame =
@@ -48,7 +48,7 @@ class selector children =
     method fallible = true
     method private can_generate_frame = selected#is_ready
     method private self_sync = (`Dynamic, snd selected#cached_self_sync)
-    method remaining = -1
+    method private compute_remaining = -1
     method abort_track = ()
     method private generate_frame = selected#get_frame
   end

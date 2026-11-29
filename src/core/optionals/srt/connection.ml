@@ -146,13 +146,11 @@ class virtual ['reaction] connection ~(log : unit -> Log.t) ~name ~params
 
     method private fire : 'a. string -> 'a Callbacks.t -> ('a -> unit) -> unit =
       fun callback_name callbacks call ->
-        List.iter
-          (fun fn ->
+        Callbacks.run ~prepare:ignore callbacks (fun fn () ->
             try call fn
             with exn ->
               (log ())#severe "Error in %s callback: %s" callback_name
                 (Printexc.to_string exn))
-          (Callbacks.elements callbacks)
 
     method private socket_event mode socket =
       self#fire "on_socket" on_socket (fun fn -> fn mode socket)

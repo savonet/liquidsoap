@@ -28,7 +28,7 @@ class delay (source : source) duration =
     inherit operator ~name:"delay_line" [source]
     val mutable override = None
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method abort_track = source#abort_track
     method effective_source = source#effective_source
     method private self_sync = source#cached_self_sync

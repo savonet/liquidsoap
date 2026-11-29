@@ -150,12 +150,9 @@ class input ~kind ~url ~options ~format ~poll_delay ~timeout ~max_buffer
       Atomic.get attempt.abort || Atomic.get shutdown
       || ((not listening) && Blocking_call.exceeded attempt.read ~timeout)
 
-    method private run_callbacks : 'a. 'a Callbacks.t -> ('a -> unit) -> unit =
-      fun callbacks apply -> List.iter apply (Callbacks.elements callbacks)
-
     method private report ~bt exn =
       let error = Lang.runtime_error_of_exception ~bt ~kind:"ffmpeg" exn in
-      self#run_callbacks on_error (fun fn -> fn error)
+      self#run_callbacks ~prepare:ignore on_error (fun fn () -> fn error)
 
     method private schedule ~delay attempt =
       after ~delay (fun () -> self#run_attempt attempt)
@@ -282,19 +279,20 @@ class input ~kind ~url ~options ~format ~poll_delay ~timeout ~max_buffer
         last_metadata <- None;
         let metadata = self#connect_metadata c in
         announced := true;
-        self#run_callbacks on_connect (fun fn -> fn metadata);
+        self#run_callbacks ~prepare:ignore on_connect (fun fn () -> fn metadata);
         if
           not
             (Atomic.compare_and_set connection_state polling
                (`Connected (attempt, url, connection)))
         then (
           release ();
-          self#run_callbacks on_disconnect (fun fn -> fn ());
+          self#run_callbacks ~prepare:ignore on_disconnect (fun fn () -> fn ());
           self#settle_stopping attempt)
       with exn ->
         let bt = Printexc.get_raw_backtrace () in
         release ();
-        if !announced then self#run_callbacks on_disconnect (fun fn -> fn ());
+        if !announced then
+          self#run_callbacks ~prepare:ignore on_disconnect (fun fn () -> fn ());
         if Atomic.get connection_state != polling then
           self#settle_stopping attempt
         else self#attempt_failed ~bt ~polling url exn
@@ -383,7 +381,7 @@ class input ~kind ~url ~options ~format ~poll_delay ~timeout ~max_buffer
        with exn ->
          self#log#severe "Error while disconnecting: %s"
            (Printexc.to_string exn));
-      self#run_callbacks on_disconnect (fun fn -> fn ())
+      self#run_callbacks ~prepare:ignore on_disconnect (fun fn () -> fn ())
 
     (* io.md §2.5: the streaming thread ends the connection it moved out of
        [Connected]. *)
@@ -521,7 +519,7 @@ class input ~kind ~url ~options ~format ~poll_delay ~timeout ~max_buffer
           frame !kept
       else frame
 
-    method remaining =
+    method private compute_remaining =
       match Atomic.get connection_state with
         | `Connected (_, _, connection) -> (
             match Decode_loop.remaining connection.loop with

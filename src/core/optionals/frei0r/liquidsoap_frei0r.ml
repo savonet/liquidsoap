@@ -48,7 +48,7 @@ class frei0r_filter ~name bgra instance params (source : source) =
   object (self)
     inherit operator ~name:("frei0r." ^ name) [source]
     method fallible = source#fallible
-    method remaining = source#remaining
+    method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private can_generate_frame = source#is_ready
     method private self_sync = source#cached_self_sync
@@ -90,7 +90,7 @@ class frei0r_mixer ~name bgra instance params (source : source) source2 =
     method effective_source = (self :> Source.source)
     method fallible = source#fallible && source2#fallible
 
-    method remaining =
+    method private compute_remaining =
       match (source#remaining, source2#remaining) with
         | -1, x | x, -1 -> x
         | x, y -> min x y
@@ -174,7 +174,7 @@ class frei0r_source ~name bgra instance params =
     method private self_sync = (`Static, None)
     val mutable must_fail = false
     method abort_track = must_fail <- true
-    method remaining = if must_fail then 0 else -1
+    method private compute_remaining = if must_fail then 0 else -1
     val mutable t = 0.
 
     method private render_image img =
