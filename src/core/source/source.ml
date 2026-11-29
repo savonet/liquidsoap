@@ -1082,7 +1082,9 @@ class virtual operator ?(stack = []) ?clock ~name sources =
             execute p ~pos:(Frame.seconds_of_main rem) m)
 
     method private instrumented_generate_frame =
-      let start_time = Unix.gettimeofday () in
+      let watched = watchers <> [] in
+      let watch_time () = if watched then Unix.gettimeofday () else 0. in
+      let start_time = watch_time () in
       self#run_callbacks ~prepare:Fun.id on_before_frame (fun fn () ->
           fn _cache);
       let buf = self#normalize_video_content self#generate_frame in
@@ -1091,7 +1093,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         ~prepare:(fun () -> { frame = buf; cache = _cache })
         on_after_frame
         (fun fn payload -> fn payload);
-      let end_time = Unix.gettimeofday () in
+      let end_time = watch_time () in
       let length = Frame.position buf in
       (* An empty frame without track mark, e.g. from a buffered input that
          just ran dry, would carry inserted metadata nowhere: it waits for the
