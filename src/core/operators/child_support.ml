@@ -236,11 +236,12 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
     method abort_track =
       self#discard_held;
       match Generator.remaining child_buffer with
-        | -1 ->
+        | track_end when track_end > 0 ->
+            Generator.truncate child_buffer track_end
+        | _ ->
             Generator.clear child_buffer;
             Generator.add_track_mark child_buffer;
             self#child#abort_track
-        | track_end -> Generator.truncate child_buffer track_end
 
     (* Return a frame of data from [child_buffer], ticking the child clock
        until enough data is available (or the child cannot produce more).
