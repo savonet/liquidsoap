@@ -195,6 +195,12 @@ A clock following a `self-paced` sync source, and an unsynced clock, MUST go
 from one tick straight to the next. They have no target and no lateness:
 their lateness is "no value" ([clock.md §1](clock.md#1-entities)).
 
+An unsynced clock is idle after a tick where none of the sources it animated
+was ready. An idle unsynced clock MUST wait one frame duration before its next
+tick, and MUST NOT stop ticking. Rationale: going straight to the next tick
+spins a core while nothing is produced, and some sources become ready only
+through a tick of their clock.
+
 The time box ([§7](#7-time-box-and-release)) applies to every clock that holds
 a scheduler worker, whatever its row above. A clock animated by a thread
 holds none and has nothing to release; a passive clock is inside the time box
@@ -306,7 +312,7 @@ scheduler cannot take a worker back from it. The same holds for a source
 that waits on a peer inside a tick, as an output that connects to a server
 and writes to it does: with as many such clocks as workers, each waiting on
 a slow server, no worker is left for anything else until they time out. An
-unsynced clock never rests,
+unsynced clock never rests while it produces,
 and since a release yields to clocks only ([§7](#7-time-box-and-release)),
 as a task it would keep all other work off its worker for as long as it
 runs.

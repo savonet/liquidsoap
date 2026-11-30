@@ -83,6 +83,7 @@ let new_streaming ~force c =
     after_tick = Atomic.make [];
     after_segment = Atomic.make [];
     segment_requested = Atomic.make false;
+    any_ready = false;
     sync_changed = Atomic.make false;
     reading_position = Atomic.make 0;
     animator = Atomic.make None;
@@ -131,7 +132,8 @@ let animate c st ~tick_slowest (source : source) member =
   if not (Atomic.get member.removed) then begin
     let started = Duppy.time () in
     source_error c st source (fun () ->
-        Option.iter (fun (a : active) -> a#output) (active source));
+        Option.iter (fun (a : active) -> a#output) (active source);
+        if source#is_ready then st.any_ready <- true);
     note_slowest tick_slowest
       ~duration:(Duppy.time () -. started)
       ~name:(Some source#id)
@@ -340,6 +342,7 @@ let run_tick c st =
   let started = Duppy.time () in
   Atomic.set st.activity (`Ticking started);
   let tick_slowest = slowest () in
+  st.any_ready <- false;
   prepare c st;
   produce c st ~tick_slowest;
   cleanup c st;
