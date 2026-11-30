@@ -307,35 +307,47 @@ let playlist_parse =
                "File %s is a directory! A regular file was expected."
                (Lang_string.quote_string f))
           "playlist";
-      let content = Utils.read_all f in
-      let pwd =
-        let pwd = Lang.to_string (List.assoc "path" p) in
-        if pwd = "" then Filename.dirname f else pwd
-      in
-      let mime = Lang.to_valued_option Lang.to_string (List.assoc "mime" p) in
-      try
-        let _, l =
-          match mime with
-            | None -> Playlist_parser.search_valid ~pwd content
-            | Some mime -> (
-                match
-                  List.find_opt
-                    (fun (_, { Playlist_parser.mimes }) -> List.mem mime mimes)
-                    (Plug.entries Playlist_parser.parsers)
-                with
-                  | Some (_, { Playlist_parser.parser }) ->
-                      (mime, parser ~pwd content)
-                  | None ->
-                      log#important "Unknown mime type, trying autodetection.";
-                      Playlist_parser.search_valid ~pwd content)
-        in
-        let process m =
-          let f (n, v) = Lang.product (Lang.string n) (Lang.string v) in
-          Lang.list (List.map f m)
-        in
-        let process (m, uri) = Lang.product (process m) (Lang.string uri) in
-        Lang.list (List.map process l)
-      with _ -> Lang.list [])
+      match Playlist_parser.read_content f with
+        | Error reason ->
+            log#important "%s is not a playlist: %s."
+              (Lang_string.quote_string f)
+              reason;
+            Lang.list []
+        | Ok content -> (
+            let pwd =
+              let pwd = Lang.to_string (List.assoc "path" p) in
+              if pwd = "" then Filename.dirname f else pwd
+            in
+            let mime =
+              Lang.to_valued_option Lang.to_string (List.assoc "mime" p)
+            in
+            try
+              let _, l =
+                match mime with
+                  | None -> Playlist_parser.search_valid ~pwd content
+                  | Some mime -> (
+                      match
+                        List.find_opt
+                          (fun (_, { Playlist_parser.mimes }) ->
+                            List.mem mime mimes)
+                          (Plug.entries Playlist_parser.parsers)
+                      with
+                        | Some (_, { Playlist_parser.parser }) ->
+                            (mime, parser ~pwd content)
+                        | None ->
+                            log#important
+                              "Unknown mime type, trying autodetection.";
+                            Playlist_parser.search_valid ~pwd content)
+              in
+              let process m =
+                let f (n, v) = Lang.product (Lang.string n) (Lang.string v) in
+                Lang.list (List.map f m)
+              in
+              let process (m, uri) =
+                Lang.product (process m) (Lang.string uri)
+              in
+              Lang.list (List.map process l)
+            with _ -> Lang.list []))
 
 (** Sound utils. *)
 

@@ -57,6 +57,28 @@ let conf_cue_out_metadata =
         "you should specify here what label you want for this metadata.";
       ]
 
+let conf_max_size =
+  Dtools.Conf.int
+    ~p:(conf_playlist#plug "max_size")
+    ~d:(16 * 1024 * 1024)
+    "Maximum size, in bytes, of a playlist file. Larger files are not parsed."
+
+let head_size = 16384
+
+(** Read a playlist file, or return the reason it cannot be one. Only the head
+    is read before deciding, so media files are rejected without loading them.
+*)
+let read_content filename =
+  In_channel.with_open_bin filename (fun ic ->
+      let size = Int64.to_int (In_channel.length ic) in
+      if size > conf_max_size#get then
+        Error (Printf.sprintf "file is too large (%d bytes)" size)
+      else (
+        let head = really_input_string ic (min size head_size) in
+        (* Text playlists, whatever their 8-bit charset, never contain NUL. *)
+        if String.contains head '\000' then Error "content is binary"
+        else Ok (head ^ In_channel.input_all ic)))
+
 (** A playlist is list of metadatas,uri *)
 type playlist = ((string * string) list * string) list
 
