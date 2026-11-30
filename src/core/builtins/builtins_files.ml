@@ -350,7 +350,7 @@ let _ =
     Builtins_socket.Socket_value.t ~descr:"Open a file."
     (fun p ->
       let write = Lang.to_bool (List.assoc "write" p) in
-      let access_flag = if write then Unix.O_WRONLY else Unix.O_RDONLY in
+      let access_flag = if write then Unix.O_RDWR else Unix.O_RDONLY in
       let create = Lang.to_valued_option Lang.to_bool (List.assoc "create" p) in
       let create_flags =
         Option.value
