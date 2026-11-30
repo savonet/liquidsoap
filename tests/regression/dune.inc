@@ -3358,6 +3358,28 @@
    source_dynamic_lifetimes.liq)))
 
 (rule
+ (alias test_source_wake_up_failure)
+ (package liquidsoap)
+ (deps
+  source_wake_up_failure.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   source_wake_up_failure
+   liquidsoap
+   source_wake_up_failure.liq)))
+
+(rule
  (alias test_switch_activates_window)
  (package liquidsoap)
  (deps
@@ -4225,6 +4247,7 @@
   (alias test_source_drop_tracks)
   (alias test_source_dynamic)
   (alias test_source_dynamic_lifetimes)
+  (alias test_source_wake_up_failure)
   (alias test_switch_activates_window)
   (alias test_switch_autodj_jingle_metadata)
   (alias test_switch_composition_pairs)
