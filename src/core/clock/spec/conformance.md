@@ -169,6 +169,8 @@ most checks free of animators and of real time.
   period; at or above the maximum, the reset sets ticks to
   `floor(now / frame duration)` and resets every animated source.
 - An unsynced clock and a passive clock do none of this.
+- An idle unsynced clock waits a frame between ticks, and goes from one tick
+  straight to the next again once one of its sources is ready.
 
 ## Time box and animator
 

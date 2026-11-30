@@ -127,13 +127,14 @@ let note_slowest slowest ~duration ~name =
     slowest.culprit <- name
   end
 
-(* Has a source produce its frame of the tick, and times it. *)
-let animate c st ~tick_slowest (source : source) member =
+(* Has a source produce its frame of the tick, then runs [after] on it, and
+   times both. *)
+let animate c st ~tick_slowest ?(after = ignore) (source : source) member =
   if not (Atomic.get member.removed) then begin
     let started = Duppy.time () in
     source_error c st source (fun () ->
         Option.iter (fun (a : active) -> a#output) (active source);
-        if source#is_ready then st.any_ready <- true);
+        after source);
     note_slowest tick_slowest
       ~duration:(Duppy.time () -. started)
       ~name:(Some source#id)
@@ -326,11 +327,19 @@ let rec continue_segments ~animate st =
     continue_segments ~animate st
   end
 
+(* Read in the first segment only, where every animated source has already
+   asked for its own readiness: a later segment must not open a cycle on a
+   source it does not read. *)
+let note_ready c st (source : source) =
+  if c.sync_mode = `Unsynced && (not st.any_ready) && source#is_ready then
+    st.any_ready <- true
+
 let produce c st ~tick_slowest =
   let animate = animate c st ~tick_slowest in
-  List.iter (fun o -> animate o.source o.member) (Atomic.get st.outputs);
-  List.iter (fun (source, member) -> animate source member) (active_members st);
-  continue_segments ~animate st;
+  let first = animate ~after:(note_ready c st) in
+  List.iter (fun o -> first o.source o.member) (Atomic.get st.outputs);
+  List.iter (fun (source, member) -> first source member) (active_members st);
+  continue_segments ~animate:(fun source member -> animate source member) st;
   take_callbacks st.on_tick;
   stop_check ();
   Atomic.incr st.ticks;

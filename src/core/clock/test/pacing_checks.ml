@@ -137,6 +137,15 @@ let unsynced () =
   check "an unsynced clock is animated by a thread"
     (animator clock = Some `Thread);
   stop clock;
+  Clock.Settings.conf_task#set false;
+  let clock = started ~id:"tasks.off" ~sync:`Cpu [source `Output] in
+  check "with clocks as tasks off, a clock is animated by a thread"
+    (animator clock = Some `Thread);
+  stop clock;
+  Clock.Settings.conf_task#set true
+
+let unsynced_idle () =
+  real_time ();
   let output = source `Output in
   output#set_ready false;
   let clock = started ~id:"unsynced.idle" ~sync:`Unsynced [output] in
@@ -153,13 +162,7 @@ let unsynced () =
   Thread.delay 0.2;
   check "an unsynced clock whose output is ready again stops resting"
     (ticks clock - busy_from > 100);
-  stop clock;
-  Clock.Settings.conf_task#set false;
-  let clock = started ~id:"tasks.off" ~sync:`Cpu [source `Output] in
-  check "with clocks as tasks off, a clock is animated by a thread"
-    (animator clock = Some `Thread);
-  stop clock;
-  Clock.Settings.conf_task#set true
+  stop clock
 
 let is_change = function Clock.Event.Animator_change _ -> true | _ -> false
 
@@ -653,6 +656,7 @@ let run () =
   device_paced ~tasks:true ();
   device_paced ~tasks:false ();
   unsynced ();
+  unsynced_idle ();
   changing_animator ();
   repeated_moves ();
   sub_clock_blocks ();

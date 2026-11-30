@@ -185,19 +185,19 @@ follows:
 | Clock                                           | Rest | Measures lateness | Warns, resets |
 | ----------------------------------------------- | ---- | ----------------- | ------------- |
 | passive                                         | no   | no                | no            |
-| unsynced                                        | no   | no                | no            |
+| unsynced                                        | idle | no                | no            |
 | CPU                                             | yes  | yes               | yes           |
 | automatic, no sync source                       | yes  | yes               | yes           |
 | automatic, following a `timed` sync source      | yes  | yes               | yes           |
 | automatic, following a `self-paced` sync source | no   | no                | no            |
 
-A clock following a `self-paced` sync source, and an unsynced clock, MUST go
-from one tick straight to the next. They have no target and no lateness:
-their lateness is "no value" ([clock.md §1](clock.md#1-entities)).
+A clock following a `self-paced` sync source, and an unsynced clock that is
+not idle, MUST go from one tick straight to the next. They have no target and
+no lateness: their lateness is "no value" ([clock.md §1](clock.md#1-entities)).
 
 An unsynced clock is idle after a tick where none of the sources it animated
-was ready. An idle unsynced clock MUST wait one frame duration before its next
-tick, and MUST NOT stop ticking. Rationale: going straight to the next tick
+in the tick's first segment was ready. An idle unsynced clock MUST wait one
+frame duration before its next tick, and MUST NOT stop ticking. Rationale: going straight to the next tick
 spins a core while nothing is produced, and some sources become ready only
 through a tick of their clock.
 
