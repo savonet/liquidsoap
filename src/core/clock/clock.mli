@@ -146,6 +146,11 @@ val set_failure_policy : (t -> failure -> unit) -> unit
 
 val attach : t -> source -> unit
 val detach : t -> source -> unit
+
+(** [attach] for a source attached before, which the leak warning does not count
+    again. *)
+val reattach : t -> source -> unit
+
 val pending : t -> source list
 
 (** [None] on a clock that is not running, like {!time}. *)
