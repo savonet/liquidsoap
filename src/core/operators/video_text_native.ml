@@ -27,16 +27,18 @@ let log = Log.make ["video"; "text"; "native"]
 
 module Font = Image.Bitmap.Font
 
-let warned_custom_font = ref false
+let warned = ref false
 
 (* The native font, computed on first use. *)
 let native_font = Lazy.Mutexed.from_fun Font.native
 
-let render_text ~font ~size text =
-  if font <> Configure.conf_default_font#get && not !warned_custom_font then (
-    warned_custom_font := true;
-    log#important "video.text.native does not support custom fonts yet!");
-  let () = ignore font in
+let render_text ~font:_ ~size text =
+  if not !warned then (
+    warned := true;
+    log#severe
+      "Using the native text implementation: it only renders ASCII text with a \
+       fixed bitmap font and ignores custom fonts. Install sdl-liquidsoap for \
+       proper font rendering or use video.add_text.ffmpeg.");
   let font = Lazy.Mutexed.force native_font in
   let bmp = Font.render ~font text in
   let w = Image.Bitmap.width bmp in
