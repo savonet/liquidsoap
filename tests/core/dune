@@ -222,7 +222,9 @@
  (action
   (with-stdout-to
    doc_docof.actual
-   (run %{bin:liquidsoap} --no-cache doc_docof.liq -h watch))))
+   (progn
+    (run %{bin:liquidsoap} --no-cache doc_docof.liq -h watch)
+    (run %{bin:liquidsoap} --no-cache doc_docof.liq -h watch_override)))))
 
 (rule
  (alias doc_docof_test)

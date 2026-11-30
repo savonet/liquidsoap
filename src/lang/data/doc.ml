@@ -600,6 +600,7 @@ type doc = {
   fields : (string option * (string * string)) list;
   methods : (string * string) list;
   callbacks : (string * string) list;
+  docof : Value.t list;
 }
 
 (* A description and the lines after it, joining lines that end with a
@@ -633,19 +634,16 @@ let argument_label name =
   if name.[0] = '~' then Some (String.sub name 1 (String.length name - 1))
   else None
 
-let documented_meths meths =
-  List.filter_map
-    (fun (name, m) -> Option.map (fun d -> (name, d)) m.Value.meth_description)
-    meths
-
 (* [@docof f]: the description, category, flags, arguments, methods and
-   callbacks of [f]. The lists are built in reverse, which keeps unlabeled
-   arguments, matched by position, in order. *)
+   callbacks of [f]. Its category, methods and callbacks are kept apart so that
+   the comment's own tags win over them, wherever they are written. *)
 let add_docof doc name =
   let f = Value.get name in
   let main =
     if f.description <> "" then f.description :: doc.main else doc.main
   in
+  (* Built in reverse, which keeps unlabeled arguments, matched by position, in
+     order. *)
   let params =
     List.rev_append
       (List.filter_map
@@ -653,16 +651,10 @@ let add_docof doc name =
          f.arguments)
       doc.params
   in
-  let methods = List.rev_append (documented_meths f.methods) doc.methods in
-  let callbacks =
-    List.rev_append (documented_meths f.callbacks) doc.callbacks
-  in
   let special =
-    `Category (Value.string_of_category f.category)
-    :: List.map (fun f -> `Flag (Value.string_of_flag f)) f.flags
-    @ doc.special
+    List.map (fun f -> `Flag (Value.string_of_flag f)) f.flags @ doc.special
   in
-  { doc with main; special; params; methods; callbacks }
+  { doc with main; special; params; docof = f :: doc.docof }
 
 (* [@argsof f[a, !b]]: the arguments of [f], only [a] or all but [b]. *)
 let add_argsof doc s =
@@ -751,7 +743,7 @@ let parse_doc ~pos doc =
   in
   if doc = [] then None
   else (
-    let { main; special; params; fields; methods; callbacks } =
+    let { main; special; params; fields; methods; callbacks; docof } =
       parse_lines
         {
           main = [];
@@ -760,9 +752,11 @@ let parse_doc ~pos doc =
           fields = [];
           methods = [];
           callbacks = [];
+          docof = [];
         }
         doc
     in
+    let docof = List.rev docof in
     let main = List.rev main in
     let params =
       List.map (fun (l, d) -> (l, Some d)) (List.rev params)
@@ -795,17 +789,24 @@ let parse_doc ~pos doc =
               } ))
         params
     in
+    let with_copied tagged copied =
+      let tagged =
+        List.map
+          (fun (l, d) ->
+            (l, Value.{ meth_type = "???"; meth_description = Some d }))
+          (List.rev tagged)
+      in
+      tagged
+      @ List.filter
+          (fun (name, m) ->
+            m.Value.meth_description <> None && not (List.mem_assoc name tagged))
+          copied
+    in
     let methods =
-      List.map
-        (fun (l, d) ->
-          (l, Value.{ meth_type = "???"; meth_description = Some d }))
-        (List.rev methods)
+      with_copied methods (List.concat_map (fun f -> f.Value.methods) docof)
     in
     let callbacks =
-      List.map
-        (fun (l, d) ->
-          (l, Value.{ meth_type = "???"; meth_description = Some d }))
-        (List.rev callbacks)
+      with_copied callbacks (List.concat_map (fun f -> f.Value.callbacks) docof)
     in
     let main = String.concat "\n" main in
     let main = Lang_string.unbreak_md main in
@@ -813,17 +814,25 @@ let parse_doc ~pos doc =
     let category, flags =
       List.fold_left
         (fun (c, f) s ->
-          match s with `Category c -> (c, f) | `Flag flag -> (c, flag :: f))
-        ("Uncategorized", []) special
+          match s with
+            | `Category c -> (Some c, f)
+            | `Flag flag -> (c, flag :: f))
+        (None, []) special
     in
-    let category = String.trim category in
-    let category =
+    let category_of_name category =
+      let category = String.trim category in
       match Value.category_of_string category with
         | Some c -> c
         | None ->
             failwith
               (Printf.sprintf "Unknown category: %s (%s)." category
                  (Pos.to_string pos))
+    in
+    let category =
+      match (category, docof) with
+        | Some category, _ -> category_of_name category
+        | None, f :: _ -> f.Value.category
+        | None, [] -> category_of_name "Uncategorized"
     in
     let flags =
       let f f =

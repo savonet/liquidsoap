@@ -21,3 +21,26 @@ Methods:
  * unwatch : () -> unit
      Function to remove the watch on the file.
 
+Call a function when a file is modified. Returns unwatch function in `unwatch` method.
+
+Usage:
+
+  watch_override(name, handler)
+
+Type: (string, (() -> unit)) -> unit
+
+Category: Interaction
+
+Arguments:
+
+ * (unlabeled) : string
+     File to watch.
+
+ * (unlabeled) : () -> unit
+     Handler function.
+
+Methods:
+
+ * unwatch : () -> unit
+     Stop watching.
+
