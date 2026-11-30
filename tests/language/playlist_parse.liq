@@ -83,6 +83,71 @@ def f() =
     )
   end
 
+  pls_as_m3u =
+    list.map(
+      snd,
+      parse("station.m3u", "[playlist]\nFile1=http://host/stream\nTitle1=Foo\n")
+    )
+  if
+    pls_as_m3u != ["http://host/stream"]
+  then
+    test.fail(
+      "PLS content behind a .m3u extension: #{pls_as_m3u}"
+    )
+  end
+
+  colon_prose =
+    parse(
+      "colon.txt",
+      "Hello\nNote: remember this\n"
+    )
+  if
+    colon_prose != []
+  then
+    test.fail(
+      "text with a word and a colon parsed as: #{colon_prose}"
+    )
+  end
+
+  with_header = list.map(snd, parse("radio.txt", "#EXTM3U\nmusic/foo.mp3\n"))
+  if
+    with_header != ["music/foo.mp3"]
+  then
+    test.fail(
+      "#EXTM3U header not enough to detect M3U: #{with_header}"
+    )
+  end
+
+  cue_with_bom =
+    parse(
+      "album.txt",
+      "\xEF\xBB\xBFFILE \"track.mp3\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 \
+       00:00:00\n"
+    )
+  if
+    list.length(cue_with_bom) != 1
+  then
+    test.fail(
+      "cue sheet starting with a UTF-8 BOM: #{cue_with_bom}"
+    )
+  end
+
+  fifo = path.concat(tmpdir, "fifo")
+  ignore(
+    process.run(
+      "mkfifo #{process.quote(fifo)}"
+    )
+  )
+  thread.run({file.write(data=m3u, fifo)})
+  from_pipe = list.map(snd, playlist.parse(fifo))
+  if
+    from_pipe != ["http://host/a.mp3", "http://host/b.mp3"]
+  then
+    test.fail(
+      "playlist read from a pipe: #{from_pipe}"
+    )
+  end
+
   test.pass()
 end
 
