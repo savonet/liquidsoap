@@ -2,14 +2,15 @@
 
 # A container header the muxer refuses fails the output: here, an MP4 with
 # movflags that do not fragment it, to a pipe, which it cannot write without
-# seeking.
+# seeking. The handler retries later rather than re-raising, so the clock
+# failure cannot overtake [test.pass].
 
 def on_error(_) =
   print(
     "error raised"
   )
   test.pass()
-  null
+  60.
 end
 
 output.external(
