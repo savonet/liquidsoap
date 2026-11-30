@@ -144,6 +144,26 @@ let unsynced () =
   stop clock;
   Clock.Settings.conf_task#set true
 
+let unsynced_idle () =
+  real_time ();
+  let output = source `Output in
+  output#set_ready false;
+  let clock = started ~id:"unsynced.idle" ~sync:`Unsynced [output] in
+  let idle_from = ticks clock in
+  Thread.delay 0.2;
+  let idle_ticks = ticks clock - idle_from in
+  check
+    (Printf.sprintf
+       "an idle unsynced clock rests a frame between ticks (%d ticks in 0.2s)"
+       idle_ticks)
+    (idle_ticks > 0 && idle_ticks < 20 && (figures clock).rests > 0);
+  output#set_ready true;
+  let busy_from = ticks clock in
+  Thread.delay 0.2;
+  check "an unsynced clock whose output is ready again stops resting"
+    (ticks clock - busy_from > 100);
+  stop clock
+
 let is_change = function Clock.Event.Animator_change _ -> true | _ -> false
 
 let changing_animator () =
@@ -636,6 +656,7 @@ let run () =
   device_paced ~tasks:true ();
   device_paced ~tasks:false ();
   unsynced ();
+  unsynced_idle ();
   changing_animator ();
   repeated_moves ();
   sub_clock_blocks ();

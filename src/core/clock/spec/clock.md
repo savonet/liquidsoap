@@ -530,6 +530,9 @@ what a source owes is the
   that is, may wait on a peer. The answer is fixed for the life of the
   source and read when it joins a run
   ([pacing.md §8](pacing.md#8-animator));
+- for an active or output source: whether it is ready, read by an unsynced
+  clock after animating it in the tick's first segment
+  ([pacing.md §5](pacing.md#5-after-a-tick));
 - the ids of its current activations, for the reports
   ([observability.md §1](observability.md#1-status-record)).
 
