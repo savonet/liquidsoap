@@ -108,10 +108,35 @@ let get_file ?pwd file =
           if Sys.file_exists f then f else file)
     | None -> file
 
-(** Get a valid parser for [string]. The validity is not based on file type but
-    only on success of the parser instantiation. Being based on file extension
-    is weak, and troublesome when accessing a remote file -- that would force us
-    to create a local temporary file with the same extension. *)
+let mime_of_extension =
+  [
+    (".m3u", "audio/x-mpegurl");
+    (".m3u8", "application/x-mpegURL");
+    (".pls", "audio/x-scpls");
+    (".cue", "application/x-cue");
+    (".xspf", "application/xspf+xml");
+    (".asx", "audio/x-ms-asx");
+    (".smil", "application/smil");
+    (".xml", "application/xml");
+    (".rss", "application/rss+xml");
+  ]
+
+let has_scheme uri =
+  match String.index_opt uri ':' with
+    (* Single letter: a Windows drive. *)
+    | Some i when i > 1 ->
+        String.for_all
+          (function
+            | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '+' | '.' | '-' -> true
+            | _ -> false)
+          (String.sub uri 0 i)
+    | _ -> false
+
+(* Any text is a valid headerless M3U, so a non-strict match only counts when
+   it points at something real. *)
+let plausible entries =
+  List.exists (fun (_, uri) -> has_scheme uri || Sys.file_exists uri) entries
+
 let search_valid ?pwd string =
   let plugins = Plug.entries parsers in
   (* Try strict plugins first *)
@@ -121,7 +146,13 @@ let search_valid ?pwd string =
     List.find_map
       (fun (format, plugin) ->
         match plugin.parser ?pwd string with
-          | d -> Some (format, d)
+          | d when plugin.strict || plausible d -> Some (format, d)
+          | _ ->
+              log#info
+                "Content is not a %s playlist: no entry is a URI or an \
+                 existing file"
+                format;
+              None
           | exception _ ->
               log#info "Content is not a %s playlist" format;
               None)
@@ -130,7 +161,41 @@ let search_valid ?pwd string =
     | Some (format, d) ->
         log#important "Playlist detected as %s with %d entries" format
           (List.length d);
-        (format, d)
+        d
     | None ->
         log#important "Content does not match any playlist format";
         raise Not_found
+
+let parse_with_mime ~pwd mime content =
+  match
+    List.find_opt
+      (fun (_, { mimes }) -> List.mem mime mimes)
+      (Plug.entries parsers)
+  with
+    | None ->
+        log#important "Unknown mime type %s, trying autodetection." mime;
+        None
+    | Some (format, { parser }) -> (
+        match parser ~pwd content with
+          | entries -> Some entries
+          | exception exn ->
+              log#important
+                "Content is not a valid %s playlist (%s), trying autodetection."
+                format (Printexc.to_string exn);
+              None)
+
+(** Parse [content], read from [filename]. The format comes from [mime], then
+    from the file extension, then from the content itself. Raises [Not_found]
+    when no format matches. *)
+let parse ?mime ~pwd ~filename content =
+  let mime =
+    match mime with
+      | Some _ -> mime
+      | None ->
+          List.assoc_opt
+            (String.lowercase_ascii (Filename.extension filename))
+            mime_of_extension
+  in
+  match Option.bind mime (fun mime -> parse_with_mime ~pwd mime content) with
+    | Some entries -> entries
+    | None -> search_valid ~pwd content
