@@ -128,6 +128,7 @@ let request_segment t =
 let set_failure_policy = set_failure_policy
 let attach = Activation.attach
 let detach = Activation.detach
+let reattach = Activation.reattach
 let stop = stop
 let tick = tick
 let activate_pending = activate_pending
