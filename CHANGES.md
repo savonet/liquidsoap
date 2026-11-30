@@ -91,6 +91,7 @@
 - Sources:
   - Nested source operators no longer cost CPU exponential in their depth: each `amplify(s)`, or any operator built on `source(...)`, asked the one below it for its remaining time twice per frame, so sixteen nested `amplify(1., _)` saturated the streaming thread. A source settles its remaining time for the streaming cycle, and computes it only when a callback or an operator asks for it ([#5733](https://github.com/savonet/liquidsoap/issues/5733)).
   - Reading a source's `time()` from another thread, e.g. in `thread.run`, no longer makes the source produce data outside its clock, which could crash an output with "Infallible source produced a partial frame!" ([#5698](https://github.com/savonet/liquidsoap/pull/5698)).
+  - A `buffer` or `buffer.adaptative` that is no longer read, e.g. replaced through `source.dynamic`, stops pulling from its source and releases it along with its clock and server commands, instead of running and accumulating until shutdown ([#5243](https://github.com/savonet/liquidsoap/issues/5243)).
   - Metadata inserted with `insert_metadata` while a source produces an empty frame, e.g. a buffered input that just ran dry, is kept for the next frame instead of being lost ([#5685](https://github.com/savonet/liquidsoap/pull/5685)).
   - `blank.strip` resumes after a blank with a new track carrying the source's latest metadata ([#5642](https://github.com/savonet/liquidsoap/pull/5642)).
   - `delay` no longer gets stuck after its first track ([#5282](https://github.com/savonet/liquidsoap/pull/5282)).

@@ -221,10 +221,13 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     val mutable registered_commands = Queue.create ()
 
     method register_command ?usage ~descr name cmd =
-      self#on_wake_up (fun () ->
-          let ns = [self#id] in
-          Server.add ~ns ?usage ~descr name cmd;
-          Queue.push registered_commands (ns, name))
+      let register () =
+        let ns = [self#id] in
+        Server.add ~ns ?usage ~descr name cmd;
+        Queue.push registered_commands (ns, name)
+      in
+      self#on_wake_up register;
+      if self#is_up then register ()
 
     initializer
       self#on_sleep (fun () ->

@@ -22,6 +22,16 @@
 
 open Mm
 
+(* The consumer is attached to its clock only while the producer is up, so an
+   unread buffer releases its source and lets that clock stop. *)
+let attach_while_read ~(producer : Source.source) (consumer : Source.source) =
+  let detach () = Clock.detach consumer#clock (consumer :> Clock.source) in
+  detach ();
+  producer#on_wake_up (fun () ->
+      Clock.attach consumer#clock (consumer :> Clock.source);
+      ignore (Clock.start_pass ()));
+  producer#on_sleep detach
+
 (** Create a buffer between two clocks.
 
     This creates an active operator in the inner clock (the action consists in
@@ -168,14 +178,20 @@ module Buffer = struct
         abort = false;
       }
     in
-    let _ =
+    let consumer =
       new consumer
         ~id:(Printf.sprintf "%s.consumer" id)
         ~autostart ~infallible source_val ~pre_buffer ~max_buffer control
     in
-    new producer
-      ~id:(Printf.sprintf "%s.producer" id)
-      ~add_track_mark ~replay_meta control
+    let producer =
+      new producer
+        ~id:(Printf.sprintf "%s.producer" id)
+        ~add_track_mark ~replay_meta control
+    in
+    attach_while_read
+      ~producer:(producer :> Source.source)
+      (consumer :> Source.source);
+    producer
 end
 
 let buffer =
@@ -466,10 +482,16 @@ module AdaptativeBuffer = struct
         abort = false;
       }
     in
-    let _ =
+    let consumer =
       new consumer ~autostart ~infallible source_val ~pre_buffer ~reset control
     in
-    new producer ~pre_buffer ~averaging ~limit ~resample control
+    let producer =
+      new producer ~pre_buffer ~averaging ~limit ~resample control
+    in
+    attach_while_read
+      ~producer:(producer :> Source.source)
+      (consumer :> Source.source);
+    producer
 end
 
 let _ =
