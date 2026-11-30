@@ -824,11 +824,15 @@ timestamps stay strictly increasing.
 **Generation anchor.** The first frame a sink reads in a generation sets
 where the generation starts on the sink's timeline: its PTS, rescaled from
 the buffer sink's time base to the main time base, or the sink's timeline
-position when that is later or the frame has no PTS. When the anchor is past
+position when the frame has no PTS or its PTS lies before that position or
+past the furthest position any graph input has pushed. A PTS past what the
+inputs pushed was set by a filter (`setpts=RTCTIME`, an offset) and is not a
+position on the shared timeline. When the anchor is past
 the timeline position, the chunk holding that first frame starts at the
 timeline position with the frame placed at the anchor: the sink stays
 present with nothing to say for that stretch
-([content.md §4.2](content.md#42-run-layer)).
+([content.md §4.2](content.md#42-run-layer)). Track marks and metadata of
+that frame are placed at the anchor.
 
 Reading a sink, each frame:
 
