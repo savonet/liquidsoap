@@ -138,7 +138,17 @@ def f() =
       "mkfifo #{process.quote(fifo)}"
     )
   )
-  thread.run({file.write(data=m3u, fifo)})
+
+  # The shell opens the pipe write-only, so the writer waits for the reader.
+  thread.run(
+    {
+      ignore(
+        process.run(
+          "printf '%s' #{process.quote(m3u)} > #{process.quote(fifo)}"
+        )
+      )
+    }
+  )
   from_pipe = list.map(snd, playlist.parse(fifo))
   if
     from_pipe != ["http://host/a.mp3", "http://host/b.mp3"]
