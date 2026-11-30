@@ -943,6 +943,20 @@
   (run %{run_test} source_content.liq liquidsoap source_content.liq)))
 
 (rule
+ (alias test_source_globals)
+ (package liquidsoap)
+ (deps
+  source_globals.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} source_globals.liq liquidsoap source_globals.liq)))
+
+(rule
  (alias test_sqlite)
  (package liquidsoap)
  (deps
@@ -1191,6 +1205,7 @@
   (alias test_settings_default)
   (alias test_socket)
   (alias test_source_content)
+  (alias test_source_globals)
   (alias test_sqlite)
   (alias test_stdlib)
   (alias test_string)
