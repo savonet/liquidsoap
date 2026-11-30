@@ -348,7 +348,14 @@ let time_box c st =
     | Some (`Thread, _) -> Thread.yield ()
     | _ -> ()
 
+(* An unsynced clock with nothing ready waits a frame before ticking again:
+   the sources that need a tick to become ready still get one. *)
+let rest_while_idle c st =
+  let until = Duppy.time () +. st.frame_duration in
+  rest_on_timer c st (fun () -> until -. Duppy.time ())
+
 (* After a tick: rest, handle lateness, or give the worker a turn. *)
 let between_ticks c st =
   stop_check ();
-  if not (measures c st && rest_or_lateness c st) then time_box c st
+  if c.sync_mode = `Unsynced && not st.any_ready then rest_while_idle c st
+  else if not (measures c st && rest_or_lateness c st) then time_box c st

@@ -22,6 +22,62 @@
 
 let source = Muxer.source
 
+(* The source is the first unlabeled argument. The call environment also holds
+   entries the method does not take, such as the call position. *)
+let split_source_arg ~labels p =
+  let rec split = function
+    | ("", source) :: args -> (Lang.to_source source, args)
+    | arg :: args ->
+        let source, args = split args in
+        (source, arg :: args)
+    | [] -> assert false
+  in
+  let source, args = split p in
+  (source, List.filter (fun (label, _) -> List.mem label labels) args)
+
+(* Optional method arguments are not supported: the proto would need their
+   default values. *)
+let add_operator_of_method
+    ({ Lang_source.name; scheme; descr; value; _ } : Lang_source.source_meth) =
+  let _, method_t = scheme (Lang.univ_t ()) in
+  let shape =
+    match (Type.deref method_t).Type.descr with
+      | Type.Arrow (args, return_t) ->
+          let args =
+            List.map
+              (fun (optional, label, typ) ->
+                assert (not optional);
+                (label, typ, None, None))
+              args
+          in
+          `Function (args, return_t)
+      | _ -> `Value method_t
+  in
+  let args, return_t =
+    match shape with
+      | `Function (args, return_t) -> (args, return_t)
+      | `Value typ -> ([], typ)
+  in
+  Lang.add_builtin ~base:source name ~category:(`Source `Liquidsoap) ~descr
+    (("", Lang.source_t (Lang.univ_t ()), None, None) :: args)
+    return_t
+    (fun p ->
+      let s, args =
+        split_source_arg
+          ~labels:(List.map (fun (label, _, _, _) -> label) args)
+          p
+      in
+      match shape with
+        | `Function _ -> Lang.apply (value s) args
+        | `Value _ -> value s)
+  |> ignore
+
+let () =
+  List.iter
+    (fun ((meth : Lang_source.source_meth), _) ->
+      if meth.export_as_operator then add_operator_of_method meth)
+    Lang_source.non_composition_source_methods
+
 let _ =
   let univ = Lang.univ_t () in
   Lang.add_builtin ~base:source "methods" ~category:(`Source `Liquidsoap)
@@ -56,101 +112,6 @@ let _ =
       let n = Lang.assoc "" 2 p |> Lang.to_string in
       s#set_id n;
       Lang.unit)
-
-let _ =
-  Lang.add_builtin ~base:source "skip" ~category:(`Source `Liquidsoap)
-    ~descr:"Skip to the next track."
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.unit_t
-    (fun p ->
-      (Lang.to_source (List.assoc "" p))#request_abort;
-      Lang.unit)
-
-let _ =
-  Lang.add_builtin ~base:source "seek" ~category:(`Source `Liquidsoap)
-    ~descr:
-      "Seek forward, in seconds. Returns the amount of time effectively seeked."
-    [
-      ("", Lang.source_t (Lang.univ_t ()), None, None);
-      ("", Lang.float_t, None, None);
-    ]
-    Lang.float_t
-    (fun p ->
-      let s = Lang.to_source (Lang.assoc "" 1 p) in
-      let time = Lang.to_float (Lang.assoc "" 2 p) in
-      let len = Frame.main_of_seconds time in
-      let ret = s#request_seek len in
-      Lang.float (Frame.seconds_of_main ret))
-
-let _ =
-  Lang.add_builtin ~base:source "id" ~category:(`Source `Liquidsoap)
-    ~descr:"Get the identifier of a source."
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.string_t
-    (fun p -> Lang.string (Lang.to_source (List.assoc "" p))#id)
-
-let _ =
-  Lang.add_builtin ~base:source "fallible" ~category:(`Source `Liquidsoap)
-    ~descr:"Indicate if a source may fail, i.e. may not be ready to stream."
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.bool_t
-    (fun p -> Lang.bool (Lang.to_source (List.assoc "" p))#fallible)
-
-let _ =
-  Lang.add_builtin ~base:source "is_ready" ~category:(`Source `Liquidsoap)
-    ~descr:
-      "Indicate if a source is ready to stream (we also say that it is \
-       available), or currently streaming."
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.bool_t
-    (fun p -> Lang.bool (Lang.to_source (List.assoc "" p))#is_ready)
-
-let _ =
-  Lang.add_builtin ~base:source "is_up" ~category:`System
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.bool_t ~descr:"Check whether a source is up."
-    (fun p -> Lang.bool (Lang.to_source (Lang.assoc "" 1 p))#is_up)
-
-let _ =
-  Lang.add_builtin ~base:source "remaining" ~category:(`Source `Liquidsoap)
-    ~descr:"Estimation of remaining time in the current track."
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.float_t
-    (fun p ->
-      let r = (Lang.to_source (List.assoc "" p))#remaining in
-      let f = if r < 0 then infinity else Frame.seconds_of_main r in
-      Lang.float f)
-
-let _ =
-  Lang.add_builtin ~base:source "elapsed" ~category:(`Source `Liquidsoap)
-    ~descr:"Elapsed time in the current track."
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.float_t
-    (fun p ->
-      let d = (Lang.to_source (List.assoc "" p))#elapsed in
-      let f = if d < 0 then infinity else Frame.seconds_of_main d in
-      Lang.float f)
-
-let _ =
-  Lang.add_builtin ~base:source "duration" ~category:(`Source `Liquidsoap)
-    ~descr:"Estimation of the duration in the current track."
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.float_t
-    (fun p ->
-      let d = (Lang.to_source (List.assoc "" p))#duration in
-      let f = if d < 0 then infinity else Frame.seconds_of_main d in
-      Lang.float f)
-
-let _ =
-  Lang.add_builtin ~category:(`Source `Liquidsoap) ~base:source "time"
-    ~descr:"Get a source's time, based on its assigned clock"
-    [("", Lang.source_t (Lang.univ_t ()), None, None)]
-    Lang.float_t
-    (fun p ->
-      let s = Lang.to_source (List.assoc "" p) in
-      let ticks = Clock.tick_count s#clock in
-      let frame_position = Lazy.Mutexed.force Frame.duration *. float ticks in
-      Lang.float frame_position)
 
 let _ =
   let univ = Lang.univ_t () in

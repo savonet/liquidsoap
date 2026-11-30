@@ -28,6 +28,8 @@ on:
 jobs:
   build_win32:
     runs-on: ubuntu-26.04
+    outputs:
+      basename: ${{ steps.build.outputs.basename }}
     container:
       image: ghcr.io/savonet/liquidsoap:ci-v2-win32-x64-${{ inputs.ocaml_version }}
       options: --user root -v ${{ github.workspace }}/${{ github.run_number }}:/tmp/${{ github.run_number }}
@@ -66,3 +68,27 @@ jobs:
         if: ${{ always() }}
         run: |
           rm -rf /tmp/${{ github.run_number }}/win32
+
+  test_win32:
+    runs-on: windows-latest
+    needs: build_win32
+    timeout-minutes: 15
+    steps:
+      - name: Checkout tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          sparse-checkout: tests/windows
+      - name: Download build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build_win32.outputs.basename }}
+          path: dist
+      - name: Run Windows tests
+        shell: pwsh
+        run: |
+          $basename = "${{ needs.build_win32.outputs.basename }}"
+          Expand-Archive -Path "dist\$basename.zip" -DestinationPath dist
+          Set-Location "dist\$basename"
+          .\liquidsoap.exe "${{ github.workspace }}\tests\windows\server_socket.liq"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
