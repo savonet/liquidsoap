@@ -22,6 +22,20 @@
 
 open Mm
 
+(* The consumer is attached to its clock only while the producer is up, so an
+   unread buffer releases its source and lets that clock stop. [empty] drops
+   what was buffered, which would be stale when the buffer is read again. *)
+let attach_while_read ~(producer : Source.source) ~empty
+    (consumer : Source.source) =
+  let detach () = Clock.detach consumer#clock (consumer :> Clock.source) in
+  detach ();
+  producer#on_wake_up (fun () ->
+      Clock.reattach consumer#clock (consumer :> Clock.source);
+      ignore (Clock.start_pass ()));
+  producer#on_sleep (fun () ->
+      detach ();
+      empty ())
+
 (** Create a buffer between two clocks.
 
     This creates an active operator in the inner clock (the action consists in
@@ -168,14 +182,26 @@ module Buffer = struct
         abort = false;
       }
     in
-    let _ =
+    let consumer =
       new consumer
         ~id:(Printf.sprintf "%s.consumer" id)
         ~autostart ~infallible source_val ~pre_buffer ~max_buffer control
     in
-    new producer
-      ~id:(Printf.sprintf "%s.producer" id)
-      ~add_track_mark ~replay_meta control
+    let producer =
+      new producer
+        ~id:(Printf.sprintf "%s.producer" id)
+        ~add_track_mark ~replay_meta control
+    in
+    let empty () =
+      proceed control (fun () ->
+          Generator.clear (Lazy.Mutexed.force control.generator);
+          control.buffering <- true)
+    in
+    attach_while_read
+      ~producer:(producer :> Source.source)
+      ~empty
+      (consumer :> Source.source);
+    producer
 end
 
 let buffer =
@@ -466,10 +492,25 @@ module AdaptativeBuffer = struct
         abort = false;
       }
     in
-    let _ =
+    let consumer =
       new consumer ~autostart ~infallible source_val ~pre_buffer ~reset control
     in
-    new producer ~pre_buffer ~averaging ~limit ~resample control
+    let producer =
+      new producer ~pre_buffer ~averaging ~limit ~resample control
+    in
+    let empty () =
+      proceed control (fun () ->
+          let buffered = RB.read_space control.rb in
+          if buffered > 0 then RB.read_advance control.rb buffered;
+          Generator.clear control.mg;
+          control.rb_length <- float (Frame.audio_of_seconds pre_buffer);
+          control.buffering <- true)
+    in
+    attach_while_read
+      ~producer:(producer :> Source.source)
+      ~empty
+      (consumer :> Source.source);
+    producer
 end
 
 let _ =

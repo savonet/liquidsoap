@@ -218,18 +218,35 @@ class virtual operator ?(stack = []) ?clock ~name sources =
                     then `File
                     else `Live)
 
-    val mutable registered_commands = Queue.create ()
+    (* Under [commands_m], so that a command registered while the source goes
+       to sleep is either removed by that sleep or not added at all. *)
+    val commands_m = Mutex.create ()
+    val mutable registered_commands = []
 
     method register_command ?usage ~descr name cmd =
-      self#on_wake_up (fun () ->
-          let ns = [self#id] in
-          Server.add ~ns ?usage ~descr name cmd;
-          Queue.push registered_commands (ns, name))
+      let register () =
+        Mutex.protect commands_m (fun () ->
+            if
+              self#is_up
+              && not
+                   (List.exists
+                      (fun (_, registered) -> registered = name)
+                      registered_commands)
+            then (
+              let ns = [self#id] in
+              Server.add ~ns ?usage ~descr name cmd;
+              registered_commands <- (ns, name) :: registered_commands))
+      in
+      self#on_wake_up register;
+      register ()
 
     initializer
       self#on_sleep (fun () ->
-          Queue.flush_iter registered_commands (fun (ns, name) ->
-              Server.remove ~ns name))
+          Mutex.protect commands_m (fun () ->
+              List.iter
+                (fun (ns, name) -> Server.remove ~ns name)
+                registered_commands;
+              registered_commands <- []))
 
     method active =
       match self#source_type with
@@ -398,6 +415,10 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     val is_up : [ `False | `True | `Error ] Atomic.t = Atomic.make `False
     method is_up = Atomic.get is_up = `True
     val activations : Clock.activation WeakQueue.t = WeakQueue.create ()
+
+    (* Only the initializer attaches a source: one woken again after a sleep
+       takes back the place that sleep gave up. *)
+    val detached_by_sleep = Atomic.make false
     method activations = WeakQueue.elements activations
 
     method wake_up (src : Clock.source) =
@@ -409,6 +430,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       Gc.finalise (check_sleep ~activations ~s:self) activation;
       WeakQueue.push activations activation;
       if Atomic.compare_and_set is_up `False `True then (
+        if Atomic.exchange detached_by_sleep false then
+          Clock.reattach self#clock (self :> Clock.source);
         try
           self#content_type_computation_allowed;
           if log == source_log then self#create_log;
@@ -442,7 +465,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         source_log#info "Source %s gets down." self#id;
         (match self#source_type with
           | `Passive | `Active _ ->
-              Clock.detach self#clock (self :> Clock.source)
+              Clock.detach self#clock (self :> Clock.source);
+              Atomic.set detached_by_sleep true
           | `Output _ -> ());
         (* Sources are typically put to sleep while already failing: a shutdown
            error escaping here would kill the clock thread, defeating the
