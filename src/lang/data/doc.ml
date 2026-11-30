@@ -633,24 +633,36 @@ let argument_label name =
   if name.[0] = '~' then Some (String.sub name 1 (String.length name - 1))
   else None
 
-(* [@docof f]: the description, category, flags and arguments of [f]. *)
+let documented_meths meths =
+  List.filter_map
+    (fun (name, m) -> Option.map (fun d -> (name, d)) m.Value.meth_description)
+    meths
+
+(* [@docof f]: the description, category, flags, arguments, methods and
+   callbacks of [f]. The lists are built in reverse, which keeps unlabeled
+   arguments, matched by position, in order. *)
 let add_docof doc name =
   let f = Value.get name in
   let main =
     if f.description <> "" then f.description :: doc.main else doc.main
   in
   let params =
-    List.filter_map
-      (fun (l, a) -> Option.map (fun d -> (l, d)) a.Value.arg_description)
-      f.arguments
-    @ doc.params
+    List.rev_append
+      (List.filter_map
+         (fun (l, a) -> Option.map (fun d -> (l, d)) a.Value.arg_description)
+         f.arguments)
+      doc.params
+  in
+  let methods = List.rev_append (documented_meths f.methods) doc.methods in
+  let callbacks =
+    List.rev_append (documented_meths f.callbacks) doc.callbacks
   in
   let special =
     `Category (Value.string_of_category f.category)
     :: List.map (fun f -> `Flag (Value.string_of_flag f)) f.flags
     @ doc.special
   in
-  { doc with main; special; params }
+  { doc with main; special; params; methods; callbacks }
 
 (* [@argsof f[a, !b]]: the arguments of [f], only [a] or all but [b]. *)
 let add_argsof doc s =
