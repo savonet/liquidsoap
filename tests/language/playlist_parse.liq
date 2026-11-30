@@ -74,12 +74,12 @@ def f() =
     )
   end
 
-  wrong_extension = list.map(snd, parse("wrong.pls", m3u))
+  wrong_extension = parse("wrong.pls", m3u)
   if
-    wrong_extension != ["http://host/a.mp3", "http://host/b.mp3"]
+    wrong_extension != []
   then
     test.fail(
-      "no fallback to autodetection after a wrong extension: #{wrong_extension}"
+      "M3U content behind a .pls extension parsed as: #{wrong_extension}"
     )
   end
 
@@ -89,10 +89,10 @@ def f() =
       parse("station.m3u", "[playlist]\nFile1=http://host/stream\nTitle1=Foo\n")
     )
   if
-    pls_as_m3u != ["http://host/stream"]
+    pls_as_m3u != []
   then
     test.fail(
-      "PLS content behind a .m3u extension: #{pls_as_m3u}"
+      "PLS content behind a .m3u extension parsed as: #{pls_as_m3u}"
     )
   end
 

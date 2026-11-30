@@ -63,7 +63,7 @@
 - YAML goes through `miniyaml`, now required along with `xml-light`. Integers parse as `int`. Block scalars, anchors, aliases, tags and multi-document streams are rejected. `yaml.stringify` lost `scalar_style` and `layout_style` ([#5233](https://github.com/savonet/liquidsoap/pull/5233)).
 - Deprecated `fallback.skip`: use `track_sensitive = getter(false)` on the fallback source.
 - `output.file` fails on `on_close` errors unless `reopen_on_error` handles them ([#4879](https://github.com/savonet/liquidsoap/pull/4879)).
-- Playlist detection uses the file extension, then the content. Binary files, files larger than `settings.playlist.max_size` (16 MB) and text that names no URI or existing file are no longer parsed as playlists ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
+- Playlist detection uses the file extension, then the content. A playlist whose content does not match its extension is rejected, with a log naming the format it actually has. Binary files, files larger than `settings.playlist.max_size` (16 MB) and text that names no URI or existing file are no longer parsed as playlists ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
 - `add` keeps the metadata of all its sources ([#4892](https://github.com/savonet/liquidsoap/pull/4892)).
 - `video.tile` only tiles video and returns a video-only source: it no longer mixes the sources' audio, and it takes video-only sources. Mix the audio with `track.audio.add` to keep it (see the migration notes, [#5704](https://github.com/savonet/liquidsoap/pull/5704)).
 - `prometheus.latency` metrics end in `_ratio` instead of `_seconds` ([#5470](https://github.com/savonet/liquidsoap/pull/5470)).

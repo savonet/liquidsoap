@@ -171,29 +171,32 @@ let plausible content entries =
   String.starts_with ~prefix:"#EXTM3U" content
   || List.exists (fun (_, uri) -> is_uri uri || Sys.file_exists uri) entries
 
-let search_valid ?pwd ?expected string =
-  let plugins = Plug.entries parsers in
-  (* Strict plugins first, then the expected format first among its kind. *)
-  let rank (format, plugin) = (not plugin.strict, Some format <> expected) in
-  let plugins = List.sort (fun a b -> compare (rank a) (rank b)) plugins in
-  match
-    List.find_map
-      (fun (format, plugin) ->
-        match plugin.parser ?pwd string with
-          | d when plugin.strict || Some format = expected || plausible string d
-            ->
-              Some (format, d)
-          | _ ->
-              log#info
-                "Content is not a %s playlist: no entry is a URI or an \
-                 existing file"
-                format;
-              None
-          | exception _ ->
-              log#info "Content is not a %s playlist" format;
-              None)
-      plugins
-  with
+(** The format of [string] and its entries, among formats other than [except].
+    Strict formats are tried first. *)
+let detect ?pwd ?except string =
+  let plugins =
+    List.filter
+      (fun (format, _) -> Some format <> except)
+      (Plug.entries parsers)
+  in
+  let compare (_, a) (_, b) = compare b.strict a.strict in
+  List.find_map
+    (fun (format, plugin) ->
+      match plugin.parser ?pwd string with
+        | d when plugin.strict || plausible string d -> Some (format, d)
+        | _ ->
+            log#info
+              "Content is not a %s playlist: no entry is a URI or an existing \
+               file"
+              format;
+            None
+        | exception _ ->
+            log#info "Content is not a %s playlist" format;
+            None)
+    (List.sort compare plugins)
+
+let search_valid ?pwd string =
+  match detect ?pwd string with
     | Some (format, d) ->
         log#important "Playlist detected as %s with %d entries" format
           (List.length d);
@@ -222,22 +225,54 @@ let parse_with_mime ~pwd mime content =
                 format (Printexc.to_string exn);
               None)
 
-(** Parse [content], read from [filename]. An explicit [mime] is tried first.
-    Otherwise, the format given by the file extension is tried first among
-    formats that detect themselves, and accepted when no other format matches.
-    Raises [Not_found] when no format matches. *)
+(* A file whose content is not in the format its extension names is a user
+   error: it is reported, naming the real format when one matches, and not
+   parsed. *)
+let parse_by_extension ~pwd ~filename format content =
+  let { strict; parser } = Option.get (Plug.get parsers format) in
+  let parse_expected () =
+    match parser ~pwd content with
+      | entries -> Some entries
+      | exception _ -> None
+  in
+  match if strict then parse_expected () else None with
+    | Some entries -> entries
+    | None -> (
+        match detect ~pwd ~except:format content with
+          | Some (actual, _) ->
+              log#important
+                "%s: the extension says %s but the content is %s. Rename the \
+                 file or set its mime type."
+                (Lang_string.quote_string filename)
+                format actual;
+              raise Not_found
+          | None -> (
+              match if strict then None else parse_expected () with
+                | Some entries -> entries
+                | None ->
+                    log#important
+                      "%s: the extension says %s but the content does not \
+                       match."
+                      (Lang_string.quote_string filename)
+                      format;
+                    raise Not_found))
+
+(** Parse [content], read from [filename]. The format comes from [mime], then
+    from the file extension, then from the content itself. Raises [Not_found]
+    when no format matches. *)
 let parse ?mime ~pwd ~filename content =
   match mime with
     | Some mime -> (
         match parse_with_mime ~pwd mime content with
           | Some entries -> entries
           | None -> search_valid ~pwd content)
-    | None ->
-        let expected =
+    | None -> (
+        match
           Option.bind
             (List.assoc_opt
                (String.lowercase_ascii (Filename.extension filename))
                mime_of_extension)
             format_of_mime
-        in
-        search_valid ~pwd ?expected content
+        with
+          | Some format -> parse_by_extension ~pwd ~filename format content
+          | None -> search_valid ~pwd content)
