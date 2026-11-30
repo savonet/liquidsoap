@@ -383,26 +383,41 @@ class virtual operator ?(stack = []) ?clock ~name sources =
 
     initializer
       self#on_wake_up (fun () ->
-          (* A failing child leaves this source in error, so [on_sleep] never
-             runs: the children woken before it are put back to sleep here. *)
-          let woken = ref [] in
-          (try
-             sources <-
-               List.map
-                 (fun (a, s) ->
-                   assert (a = None);
-                   let a = s#wake_up (self :> Clock.source) in
-                   woken := (a, s) :: !woken;
-                   (Some a, s))
-                 sources
-           with exn ->
-             let bt = Printexc.get_raw_backtrace () in
-             List.iter (fun (a, s) -> s#sleep a) !woken;
-             Printexc.raise_with_backtrace exn bt);
+          (* Children woken before a failing one keep their activation in
+             [sources], for [wake_up] to put them back to sleep. *)
+          let failure = ref None in
+          sources <-
+            List.map
+              (fun (a, s) ->
+                assert (a = None);
+                if !failure <> None then (None, s)
+                else (
+                  try (Some (s#wake_up (self :> Clock.source)), s)
+                  with exn ->
+                    failure := Some (exn, Printexc.get_raw_backtrace ());
+                    (None, s)))
+              sources;
+          Option.iter
+            (fun (exn, bt) -> Printexc.raise_with_backtrace exn bt)
+            !failure;
           self#iter_watchers (fun w ->
               w.wake_up ~fallible:self#fallible ~source_type:self#source_type
                 ~id:self#id ~ctype:self#content_type
                 ~clock_id:(Clock.name self#clock)))
+
+    method private sleep_sources =
+      sources <-
+        List.map
+          (fun (a, s) ->
+            Option.iter
+              (fun a ->
+                try s#sleep a
+                with exn ->
+                  self#log#severe "Error while putting %s to sleep: %s" s#id
+                    (Printexc.to_string exn))
+              a;
+            (None, s))
+          sources
 
     val is_up : [ `False | `True | `Error ] Atomic.t = Atomic.make `False
     method is_up = Atomic.get is_up = `True
@@ -434,8 +449,10 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         with exn ->
           Atomic.set is_up `Error;
           let bt = Printexc.get_raw_backtrace () in
-          (* The caller never receives [activation], so it cannot sleep it. *)
+          (* The caller never receives [activation], and [on_sleep] never runs
+             in the error state: both are released here. *)
           WeakQueue.filter_out activations (fun a -> a == activation);
+          self#sleep_sources;
           Utils.log_exception ~log
             ~bt:(Printexc.raw_backtrace_to_string bt)
             (Printf.sprintf "Error while starting source %s: %s!" self#id
@@ -534,12 +551,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     initializer
       Gc.finalise_last (on_finalize ~on_collect id) self;
       self#on_sleep (fun () ->
-          sources <-
-            List.map
-              (fun (a, s) ->
-                s#sleep (Option.get a);
-                (None, s))
-              sources;
+          self#sleep_sources;
           self#iter_watchers (fun w -> w.sleep ()))
 
     initializer
