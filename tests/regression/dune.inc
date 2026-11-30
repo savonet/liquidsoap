@@ -1283,6 +1283,24 @@
   (run %{run_test} GH5148 liquidsoap GH5148.liq)))
 
 (rule
+ (alias test_GH5243)
+ (package liquidsoap)
+ (deps
+  GH5243.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} GH5243 liquidsoap GH5243.liq)))
+
+(rule
  (alias test_GH5260)
  (package liquidsoap)
  (deps
@@ -4121,6 +4139,7 @@
   (alias test_GH5019)
   (alias test_GH5110)
   (alias test_GH5148)
+  (alias test_GH5243)
   (alias test_GH5260)
   (alias test_GH5287)
   (alias test_GH5348)

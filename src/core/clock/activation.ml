@@ -32,6 +32,23 @@ let attach t source =
   if role source = `Output then Queues.Queue.push unactivated_outputs source;
   attach_pending t source
 
+(* Sources attached again after a detach, by object id: their next activation
+   is not counted towards the leak warning. *)
+let reattached : (int, unit) Hashtbl.t = Hashtbl.create 16
+let reattached_m = Mutex.create ()
+
+let reattach t source =
+  Mutex.protect reattached_m (fun () ->
+      Hashtbl.replace reattached (Oo.id source) ());
+  attach t source
+
+let counted_activation source =
+  Mutex.protect reattached_m (fun () ->
+      let id = Oo.id source in
+      let reattached_source = Hashtbl.mem reattached id in
+      Hashtbl.remove reattached id;
+      not reattached_source)
+
 let rec forget_pending c source =
   let pending = Atomic.get c.pending in
   if
@@ -168,7 +185,7 @@ let activate c st =
       | None -> count
       | Some source ->
           source_error c st source (fun () -> activate_source st source);
-          batch (count + 1)
+          batch (if counted_activation source then count + 1 else count)
   in
   let count = batch 0 in
   if count > 0 then begin

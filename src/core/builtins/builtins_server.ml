@@ -40,6 +40,12 @@ let server_register =
         Lang.nullable_t Lang.string_t,
         Some Lang.null,
         Some "Description of how the command should be used." );
+      ( "source",
+        Lang.nullable_t (Lang.source_t ~methods:false (Lang.univ_t ())),
+        Some Lang.null,
+        Some
+          "Register the command only while this source is up, under the \
+           source's id as namespace. Cannot be used with `namespace`." );
       ("", Lang.string_t, None, Some "Name of the command.");
       ( "",
         Lang.fun_t [(false, "", Lang.string_t)] Lang.string_t,
@@ -66,7 +72,17 @@ let server_register =
       in
       let f = Lang.assoc "" 2 p in
       let f x = Lang.to_string (Lang.apply f [("", Lang.string x)]) in
-      Server.add ~ns ~usage ~descr command f;
+      (match (Lang.to_option (List.assoc "source" p), ns) with
+        | Some s, [] ->
+            (Lang.to_source s)#register_command ~usage ~descr command f
+        | Some s, _ ->
+            raise
+              (Error.Invalid_value
+                 ( s,
+                   "`source` and `namespace` cannot both be set: the command \
+                    is named after the source's id.",
+                   [] ))
+        | None, _ -> Server.add ~ns ~usage ~descr command f);
       Lang.unit)
 
 let command_t =
