@@ -873,6 +873,20 @@
   (run %{run_test} regexp.liq liquidsoap regexp.liq)))
 
 (rule
+ (alias test_regexp_errors)
+ (package liquidsoap)
+ (deps
+  regexp_errors.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} regexp_errors.liq liquidsoap regexp_errors.liq)))
+
+(rule
  (alias test_replaygain)
  (package liquidsoap)
  (deps
@@ -1172,6 +1186,7 @@
   (alias test_record_methods_eager)
   (alias test_ref)
   (alias test_regexp)
+  (alias test_regexp_errors)
   (alias test_replaygain)
   (alias test_settings_default)
   (alias test_socket)

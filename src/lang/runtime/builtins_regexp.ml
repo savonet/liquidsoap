@@ -22,6 +22,21 @@
 
 open Lang_regexp
 
+let regexp_error_message ~descr = function
+  | Re.Pcre.Parse_error ->
+      Printf.sprintf
+        "Invalid regular expression r/%s/: syntax error. Lookarounds and \
+         Unicode character properties (\\p, \\P) are not supported."
+        descr
+  | Re.Pcre.Not_supported ->
+      Printf.sprintf
+        "Invalid regular expression r/%s/: unsupported construct. \
+         Backreferences and POSIX collating elements are not supported."
+        descr
+  | exn ->
+      Printf.sprintf "Invalid regular expression r/%s/: %s" descr
+        (Printexc.to_string exn)
+
 let _ =
   let meth =
     [
@@ -89,9 +104,7 @@ let _ =
           | v -> v
           | exception exn ->
               Runtime_error.raise
-                ~message:
-                  (Printf.sprintf "Error while creating regular expression: %s"
-                     (Printexc.to_string exn))
+                ~message:(regexp_error_message ~descr exn)
                 ~pos:(Lang_core.pos p) "string"
       in
       let v = RegExp.to_value { descr; flags; regexp } in
