@@ -407,7 +407,7 @@ let settings.playlist.cue.postgap_metadata =
 def replaces playlist.parse.cue(~pwd=null, content) =
   # Simple test: playlist should have at least one file..
   if
-    r/FILE/.test(content)
+    r/^\s*FILE\s+\S/m.test(content)
   then
     let {catalog?, title?, performer?, rem, tracks} =
       playlist.parse.cue.full(pwd=pwd, content)

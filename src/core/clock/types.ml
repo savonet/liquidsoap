@@ -151,6 +151,7 @@ module State = struct
     ; sleep : activation -> unit
     ; sync_source : Sync_source.t option
     ; blocking_io : bool
+    ; is_ready : bool
     ; activations : activation list >
 
   (* Tables keyed on sources by physical identity, which let a source be
@@ -264,6 +265,9 @@ module State = struct
     (* Set by an output whose frame stopped short of full at a track end: the
        tick produces another segment. *)
     segment_requested : bool Atomic.t;
+    (* Whether a source animated in the running tick was ready. An unsynced
+       clock rests after a tick where none was. *)
+    mutable any_ready : bool;
     (* Set by a source that changed what it reads while the running segment
        was being produced: the answers settled when the segment was prepared
        are out of date, and the sources refresh theirs when it ends. *)

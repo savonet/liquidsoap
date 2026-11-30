@@ -468,7 +468,8 @@ end
 let video.add_text = ()
 let video.text.available = ref([])
 
-# Add a text to a stream (native implementation).
+# Add a text to a stream (native implementation). Only renders ASCII text with a
+# fixed bitmap font, `font` is ignored.
 # @category Source / Video processing
 # @param ~id Force the value of the source ID.
 # @param ~color Text color (in 0xRRGGBB format).
@@ -578,7 +579,10 @@ thread.run(
   )
 )
 
-# Display a text using the first available operator in: camlimages, SDL, FFmpeg, gd or native.
+# Display a text using the first available operator in: camlimages, SDL, gd or native.
+# The native implementation only renders ASCII text with a fixed bitmap font and
+# ignores `font`: install `sdl-liquidsoap` for proper font rendering, or use
+# `video.add_text.ffmpeg`.
 # @category Source / Video processing
 # @param ~id Force the value of the source ID.
 # @param ~color Text color (in 0xRRGGBB format).
@@ -605,7 +609,9 @@ def replaces video.text(
 end
 
 # Add a text to a stream. Uses the first available operator in: camlimages, SDL,
-# FFmpeg, gd or native.
+# gd or native. The native implementation only renders ASCII text with a fixed
+# bitmap font and ignores `font`: install `sdl-liquidsoap` for proper font
+# rendering, or use `video.add_text.ffmpeg`.
 # @category Source / Video processing
 # @param ~id Force the value of the source ID.
 # @param ~color Text color (in 0xRRGGBB format).

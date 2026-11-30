@@ -110,9 +110,12 @@ type callback_param = { name : string; typ : t; default : value option }
     the source's frame type so that composition methods can wire their source
     type arguments to the operator's own frame type, avoiding global type
     variable pollution across call sites. Non-composition methods ignore the
-    argument. *)
+    argument. [export_as_operator] also registers the method as the
+    [source.<name>(s, ...)] operator, which takes the source without its
+    methods. *)
 type source_meth = {
   name : string;
+  export_as_operator : bool;
   scheme : Type.t -> Type.scheme;
   descr : string;
   value : Source.source -> value;
@@ -383,12 +386,14 @@ let source_methods : source_meth list =
   [
     {
       name = "id";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] string_t));
       descr = "Identifier of the source.";
       value = (fun s -> val_fun [] (fun _ -> string s#id));
     };
     {
       name = "callbacks_count";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] (list_t (product_t string_t int_t))));
       descr =
         "Callbacks a script has registered on this source, as pairs of \
@@ -405,6 +410,7 @@ let source_methods : source_meth list =
     };
     {
       name = "is_ready";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] bool_t));
       descr =
         "Indicate if a source is ready to stream. This does not mean that the \
@@ -414,6 +420,7 @@ let source_methods : source_meth list =
     };
     {
       name = "generate_frame";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] unit_t));
       descr =
         "Generate a frame from the source without consuming it. This can be \
@@ -430,6 +437,7 @@ let source_methods : source_meth list =
     };
     {
       name = "insert_metadata";
+      export_as_operator = false;
       scheme =
         (fun _ ->
           ( [],
@@ -462,6 +470,7 @@ let source_methods : source_meth list =
     };
     {
       name = "reset_last_metadata_on_track";
+      export_as_operator = false;
       scheme = (fun _ -> ([], ref_t bool_t));
       descr =
         "If `true`, the source's `last_metadata` is reset on each new track. \
@@ -475,6 +484,7 @@ let source_methods : source_meth list =
     };
     {
       name = "buffered";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] (list_t (product_t string_t float_t))));
       descr = "Length of buffered data.";
       value =
@@ -493,6 +503,7 @@ let source_methods : source_meth list =
     };
     {
       name = "last_metadata";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] (nullable_t metadata_t)));
       descr = "Return the last metadata from the source.";
       value =
@@ -504,6 +515,7 @@ let source_methods : source_meth list =
     };
     {
       name = "clear_last_metadata";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] unit_t));
       descr = "Clear the last metadata from the source.";
       value =
@@ -514,6 +526,7 @@ let source_methods : source_meth list =
     };
     {
       name = "register_command";
+      export_as_operator = false;
       scheme =
         (fun _ ->
           ( [],
@@ -553,6 +566,7 @@ let source_methods : source_meth list =
     };
     {
       name = "remaining";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] float_t));
       descr = "Estimation of remaining time in the current track.";
       value =
@@ -564,6 +578,7 @@ let source_methods : source_meth list =
     };
     {
       name = "elapsed";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] float_t));
       descr = "Elapsed time in the current track.";
       value =
@@ -575,6 +590,7 @@ let source_methods : source_meth list =
     };
     {
       name = "duration";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] float_t));
       descr = "Estimation of the duration of the current track.";
       value =
@@ -586,6 +602,7 @@ let source_methods : source_meth list =
     };
     {
       name = "self_sync";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] bool_t));
       descr = "Is the source currently controlling its own real-time loop.";
       value =
@@ -593,6 +610,7 @@ let source_methods : source_meth list =
     };
     {
       name = "self_sync_description";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] string_t));
       descr = "";
       value =
@@ -611,6 +629,7 @@ let source_methods : source_meth list =
     };
     {
       name = "log";
+      export_as_operator = false;
       scheme = (fun _ -> ([], record_t [("level", ref_t int_t)]));
       descr = "Get or set the source's log level, from `1` to `5`.";
       value =
@@ -625,6 +644,7 @@ let source_methods : source_meth list =
     };
     {
       name = "is_up";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] bool_t));
       descr =
         "Indicate that the source can be asked to produce some data at any \
@@ -634,6 +654,7 @@ let source_methods : source_meth list =
     };
     {
       name = "is_active";
+      export_as_operator = false;
       scheme = (fun _ -> ([], fun_t [] bool_t));
       descr =
         "`true` if the source is active, i.e. it is continuously animated by \
@@ -646,6 +667,7 @@ let source_methods : source_meth list =
     };
     {
       name = "seek";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [(false, "", float_t)] float_t));
       descr =
         "Seek forward, in seconds (returns the amount of time effectively \
@@ -662,6 +684,7 @@ let source_methods : source_meth list =
     };
     {
       name = "skip";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] unit_t));
       descr = "Skip to the next track.";
       value =
@@ -672,18 +695,21 @@ let source_methods : source_meth list =
     };
     {
       name = "fallible";
+      export_as_operator = true;
       scheme = (fun _ -> ([], bool_t));
       descr = "Indicate if a source may fail, i.e. may not be ready to stream.";
       value = (fun s -> bool s#fallible);
     };
     {
       name = "clock";
+      export_as_operator = false;
       scheme = (fun _ -> ([], Lang_clock.ClockValue.base_t));
       descr = "The source's clock";
       value = (fun s -> Lang_clock.ClockValue.to_base_value s#clock);
     };
     {
       name = "time";
+      export_as_operator = true;
       scheme = (fun _ -> ([], fun_t [] float_t));
       descr = "Get a source's time, based on its assigned clock.";
       value =
@@ -761,6 +787,7 @@ let source_composition_methods : source_meth list =
   [
     {
       name = "track_sensitive";
+      export_as_operator = false;
       scheme = (fun _ -> ([], getter_t bool_t));
       descr =
         "Whether this source insists on track boundaries in switch operators: \
@@ -778,6 +805,7 @@ let source_composition_methods : source_meth list =
     };
     {
       name = "single";
+      export_as_operator = false;
       scheme = (fun _ -> ([], bool_t));
       descr =
         "Forbid the selection of this source for two consecutive tracks in \
@@ -786,6 +814,7 @@ let source_composition_methods : source_meth list =
     };
     {
       name = "replay_metadata";
+      export_as_operator = false;
       scheme = (fun _ -> ([], getter_t bool_t));
       descr =
         "Whether to replay the latest metadata on this source when it is \
@@ -798,6 +827,7 @@ let source_composition_methods : source_meth list =
     };
     {
       name = "on_leave";
+      export_as_operator = false;
       scheme =
         (fun source_t ->
           let arg_t = record_t [("source", source_t); ("preempted", bool_t)] in
@@ -824,6 +854,7 @@ let source_composition_methods : source_meth list =
     };
     {
       name = "on_select";
+      export_as_operator = false;
       scheme =
         (fun source_t ->
           let arg_t =
@@ -859,7 +890,14 @@ let non_composition_source_methods =
   @ List.map
       (fun c ->
         let { Lang.name; scheme; descr; value } = callback c in
-        ({ name; scheme = (fun _ -> scheme); descr; value }, `Callback))
+        ( {
+            name;
+            export_as_operator = false;
+            scheme = (fun _ -> scheme);
+            descr;
+            value;
+          },
+          `Callback ))
       source_callbacks
 
 let source_methods =

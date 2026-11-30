@@ -55,6 +55,7 @@ class source ?sync ?(blocking_io = false) ~id
     val resets = Atomic.make 0
     val queries = Atomic.make 0
     val mutable on_animate : unit -> unit = ignore
+    val mutable ready = true
     val mutable on_sleep : unit -> unit = ignore
     method id : string = id
     method stack : Pos.t list = []
@@ -94,6 +95,7 @@ class source ?sync ?(blocking_io = false) ~id
       sync
 
     method blocking_io : bool = blocking_io
+    method is_ready : bool = ready
 
     method activations : Clock.activation list =
       if Atomic.get awake > 0 then
@@ -111,6 +113,7 @@ class source ?sync ?(blocking_io = false) ~id
     method set_on_animate fn = on_animate <- fn
     method set_on_sleep fn = on_sleep <- fn
     method set_sync value = sync <- value
+    method set_ready value = ready <- value
 
     initializer
       Atomic.incr live_sources;

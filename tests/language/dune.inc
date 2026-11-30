@@ -757,6 +757,20 @@
   (run %{run_test} pattern.liq liquidsoap pattern.liq)))
 
 (rule
+ (alias test_playlist_parse)
+ (package liquidsoap)
+ (deps
+  playlist_parse.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} playlist_parse.liq liquidsoap playlist_parse.liq)))
+
+(rule
  (alias test_pp)
  (package liquidsoap)
  (deps
@@ -941,6 +955,20 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} source_content.liq liquidsoap source_content.liq)))
+
+(rule
+ (alias test_source_globals)
+ (package liquidsoap)
+ (deps
+  source_globals.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} source_globals.liq liquidsoap source_globals.liq)))
 
 (rule
  (alias test_sqlite)
@@ -1178,6 +1206,7 @@
   (alias test_on_signal)
   (alias test_osc)
   (alias test_pattern)
+  (alias test_playlist_parse)
   (alias test_pp)
   (alias test_predicate)
   (alias test_process)
@@ -1191,6 +1220,7 @@
   (alias test_settings_default)
   (alias test_socket)
   (alias test_source_content)
+  (alias test_source_globals)
   (alias test_sqlite)
   (alias test_stdlib)
   (alias test_string)

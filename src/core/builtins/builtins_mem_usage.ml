@@ -59,11 +59,12 @@ let _ =
   in
   let runtime_mem_usage =
     Lang.add_builtin ~base:Modules.runtime "memory" ~category:`System
-      ~descr:"Returns information about the system and process' memory." []
-      mem_usage_t (fun _ -> mem_usage (Mem_usage.info ()))
+      ~descr:
+        "Returns information about the system and process' memory, in bytes."
+      [] mem_usage_t (fun _ -> mem_usage (Mem_usage.info ()))
   in
   Lang.add_builtin ~base:runtime_mem_usage "prettify_bytes" ~category:`String
-    ~descr:"Returns a human-redable description of an amount of bytes."
+    ~descr:"Returns a human-readable description of an amount of bytes."
     [
       ( "float_printer",
         Lang.nullable_t (Lang.fun_t [(false, "", Lang.float_t)] Lang.string_t),

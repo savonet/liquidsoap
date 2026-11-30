@@ -14,6 +14,7 @@ type source =
   ; sleep : activation -> unit
   ; sync_source : Sync_source.t option
   ; blocking_io : bool
+  ; is_ready : bool
   ; activations : activation list >
 
 module Settings = Settings
