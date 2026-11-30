@@ -283,7 +283,7 @@ let exec s =
         "ERROR: unknown command, type \"help\" to get a list of commands."
     | e -> Printf.sprintf "ERROR: %s" (Printexc.to_string e)
 
-let handle_client socket ip =
+let handle_client ~tcp socket ip =
   let log_failure = function
     | Duppy.Io.Io_error -> ()
     | Duppy.Io.Timeout ->
@@ -314,9 +314,9 @@ let handle_client socket ip =
     try exec () with
       | Write opts ->
           (* Make writes synchronous by turning TCP_NODELAY off and on. *)
-          Unix.setsockopt socket Unix.TCP_NODELAY false;
+          if tcp then Unix.setsockopt socket Unix.TCP_NODELAY false;
           write opts.payload;
-          Unix.setsockopt socket Unix.TCP_NODELAY true;
+          if tcp then Unix.setsockopt socket Unix.TCP_NODELAY true;
           answer opts.after
       | Read opts ->
           let ret = read opts.payload in
@@ -368,7 +368,7 @@ let start_socket () =
        let socket, caller = Http.accept ~timeout:(get_timeout ()) sock in
        let ip = Utils.name_of_sockaddr ~rev_dns:conf_telnet_revdns#get caller in
        log#f conf_log_level#get "New client %s." ip;
-       handle_client socket ip
+       handle_client ~tcp:false socket ip
      with e ->
        log#f (conf_log_level#get - 1) "Failed to accept new client: %S"
          (Printexc.to_string e));
@@ -380,8 +380,6 @@ let start_socket () =
       };
     ]
   in
-  (* Try to close the socket if exists.. *)
-  Unix.setsockopt sock Unix.SO_REUSEADDR true;
   if not (Utils.dir_exists socket_dir) then
     failwith (Printf.sprintf "Unknown directory for the socket: %s" socket_dir)
   else ();
@@ -394,7 +392,7 @@ let start_socket () =
   Lifecycle.after_scheduler_shutdown ~name:"server socket cleanup" (fun () ->
       log#f conf_log_level#get "Unlink %s" socket_name;
       Unix.unlink socket_path);
-  Unix.chmod socket_path rights;
+  if not Sys.win32 then Unix.chmod socket_path rights;
   Scheduler.Task.add
     {
       Scheduler.Task.priority = `Non_blocking;
@@ -422,7 +420,7 @@ let start_telnet () =
        let socket, caller = Unix_utils.accept ~cloexec:true sock in
        let ip = Utils.name_of_sockaddr ~rev_dns:conf_telnet_revdns#get caller in
        log#f conf_log_level#get "New client: %s." ip;
-       handle_client socket ip
+       handle_client ~tcp:true socket ip
      with e ->
        log#f (conf_log_level#get - 1) "Failed to accept new client: %S"
          (Printexc.to_string e));
