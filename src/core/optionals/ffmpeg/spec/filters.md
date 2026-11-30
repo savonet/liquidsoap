@@ -821,6 +821,19 @@ therefore start one new source, shared by all of them, at every generation
 ([content.md §5](content.md#5-stream_idx-and-time_base)) while their
 timestamps stay strictly increasing.
 
+**Generation anchor.** The first frame a sink reads in a generation sets
+where the generation starts on the sink's timeline: its PTS, rescaled from
+the buffer sink's time base to the main time base, or the sink's timeline
+position when the frame has no PTS or its PTS lies before that position or
+past the furthest position any graph input has pushed. A PTS past what the
+inputs pushed was set by a filter (`setpts=RTCTIME`, an offset) and is not a
+position on the shared timeline. When the anchor is past
+the timeline position, the chunk holding that first frame starts at the
+timeline position with the frame placed at the anchor: the sink stays
+present with nothing to say for that stretch
+([content.md §4.2](content.md#42-run-layer)). Track marks and metadata of
+that frame are placed at the anchor.
+
 Reading a sink, each frame:
 
 1. passes through the sink's conformer:
@@ -833,14 +846,14 @@ Reading a sink, each frame:
 2. is placed:
    - **audio**: lengths come from sample counts at the field's rate. Within
      a generation, a frame starts at `s₀ + rescale(n, 1/rate, main)`, where
-     `s₀` is the sink's timeline position when the generation started and
+     `s₀` is the generation anchor and
      `n` the samples emitted before it in this generation; its length is
      the next start minus its own. Each frame is emitted at once, as one
      chunk;
    - **video**: lengths come from the frame's PTS through the duration
      helper of [common.md §6](common.md#6-duration-helper), in PTS mode,
-     `src` the buffer sink's time base, `convert_ts` off, `start` the sink's
-     timeline position when the helper is created. A decreasing PTS is
+     `src` the buffer sink's time base, `convert_ts` off, `start` the
+     generation anchor for the generation's first helper. A decreasing PTS is
      handled by §13.3 before the helper sees it. A change of the sink's time
      base flushes the helper and creates a new one with `start` set to the
      old one's `end_position`
@@ -857,7 +870,18 @@ nothing; each emits what it gets as ordinary output.
 Reason for sample counts: an audio frame's length is exactly its sample
 count, whatever timestamps a filter writes; raw audio encoders lay audio end
 to end on the same basis ([timestamps.md §3](timestamps.md#3-audio-internal-and-raw)).
-Audio PTS from a filter are read only for §14.2.
+Audio PTS from a filter are read only for the generation anchor and §14.2.
+
+Reason for the generation anchor: graph inputs stamp frames on one timeline
+shared by every input (§13.1), so a filter that keeps timestamps hands each
+sink the input-side position of its first frame. A sink that started each
+generation where its own output ended would drop a leading gap of one field
+(video starting one AAC frame after audio), and would add at every
+generation the difference between the fields' tails, an audio sample count
+against a last video frame's duration, so the fields would drift apart at
+each input pause or fault. A filter that resets timestamps
+(`asetpts=PTS-STARTPTS`) anchors at the timeline position: its fields start
+together.
 
 ### 13.3 Decreasing video timestamps from a filter
 

@@ -195,6 +195,7 @@ type t = {
   mutable buffer : Generator.t;
   mutable source : Source.source option;
   mutable pending_fault : (string * bool) option;
+  mutable input_end : int;
   output_clock : Clock.t;
   input_clock : Clock.t;
 }
@@ -227,6 +228,7 @@ let create () =
     buffer = Generator.create Frame.Fields.empty;
     source = None;
     pending_fault = None;
+    input_end = 0;
     output_clock;
     input_clock;
   }
@@ -554,6 +556,7 @@ let make_input (type m fmt) t (media : (m, fmt) media) ~element ~pass_metadata
       (media.frames (Frame.get frame field));
     pending := !pending @ List.concat_map snd !entries;
     timeline := base + Frame.position frame;
+    t.input_end <- max t.input_end !timeline;
     pushed := !pushed + Frame.position frame
   in
   let take frame =
@@ -618,8 +621,8 @@ let make_input (type m fmt) t (media : (m, fmt) media) ~element ~pass_metadata
 (* §14.2: what one sink frame carries out of the graph. *)
 type entry = [ `Mark | `Metadata of (string * string) list ]
 
-let place t field entries =
-  let pos = Generator.field_length t.buffer field in
+let place ?(offset = 0) t field entries =
+  let pos = Generator.field_length t.buffer field + offset in
   List.iter
     (function
       | `Mark -> Generator.add_track_mark ~pos t.buffer
@@ -706,6 +709,18 @@ let read_sink t ~field ~handler ~at_end ~process mode =
         in
         go ()
 
+(* §13.2: graph inputs stamp one timeline shared by every input, so the first
+   PTS of a generation re-aligns the sinks; a PTS past what the inputs pushed
+   was set by a filter and is not a position. *)
+let generation_anchor t ~timeline ~time_base frame =
+  match
+    Option.bind (Avutil.Frame.pts frame)
+      (Time_base.rescale_int64 ~src:time_base ~dst:(Time_base.main ()))
+  with
+    | Some position when timeline <= position && position <= t.input_end ->
+        position
+    | _ -> timeline
+
 let audio_sink t ~element ~field ~pass_metadata =
   let handler = ref None in
   let time_base = ref (Time_base.main ()) in
@@ -715,6 +730,7 @@ let audio_sink t ~element ~field ~pass_metadata =
   let start = ref 0 in
   let samples = ref 0 in
   let timeline = ref 0 in
+  let anchored = ref false in
   let seen = Hashtbl.create 10 in
   let pending = ref [] in
   let emit _ frame =
@@ -730,7 +746,7 @@ let audio_sink t ~element ~field ~pass_metadata =
     samples := !samples + Avutil.Audio.frame_nb_samples frame;
     let next = at !samples in
     Avutil.Frame.set_pts frame (Some (Int64.of_int position));
-    place t field !pending;
+    place ~offset:(position - !timeline) t field !pending;
     pending := [];
     let format = Option.get !format in
     Generator.put t.buffer field
@@ -738,12 +754,16 @@ let audio_sink t ~element ~field ~pass_metadata =
          (Ffmpeg_content.Audio.Data.of_run
             (Ffmpeg_content.Audio.get_params format)
             (Ffmpeg_content.Audio.Data.run ~source_id:(generation_source_id t)
-               ~time_base:(Time_base.main ()) ~length:(next - position)
-               [(0, frame)])));
+               ~time_base:(Time_base.main ()) ~length:(next - !timeline)
+               [(position - !timeline, frame)])));
     timeline := next;
     mark_produced t
   in
   let process frame =
+    if not !anchored then (
+      anchored := true;
+      start :=
+        generation_anchor t ~timeline:!timeline ~time_base:!time_base frame);
     pending :=
       !pending @ sink_entries ~seen ~pass_metadata ~time_base:!time_base frame;
     Conformer.Audio.convert (Option.get !conformer) ~time_base:!time_base emit
@@ -761,7 +781,7 @@ let audio_sink t ~element ~field ~pass_metadata =
         time_base := Avfilter.time_base output.context;
         at_end := false;
         Hashtbl.reset seen;
-        start := !timeline;
+        anchored := false;
         samples := 0);
     read = read_sink t ~field ~handler ~at_end ~process;
     at_end = (fun () -> !at_end);
@@ -795,6 +815,7 @@ let video_sink t ~element ~field ~pass_metadata =
   let format = ref None in
   let timeline = ref 0 in
   let helper = ref None in
+  let gap = ref 0 in
   let last_pts = ref None in
   let seen = Hashtbl.create 10 in
   let carried = ref [] in
@@ -815,14 +836,15 @@ let video_sink t ~element ~field ~pass_metadata =
   in
   let emit { Duration.length; items } =
     if length > 0 then (
-      let position = !timeline in
+      let position = !timeline + !gap in
+      gap := 0;
       List.iter
         (fun f -> Avutil.Frame.set_pts f (Some (Int64.of_int position)))
         items;
       List.iter
         (fun _ ->
           match Queue.take_opt entries with
-            | Some e -> place t field e
+            | Some e -> place ~offset:(position - !timeline) t field e
             | None -> ())
         items;
       let format = Option.get !format in
@@ -831,8 +853,9 @@ let video_sink t ~element ~field ~pass_metadata =
            (Ffmpeg_content.Video.Data.of_run
               (Ffmpeg_content.Video.get_params format)
               (Ffmpeg_content.Video.Data.run ~source_id:(generation_source_id t)
-                 ~time_base:(Time_base.main ()) ~length
-                 (List.map (fun f -> (0, f)) items))));
+                 ~time_base:(Time_base.main ())
+                 ~length:(position + length - !timeline)
+                 (List.map (fun f -> (position - !timeline, f)) items))));
       timeline := position + length;
       mark_produced t)
   in
@@ -859,7 +882,12 @@ let video_sink t ~element ~field ~pass_metadata =
           new_helper (Option.value ~default:!timeline (flush_helper ()))
       | _ -> ());
     if pts <> None then last_pts := pts;
-    if !helper = None then new_helper !timeline;
+    if !helper = None then (
+      let start =
+        generation_anchor t ~timeline:!timeline ~time_base:!time_base frame
+      in
+      gap := start - !timeline;
+      new_helper start);
     match Duration.push (Option.get !helper) frame with
       | `Chunk chunk -> emit chunk
       | `Nothing | `Dropped | `Discontinuity _ -> ()
@@ -903,6 +931,7 @@ let video_sink t ~element ~field ~pass_metadata =
         conformer := Some (Conformer.Video.create ~log:t.log f);
         handler := None;
         helper := None;
+        gap := 0;
         timeline := 0;
         carried := [];
         Queue.clear entries);
@@ -958,6 +987,7 @@ class graph_source t =
           t.failed_until <- None;
           t.after_fault <- false;
           t.pending_fault <- None;
+          t.input_end <- 0;
           Clock.register ~parent:self#clock t.input_clock);
       self#on_sleep (fun () ->
           end_generation t ~drain:false ~forget_format:true;

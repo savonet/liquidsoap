@@ -1397,6 +1397,23 @@
    --
    video-past-audio.ts)))
 
+(rule
+ (alias test_ffmpeg_filter_reconnect_sync)
+ (package liquidsoap)
+ (deps
+  test_ffmpeg_filter_reconnect_sync.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   "FFmpeg filter graph stays in sync across generations"
+   liquidsoap
+   test_ffmpeg_filter_reconnect_sync.liq)))
+
 (alias
  (name mediatest)
  (deps
@@ -1417,6 +1434,7 @@
   (alias test_ffmpeg_raw_detect_dimensions)
   (alias test_ffmpeg_raw_source_frame_rate)
   (alias test_ffmpeg_input_reconnect_sync)
+  (alias test_ffmpeg_filter_reconnect_sync)
   (alias test_lufs_integrated)
   (alias test_image_decoder_duration)
   (alias test_bitmap_subtitle_to_video)
