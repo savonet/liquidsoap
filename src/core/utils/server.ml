@@ -75,7 +75,7 @@ let conf_socket_path =
 let conf_socket_perms =
   Dtools.Conf.int
     ~p:(conf_socket#plug "permissions")
-    ~d:0o600 "Socket permissions, up to umask"
+    ~d:0o600 "Socket permissions, up to umask. Not applied on Windows."
     ~comments:
       [
         "This parameter is better written in octal notation. Although you can ";
@@ -391,6 +391,7 @@ let start_socket () =
   Unix.listen sock max_conn;
   Lifecycle.after_scheduler_shutdown ~name:"server socket cleanup" (fun () ->
       log#f conf_log_level#get "Unlink %s" socket_name;
+      Unix.close sock;
       Unix.unlink socket_path);
   if not Sys.win32 then Unix.chmod socket_path rights;
   Scheduler.Task.add

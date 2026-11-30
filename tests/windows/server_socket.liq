@@ -9,6 +9,8 @@ file.remove(socket_path)
 settings.server.socket.set(true)
 settings.server.socket.path.set(socket_path)
 
+done = ref(false)
+
 def fail(msg) =
   print(
     "FAIL: #{msg}"
@@ -39,8 +41,7 @@ def rec read_reply(s, reply, attempts) =
       "no END in reply: #{string.quote(reply)}"
     )
   else
-    s.read.wait(timeout=1., fun () -> ())
-    read_reply(s, reply ^ s.read(), attempts - 1)
+    read_reply(s, reply ^ s.read(timeout=1.), attempts - 1)
   end
 end
 
@@ -56,6 +57,7 @@ def check() =
       print(
         "PASS: #{string.quote(reply)}"
       )
+      done := true
       shutdown()
     else
       fail(
@@ -68,5 +70,5 @@ def check() =
 end
 
 thread.run(delay=0.5, check)
-thread.run(delay=30., fun () -> fail("timeout"))
+thread.run(delay=30., fun () -> if not done() then fail("timeout") end)
 output.dummy(blank())
