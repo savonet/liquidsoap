@@ -846,10 +846,15 @@ Reading a sink, each frame:
 2. is placed:
    - **audio**: lengths come from sample counts at the field's rate. Within
      a generation, a frame starts at `s₀ + rescale(n, 1/rate, main)`, where
-     `s₀` is the generation anchor and
-     `n` the samples emitted before it in this generation; its length is
+     `s₀` is the anchor and
+     `n` the samples emitted since it; its length is
      the next start minus its own. Each frame is emitted at once, as one
-     chunk;
+     chunk. A frame whose PTS lies past the end of the previous frame read
+     (its PTS plus its sample count, in the main time base) by more than
+     `max(rounding_bound, settings.ffmpeg.content.raw.max_audio_drift)`
+     ([common.md §6.7](common.md#67-continuity-of-raw-audio)) re-anchors
+     the sink: the conformer is drained, then the anchor is set from that
+     frame as for the generation anchor, and `n` restarts at 0;
    - **video**: lengths come from the frame's PTS through the duration
      helper of [common.md §6](common.md#6-duration-helper), in PTS mode,
      `src` the buffer sink's time base, `convert_ts` off, `start` the
@@ -870,7 +875,15 @@ nothing; each emits what it gets as ordinary output.
 Reason for sample counts: an audio frame's length is exactly its sample
 count, whatever timestamps a filter writes; raw audio encoders lay audio end
 to end on the same basis ([timestamps.md §3](timestamps.md#3-audio-internal-and-raw)).
-Audio PTS from a filter are read only for the generation anchor and §14.2.
+Audio PTS from a filter are read only for anchors and §14.2.
+
+Reason for re-anchoring on a gap: a gap between runs at a graph input
+(§13.1) reaches the sink as a PTS jump. The video sink keeps it through its
+helper; an audio sink that kept counting samples would close it, and the
+audio after it would lead the video by the gap's length. The re-anchor only
+moves forward and keeps the generation anchor's bound, so a filter whose PTS
+run behind its sample count (`atempo`) or past what the inputs pushed
+(`setpts=RTCTIME`) is placed by sample count as before.
 
 Reason for the generation anchor: graph inputs stamp frames on one timeline
 shared by every input (§13.1), so a filter that keeps timestamps hands each
@@ -915,6 +928,9 @@ Conformance:
   equals the input's, with no error.
 - A raw stream switching between a 1/44100 and a 1/48000 source through a
   graph: timestamps never decrease and no message is logged.
+- A pass-through graph on audio with a 0.5 s gap in its timestamps and
+  continuous video: after the gap, audio and video stay aligned within one
+  codec frame.
 
 ## 14. Metadata and track marks
 
