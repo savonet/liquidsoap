@@ -54,48 +54,70 @@ class virtual base ~name tracks =
     method private can_generate_frame =
       List.exists (fun s -> s#is_ready) sources
 
-    method private sources_ready = List.filter (fun s -> s#is_ready) sources
-
-    method private tracks_ready =
-      List.filter (fun { data = s } -> s#is_ready) tracks
-
+    (* An input that stopped mid-frame is asked again in a later segment of
+       the tick: the frame ends with the shortest such input, and the others
+       keep what is past it. *)
     method private generate_frames =
-      List.fold_left
-        (fun frames { fields; data = source } ->
-          let fields =
-            List.map
-              (fun ({ weight } as field) -> { field with weight = weight () })
-              fields
-          in
-          let data =
-            if source#is_ready then Some (source, source#get_frame) else None
-          in
-          { fields; data } :: frames)
-        [] tracks
-
-    method private frames_position frames =
-      Option.value ~default:0
-        (List.fold_left
-           (fun pos { data } ->
-             match (pos, data) with
-               | _, None -> pos
-               | None, Some (_, frame) -> Some (Frame.position frame)
-               | Some p, Some (_, frame) ->
-                   Some (Int.max p (Frame.position frame)))
-           None frames)
+      let peeked =
+        List.map
+          (fun { fields; data = source } ->
+            let fields =
+              List.map
+                (fun ({ weight } as field) -> { field with weight = weight () })
+                fields
+            in
+            let data =
+              if source#is_ready then Some (source, source#peek_frame) else None
+            in
+            { fields; data })
+          tracks
+      in
+      let stopped source =
+        match source#segment_end with
+          | `Track_end | `Pause -> true
+          | `Full | `Late -> false
+      in
+      let longest, shortest_stopped =
+        List.fold_left
+          (fun (longest, shortest_stopped) { data } ->
+            match data with
+              | None -> (longest, shortest_stopped)
+              | Some (source, frame) ->
+                  let pos = Frame.position frame in
+                  ( Int.max longest pos,
+                    if stopped source then Int.min shortest_stopped pos
+                    else shortest_stopped ))
+          (0, max_int) peeked
+      in
+      let length = Int.min longest shortest_stopped in
+      let frames =
+        List.map
+          (fun ({ data } as track) ->
+            match data with
+              | None -> track
+              | Some (source, frame) ->
+                  let frame = Frame.slice frame length in
+                  source#consumed (Frame.position frame);
+                  { track with data = Some (source, frame) })
+          peeked
+      in
+      (length, frames)
 
     method effective_source =
       match sources with
         | [s] -> s#effective_source
         | _ -> (self :> Source.source)
 
-    method private set_metadata buf =
+    method private set_metadata frames buf =
       let metadata =
         List.concat_map
-          (fun { data = source } ->
-            Content.Metadata.get_data
-              (Frame.Fields.find Frame.Fields.metadata source#get_frame))
-          self#tracks_ready
+          (fun { data } ->
+            match data with
+              | None -> []
+              | Some (_, frame) ->
+                  Content.Metadata.get_data
+                    (Frame.Fields.find Frame.Fields.metadata frame))
+          frames
       in
       Frame.add_all_metadata buf metadata
   end
@@ -109,7 +131,7 @@ class audio_add ~renorm ~power ~field tracks =
     method private generate_frame =
       let renorm = renorm () in
       let power = power () in
-      let frames = self#generate_frames in
+      let pos, frames = self#generate_frames in
       let total_weight =
         List.fold_left
           (fun total_weight { fields } ->
@@ -124,7 +146,6 @@ class audio_add ~renorm ~power ~field tracks =
           0. frames
       in
       let total_weight = if power then sqrt total_weight else total_weight in
-      let pos = self#frames_position frames in
       let buf = Frame.create ~length:pos self#content_type in
       let pcm = Content.Audio.get_data (Frame.get buf field) in
       Audio.clear pcm 0 (Audio.length pcm);
@@ -145,7 +166,7 @@ class audio_add ~renorm ~power ~field tracks =
                   fields)
         frames;
       let buf = Frame.Fields.add field (Content.Audio.lift_data pcm) buf in
-      self#set_metadata buf
+      self#set_metadata frames buf
   end
 
 (* With [first_is_background], the first track's image is the canvas the
@@ -156,8 +177,7 @@ class video_add ?(first_is_background = true) ~field ~add tracks =
     inherit base ~name:"video.add" tracks
 
     method private generate_frame =
-      let frames = self#generate_frames in
-      let length = self#frames_position frames in
+      let length, sources_frames = self#generate_frames in
       let frames =
         List.fold_left
           (fun frames { data; fields } ->
@@ -171,7 +191,7 @@ class video_add ?(first_is_background = true) ~field ~add tracks =
                           source#last_image field,
                           Content.Video.get_data (Frame.get frame field) ))
                       fields)
-          [] frames
+          [] sources_frames
       in
       let frames =
         List.sort (fun (p, _, _) (p', _, _) -> Stdlib.compare p p') frames
@@ -208,7 +228,7 @@ class video_add ?(first_is_background = true) ~field ~add tracks =
           field Content.Video.lift_data
           { buf with Content.Video.data }
       in
-      self#set_metadata frame
+      self#set_metadata sources_frames frame
   end
 
 let get_tracks ~mk_weight p =

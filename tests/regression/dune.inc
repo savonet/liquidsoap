@@ -1751,6 +1751,24 @@
   (run %{run_test} LS503 liquidsoap LS503.liq)))
 
 (rule
+ (alias test_add_mid_frame_track)
+ (package liquidsoap)
+ (deps
+  add_mid_frame_track.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} add_mid_frame_track liquidsoap add_mid_frame_track.liq)))
+
+(rule
  (alias test_append-merge)
  (package liquidsoap)
  (deps
@@ -4165,6 +4183,7 @@
   (alias test_LS354-2)
   (alias test_LS460)
   (alias test_LS503)
+  (alias test_add_mid_frame_track)
   (alias test_append)
   (alias test_append-merge)
   (alias test_append-merge2)
