@@ -23,8 +23,8 @@ states only what binds the seam, and links the rest.
   read at evaluation without building a writer
   ([encoder.md §1](encoder.md#1-registry), item 4); no writer call
   initialises them. An explicit preamble
-  (`%mp3(id3v2=…)`, an `%ffmpeg` `id3v2_version` above 0) is refused: the
-  sink is segmented, and the ID3 the segments carry is the HLS contract's
+  (`%mp3(id3v2=…)`) is accepted and has no effect: the ID3 every segment
+  starts with is the HLS contract's, and carries the metadata
   ([encoder.md §3.5](encoder.md#35-header-forms-and-preambles), item 5).
 
 ## 2. The sink

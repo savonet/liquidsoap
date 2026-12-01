@@ -47,10 +47,10 @@ frames only), segmentable through the HLS packed-audio encoder; it needs no
 seekable destination, offers no in-band metadata, needs a byte sink and
 accepts no delegated destination.
 
-Adapted defaults and refused explicit parameters: those of `%mp3`
-([mp3.md §2](mp3.md#2-declarations)): the encoder-information frame in the
-file form only, the ID3v2 tag by default on a file sink only, and `id3v2`
-set to a version refused for a live, continuing or segmented output.
+Adapted defaults: those of `%mp3` ([mp3.md §2](mp3.md#2-declarations)):
+the encoder-information frame in the file form only, the ID3v2 tag by
+default on a file sink only, and `id3v2` set to a version written at the
+start of each stream, dropped with a log on a continuing sink.
 
 ## 3. Creation
 

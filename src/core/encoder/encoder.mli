@@ -237,7 +237,8 @@ val create_writer : format -> creation -> writer
 val file_form : capabilities -> bool
 
 (** The ID3v2 tag an MPEG audio stream starts with for that [id3v2] parameter:
-    by default on a file only; empty for none. *)
+    by default on a file only; empty for none. An explicit tag is dropped, with
+    a log, on a writer extending an existing file. *)
 val id3v2_tag :
   capabilities:capabilities ->
   int option Encoder_formats.adaptable ->

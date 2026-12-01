@@ -113,13 +113,11 @@ ID3v2 tag, version 3, is written by default on a file sink only, under the
 tag rule of [encoder.md §3.5](encoder.md#35-header-forms-and-preambles),
 item 7.
 
-Explicit parameters refused against the declared capabilities, at the
-output's construction: `id3v2` set to a version, for an output whose sinks
-are `live`, `continuing` or `segmented`. `id3v2=false` or `"none"` is
-accepted everywhere. Reason: a preamble on a live sink
-reaches readers in the middle of the stream, on a continuing sink it lands
-in the middle of the file, and a segmented sink starts every segment with
-the ID3 tag the HLS contract owns.
+`id3v2` set to a version is accepted on every output. Outside HLS, whose
+segments carry their own ID3 tag, it is written once, as the first bytes of
+each stream the writer starts, and a reader
+joining later does not get it. On a `continuing` sink it would land in the
+middle of the file: the writer drops it and logs that it did.
 
 ## 3. Creation
 
@@ -192,8 +190,8 @@ Markers, for every MPEG Layer III writer:
 | Sink                                                                          | Form       | Before the first audio frame                                                                                                    |
 | ----------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `seekable`, `fresh` (a file sink)                                             | file       | the ID3v2 tag unless `id3v2` turns it off, the encoder-information frame: placeholder first, final values at a clean end (§6.2) |
-| fresh, not seekable, neither live nor segmented (a FIFO, a device, a process) | streaming  | the ID3v2 tag only when `id3v2` sets a version                                                                                  |
-| `live` or `segmented`                                                         | streaming  | nothing                                                                                                                         |
+| fresh, not seekable, not segmented (a FIFO, a device, a process, a live sink) | streaming  | the ID3v2 tag only when `id3v2` sets a version                                                                                  |
+| `segmented`                                                                   | streaming  | nothing: each segment starts with the HLS ID3 tag ([output-hls.md](output-hls.md))                                              |
 | `continuing`                                                                  | continuing | nothing (§6.3)                                                                                                                  |
 
 Raw MPEG audio has no header field for its length: its streaming form is
@@ -236,8 +234,8 @@ The frame follows the Xing and LAME tag layout:
 
 ### 6.3 Continuing
 
-On a `continuing` sink, the writer writes audio frames only: no ID3v2 tag,
-no encoder-information frame
+On a `continuing` sink, the writer writes audio frames only: no ID3v2 tag
+(an explicit `id3v2` is dropped with a log), no encoder-information frame
 ([encoder.md §3.5](encoder.md#35-header-forms-and-preambles)). It takes the
 existing stream to be of its own version, rate and channel mode.
 
@@ -258,8 +256,8 @@ stream's delay as decoded samples.
 The ID3v2 tag describes the whole file and precedes the stream's first
 media: it is a preamble, never part of an entry header. It is written at
 the stream's first byte, only when it has a frame (§7.1): by default on a
-file sink, in version 3; with `id3v2` set to a version, on every fresh sink
-that is neither live nor segmented (§2); never with `id3v2=false` or
+file sink, in version 3; with `id3v2` set to a version, on every fresh sink but a segmented one
+(§2); never with `id3v2=false` or
 `"none"`. A cover in the initial metadata becomes an `APIC` frame
 (§7.2).
 
@@ -409,7 +407,6 @@ Nothing.
 | --------------------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------- |
 | a value out of its range or table; crossing bit rates; `stereo_mode` with one channel; an `id3v2` version other than 3 or 4 | configuration error | type checking or evaluation (§1.4)  |
 | a deferred rate outside the table, or a bit rate outside its table                                                          | configuration error | start-up                            |
-| `id3v2` set for a live, continuing or segmented output                                                                      | configuration error | construction of the output          |
 | the library refuses the configuration                                                                                       | configuration error | creation; hard error                |
 | the library fails to encode or to flush while streaming, or memory runs out                                                 | output fault        | the writer becomes `failed`         |
 | rewriting the encoder-information frame fails at a clean end                                                                | not escalated       | logged at `severe`; the end goes on |

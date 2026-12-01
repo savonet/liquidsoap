@@ -296,9 +296,8 @@ resolving deferred values. An unknown answer is "none", never a failure.
 - Setting the frame's sample rate after writing `%wav`, then starting: the
   WAV header declares the setting's rate.
 - `encoder.content_type(%flac)` is `audio/flac`.
-- `%mp3` given to a live output writes no ID3v2 tag and is accepted;
-  `%mp3(id3v2=true)` given to the same output is refused at evaluation,
-  naming the parameter. `print(%mp3)` shows no `id3v2` option, and
+- `%mp3` given to a live output writes no ID3v2 tag;
+  `%mp3(id3v2=true)` given to the same output starts its stream with one. `print(%mp3)` shows no `id3v2` option, and
   `print(%mp3(id3v2=true))` shows it.
 - A parameter documented with an effect, set to two values in two runs,
   gives bytes that differ as documented.

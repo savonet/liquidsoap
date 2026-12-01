@@ -1029,11 +1029,37 @@ let fragmented (format : F.t) =
           "frag_duration" (`Int 1_000_000);
     }
 
+(* The mp3 muxer's preambles (encoder.md §3.5 item 5): by default on a file
+   only; an explicit one is written at the start of a stream, and dropped on a
+   continuing sink, where it would land in the middle of the file. *)
+let mp3_preambles ~capabilities ({ F.opts; _ } as format) =
+  let keys = ["id3v2_version"; "write_xing"] in
+  let opts =
+    if capabilities.Encoder.continuing then (
+      if List.exists (fun key -> List.mem_assoc key opts) keys then
+        (Log.make ["ffmpeg"; "encoder"])#important
+          "Not writing an ID3v2 tag or a Xing frame: they would land in the \
+           middle of the extended file.";
+      List.fold_left (fun opts key -> F.set opts key (`Int 0)) opts keys)
+    else if Encoder.file_form capabilities then opts
+    else
+      List.fold_left
+        (fun opts key ->
+          if List.mem_assoc key opts then opts else F.set opts key (`Int 0))
+        opts keys
+  in
+  { format with F.opts }
+
 let () =
   Plug.register Encoder.plug "ffmpeg" ~doc:"FFmpeg encoder." (function
     | Encoder.Ffmpeg format ->
         Some
           (fun { Encoder.pos; name; capabilities; sink; initial_metadata } ->
+            let format =
+              match format.F.format with
+                | Some "mp3" -> mp3_preambles ~capabilities format
+                | _ -> format
+            in
             (* A file written from its first byte: the muxer writes and seeks
                in the sink itself, and completes its header at the end. *)
             (* A muxer that needs no file (image2, segment, hls, tee) opens

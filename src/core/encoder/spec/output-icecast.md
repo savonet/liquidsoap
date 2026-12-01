@@ -43,9 +43,9 @@ made. The body is the writer's stream: only its validity is binding.
    invalid-value error on the format argument at evaluation:
    - a configuration that needs a seekable destination is refused;
    - a configuration that needs no byte sink is refused;
-   - a preamble the script set explicitly is refused, since the sink is
-     live (`%mp3(id3v2=…)`, an `%ffmpeg` mp3 container with `id3v2_version`
-     above 0 or `write_xing=1`). Left at its default, the writer drops it by
+   - a preamble the script set explicitly (`%mp3(id3v2=…)`, an `%ffmpeg`
+     mp3 container with `id3v2_version` above 0 or `write_xing=1`) starts
+     each connection's stream; left at its default, the writer drops it by
      itself ([encoder.md §3.5](encoder.md#35-header-forms-and-preambles),
      item 5).
 
@@ -450,8 +450,8 @@ and a stalled server needs real-time waits too long for the suite.
   the bytes written, chunked or not.
 - **Preambles.** `%mp3` and `%ffmpeg` mp3: the body starts with an MPEG
   frame, no ID3v2 tag and no encoder-information frame;
-  `%mp3(id3v2=true)` and an explicit `write_xing=1` are refused at
-  evaluation.
+  with `%mp3(id3v2=true)` or an explicit `id3v2_version`, the body starts
+  with the tag and has no other.
 - **Silence.** Digital silence through every writer, against a server with
   a 2 s source timeout, for 10 s: the source stays connected.
 - **Content type.** For every format, the announced type is the `mime`

@@ -325,14 +325,15 @@ segmented sink cuts at them (§4).
 4. A FIFO, a device or a pipe is a stream: its sink is not seekable, and an
    append to one is fresh ([sink.md §1](sink.md#1-capabilities)).
 5. Each writer writes its **preambles by default only on a file sink**. On
-   a sink that is `live`, `continuing` or `segmented` they are off, and a
-   preamble the script set explicitly there is an error (§5.3). Reason: a
-   live destination is read from the middle of the stream, by a shared
-   stream or by a server relaying to its listeners, and a server that sees
-   a source reconnect forwards the new stream's first bytes to listeners in
-   the middle of the previous one; on a continuing sink the preamble would
-   land in the middle of the file. On another fresh sink (a FIFO, a device,
-   a process) they are off by default, and an explicit one is written. A
+   any other sink they are off by default. Reason: a live destination is
+   read from the middle of the stream, by a shared stream or by a server
+   relaying to its listeners, and a server that sees a source reconnect
+   forwards the new stream's first bytes to listeners in the middle of the
+   previous one. A preamble the script set explicitly is written once, as
+   the first bytes of the stream the writer starts, on any fresh sink but a
+   segmented one, whose segments start with the HLS contract's ID3; a reader
+   joining later does not get it. On a continuing sink it would land
+   in the middle of the file: the writer drops it and logs that it did. A
    preamble is never part of an entry header.
 6. The output never edits the bytes a writer writes and never rewrites a
    format to steer a writer: the writer adapts the defaults of its
@@ -568,10 +569,10 @@ continues one. The script never has to change a format to suit an output.
 A parameter the script set explicitly
 ([formats.md §3](formats.md#3-the-parameter-specification)) is never
 adapted: when it contradicts the declared capabilities, it is refused the
-same way as the rows above. Examples: a preamble set explicitly
-(`%mp3(id3v2=…)`, `%ffmpeg` mp3 with `id3v2_version` above 0 or
-`write_xing=1`) for a live, continuing or segmented output; a protocol or truncation
-option where the output owns the file. The same parameter left at its
+same way as the rows above. Example: a protocol or truncation option where
+the output owns the file. An explicit preamble is the exception: it is
+written at the start of the stream, or dropped with a log on a continuing
+sink (§3.5 item 5). The same parameter left at its
 default is adapted, never refused. Each implementation file's §2 lists its
 parameters of this kind.
 

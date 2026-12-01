@@ -342,12 +342,19 @@ let create_writer format =
 (* The file form of a format that has one: a file written from its first byte,
    whose writer can come back to complete what describes the whole stream. *)
 let file_form { seekable; continuing; _ } = seekable && not continuing
+let log = Log.make ["encoder"]
 
-(* The ID3v2 tag an MPEG audio file starts with: by default on a file only. *)
+(* The ID3v2 tag an MPEG audio stream starts with: by default on a file only,
+   never in the middle of an extended file. *)
 let id3v2_tag ~capabilities (id3v2 : int option Encoder_formats.adaptable)
     metadata =
   let version =
     match id3v2 with
+      | `Explicit (Some _) when capabilities.continuing ->
+          log#important
+            "Not writing an ID3v2 tag: it would land in the middle of the \
+             extended file.";
+          None
       | `Explicit version -> version
       | `Default -> if file_form capabilities then Some 3 else None
   in
@@ -370,12 +377,6 @@ let refusal { continuing; live; segmented; shared; _ } = function
          from the start of their stream. Use %ogg(%flac), which appends a new \
          chained stream"
   | AVI _ when continuing -> Some "%avi cannot extend an existing file"
-  | MP3 { Mp3_format.id3v2 = `Explicit (Some _); _ }
-  | Shine { Shine_format.id3v2 = `Explicit (Some _); _ }
-    when live || continuing || segmented ->
-      Some
-        "an ID3v2 tag would land in the middle of the stream on this output: \
-         remove the id3v2 parameter"
   | FdkAacEnc { Fdkaac_format.transmux = `Adif; _ }
     when live || continuing || segmented ->
       Some

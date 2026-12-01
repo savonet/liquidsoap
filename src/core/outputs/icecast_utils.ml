@@ -29,20 +29,6 @@ let avi_mime = "video/avi"
 let aac_mime = "audio/aac"
 let flac_mime = "audio/flac"
 
-(* A listener joining mid-stream must not receive an ID3v2 header or a Xing
-   frame: an mp3 %ffmpeg stream gets a copy of its format without them. *)
-let streaming_format = function
-  | Encoder.Ffmpeg
-      ({ Liquidsoap_ffmpeg_formats.Encoder_format.format = Some "mp3"; opts } as
-       m) ->
-      let default key opts =
-        if List.mem_assoc key opts then opts
-        else Liquidsoap_ffmpeg_formats.Encoder_format.set opts key (`Int 0)
-      in
-      Encoder.Ffmpeg
-        { m with opts = default "write_xing" (default "id3v2_version" opts) }
-  | format -> format
-
 let base_proto kind =
   [
     ( "format",
@@ -91,7 +77,7 @@ module Icecast_v (M : Icecast_t) = struct
 
   let encoder_data ?(capabilities = Encoder.live_stream) p =
     let v = Lang.assoc "" 1 p in
-    let enc = streaming_format (Lang_encoder.output_format ~capabilities v) in
+    let enc = Lang_encoder.output_format ~capabilities v in
     let info, format = (M.info_of_encoder enc, format_of_encoder enc) in
     let factory name initial_metadata =
       Encoder.buffered ?pos:(Value.pos v) ~name ~capabilities ~initial_metadata

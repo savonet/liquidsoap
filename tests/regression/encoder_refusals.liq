@@ -43,26 +43,9 @@ def f() =
   )
 
 %ifencoder %mp3
-  refused(
-    "id3v2 live",
-    {output.harbor(start=false, port=9471, mount="a", %mp3(id3v2 = true), s)}
-  )
-  refused(
-    "id3v2 append",
-    {
-      output.file(
-        start=false,
-        append=true,
-        %mp3(id3v2 = true),
-        "#{dir}/a.mp3",
-        s
-      )
-    }
-  )
-  refused(
-    "id3v2 segmented",
-    {output.file.hls(start=false, "#{dir}/hls", [("a", %mp3(id3v2 = true))], s)}
-  )
+  output.harbor(start=false, port=9471, mount="a", %mp3(id3v2 = true), s)
+  output.file(start=false, append=true, %mp3(id3v2 = true), "#{dir}/a.mp3", s)
+  output.file.hls(start=false, "#{dir}/hls", [("a", %mp3(id3v2 = true))], s)
   output.file(start=false, %mp3(id3v2 = true), "#{dir}/b.mp3", s)
   output.file(start=false, append=true, %mp3, "#{dir}/c.mp3", s)
   output.harbor(start=false, port=9471, mount="b", %mp3(id3v2 = false), s)
