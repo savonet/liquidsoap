@@ -1,6 +1,6 @@
 enable_replaygain_metadata()
 
-s = replaygain(playlist("~/playlist"))
+s = normalize_track_gain(playlist("~/playlist"))
 
 # END
 output.dummy(fallible=true, s)

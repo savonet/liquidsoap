@@ -6,7 +6,7 @@
 # on. An Ogg mount asked for ICY answers without it.
 port = 18114
 metaint = 2000
-s = insert_metadata(sine())
+s = sine()
 o =
   output.harbor(
     port=port,
@@ -16,7 +16,7 @@ o =
     %mp3,
     s
   )
-long = insert_metadata(sine())
+long = sine()
 long_output =
   output.harbor(
     port=port,

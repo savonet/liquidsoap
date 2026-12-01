@@ -6,7 +6,6 @@ input.harbor.dynamic.regexp(
   on_connect=fun (c) ->
     begin
       let id = list.assoc(default="0", "id", c.query)
-      in
       log(
         "Stream foo-#{id} connected, format: #{c.format}"
       )

@@ -25,7 +25,7 @@ def f() =
   )
 
   osc.send_float(host="localhost", port=settings.osc.port(), "/bla", 42.)
-  sleep(1.)
+  thread.pause(1.)
   if not success() then test.fail() end
 
   # Test native OSC
@@ -50,7 +50,7 @@ def f() =
     42.
   )
 
-  sleep(1.)
+  thread.pause(1.)
   if not success() then test.fail() end
   success := false
   osc.native.on_string(
@@ -73,7 +73,7 @@ def f() =
     "xxx"
   )
 
-  sleep(1.)
+  thread.pause(1.)
   if not success() then test.fail() end
   test.pass()
 end

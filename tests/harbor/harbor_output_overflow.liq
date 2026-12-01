@@ -6,7 +6,7 @@
 # closed within its timeout plus the retry interval once its socket is full.
 port = 18110
 metaint = 1000
-s = insert_metadata(sine())
+s = sine()
 o =
   output.harbor(
     port=port,

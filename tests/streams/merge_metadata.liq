@@ -26,7 +26,6 @@ end
 s = sine()
 
 s' = sine()
-s' = insert_metadata(s')
 
 def insert() =
   print(
