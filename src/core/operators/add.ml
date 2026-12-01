@@ -115,6 +115,18 @@ class virtual base ~name tracks =
                     (Frame.Fields.find Frame.Fields.metadata frame))
           frames
       in
+      (* Metadata of several inputs at one position is merged, the last input
+         winning on shared labels, as in [track.metadata.merge]. *)
+      let metadata =
+        List.fold_left
+          (fun merged (pos, m) ->
+            match List.assoc_opt pos merged with
+              | Some m' ->
+                  (pos, Frame.Metadata.append m' m)
+                  :: List.remove_assoc pos merged
+              | None -> (pos, m) :: merged)
+          [] metadata
+      in
       Frame.add_all_metadata buf metadata
   end
 
@@ -130,15 +142,17 @@ class audio_add ~renorm ~power ~field tracks =
       let pos, frames = self#generate_frames in
       let total_weight =
         List.fold_left
-          (fun total_weight { fields } ->
-            let source_weight =
-              List.fold_left
-                (fun source_weight { weight } ->
-                  let weight = if power then weight *. weight else weight in
-                  source_weight +. weight)
-                0. fields
-            in
-            total_weight +. source_weight)
+          (fun total_weight { fields; data } ->
+            if Option.is_none data then total_weight
+            else (
+              let source_weight =
+                List.fold_left
+                  (fun source_weight { weight } ->
+                    let weight = if power then weight *. weight else weight in
+                    source_weight +. weight)
+                  0. fields
+              in
+              total_weight +. source_weight))
           0. frames
       in
       let total_weight = if power then sqrt total_weight else total_weight in
@@ -157,8 +171,17 @@ class audio_add ~renorm ~power ~field tracks =
                     in
                     let c = if renorm then weight /. total_weight else weight in
                     let audio_len = Audio.length track_pcm in
-                    if c <> 1. then Audio.amplify c track_pcm 0 audio_len;
-                    Audio.add pcm 0 track_pcm 0 audio_len)
+                    (* The input's data is shared with its other readers:
+                       the gain is applied while adding, not in place. *)
+                    if c = 1. then Audio.add pcm 0 track_pcm 0 audio_len
+                    else
+                      Array.iteri
+                        (fun channel mixed ->
+                          let input = track_pcm.(channel) in
+                          for i = 0 to audio_len - 1 do
+                            mixed.(i) <- mixed.(i) +. (c *. input.(i))
+                          done)
+                        pcm)
                   fields)
         frames;
       let buf = Frame.Fields.add field (Content.Audio.lift_data pcm) buf in
