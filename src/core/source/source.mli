@@ -40,6 +40,10 @@ type self_sync = Source_sync.t
     on, and the source must be asked again before it produces more. *)
 type segment_end = [ `Full | `Track_end | `Pause | `Late ]
 
+(** Whether a source that ended its segment this way produces more in this cycle
+    when asked again. *)
+val asks_again : segment_end -> bool
+
 (** How the first sample that follows a track end is delivered: beginning a
     track, continuing the current one, or as the source gives it. *)
 type entry = [ `Track | `Continue | `As_is ]

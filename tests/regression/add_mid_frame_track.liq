@@ -2,7 +2,7 @@
 
 # A track that starts inside a frame on one input of `add` plays from that
 # sample: the stream is exactly as long as that input, whichever position the
-# input has in the list.
+# input has in the list. The other input keeps what lies past the cut.
 
 rate = float(settings.frame.audio.samplerate())
 
@@ -14,11 +14,11 @@ gap = 3654.25 / rate
 tone = 0.5
 pending = ref(0)
 
-def check(~label, ~first) =
+def check(~label, ~first, ~other_length=tone / 2.) =
   ref.incr(pending)
   delayed =
     sequence(merge=true, [blank(duration=gap), once(sine(duration=tone))])
-  other = once(blank(duration=tone / 2.))
+  other = once(blank(duration=other_length))
   s = add(normalize=false, first ? [delayed, other] : [other, delayed])
   out = file.temp(cleanup=true, "add", ".wav")
   clock.assign_new(sync="none", [s])
@@ -27,7 +27,7 @@ def check(~label, ~first) =
     synchronous=true,
     fun () ->
       begin
-        expected = samples(gap) + samples(tone)
+        expected = max(samples(gap) + samples(tone), samples(other_length))
         written = (file.size(out) - 44) / 4
         if
           written != expected
@@ -59,4 +59,9 @@ check(
 check(
   label="delayed input last",
   first=false
+)
+check(
+  label="other input outlasts the delayed one",
+  first=true,
+  other_length=2. * tone
 )

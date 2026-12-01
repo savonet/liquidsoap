@@ -72,11 +72,6 @@ class virtual base ~name tracks =
             { fields; data })
           tracks
       in
-      let stopped source =
-        match source#segment_end with
-          | `Track_end | `Pause -> true
-          | `Full | `Late -> false
-      in
       let longest, shortest_stopped =
         List.fold_left
           (fun (longest, shortest_stopped) { data } ->
@@ -85,7 +80,8 @@ class virtual base ~name tracks =
               | Some (source, frame) ->
                   let pos = Frame.position frame in
                   ( Int.max longest pos,
-                    if stopped source then Int.min shortest_stopped pos
+                    if Source.asks_again source#segment_end then
+                      Int.min shortest_stopped pos
                     else shortest_stopped ))
           (0, max_int) peeked
       in
