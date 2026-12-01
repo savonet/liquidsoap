@@ -10,10 +10,15 @@ active = ref(0)
 max_active = ref(0)
 
 def worker() =
-  ref.incr(active)
-  max_active := max(max_active(), active())
+  atomic(
+    fun () ->
+      begin
+        active := active() + 1
+        max_active := max(max_active(), active())
+      end
+  )
   for _ = 1 to per_worker do request.destroy(request.create("foo"))  end
-  active := active() - 1
+  atomic({active := active() - 1})
   ref.incr(done_count)
 end
 
