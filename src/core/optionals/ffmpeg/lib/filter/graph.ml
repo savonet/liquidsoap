@@ -709,17 +709,30 @@ let read_sink t ~field ~handler ~at_end ~process mode =
         in
         go ()
 
+let main_pts ~time_base frame =
+  Option.bind (Avutil.Frame.pts frame)
+    (Time_base.rescale_int64 ~src:time_base ~dst:(Time_base.main ()))
+
 (* §13.2: graph inputs stamp one timeline shared by every input, so the first
    PTS of a generation re-aligns the sinks; a PTS past what the inputs pushed
    was set by a filter and is not a position. *)
 let generation_anchor t ~timeline ~time_base frame =
-  match
-    Option.bind (Avutil.Frame.pts frame)
-      (Time_base.rescale_int64 ~src:time_base ~dst:(Time_base.main ()))
-  with
+  match main_pts ~time_base frame with
     | Some position when timeline <= position && position <= t.input_end ->
         position
     | _ -> timeline
+
+(* §13.2: a PTS past the sink's position by more than the drift bound, and
+   within what the inputs pushed, is a gap the inputs carried. *)
+let audio_gap t ~position ~time_base frame =
+  match main_pts ~time_base frame with
+    | Some pts ->
+        pts <= t.input_end
+        && pts - position
+           > max
+               (Time_base.rounding_bound time_base)
+               (Frame.main_of_seconds Settings.max_audio_drift#get)
+    | None -> false
 
 let audio_sink t ~element ~field ~pass_metadata =
   let handler = ref None in
@@ -759,11 +772,19 @@ let audio_sink t ~element ~field ~pass_metadata =
     timeline := next;
     mark_produced t
   in
+  let anchor frame =
+    start := generation_anchor t ~timeline:!timeline ~time_base:!time_base frame;
+    samples := 0
+  in
   let process frame =
     if not !anchored then (
       anchored := true;
-      start :=
-        generation_anchor t ~timeline:!timeline ~time_base:!time_base frame);
+      anchor frame)
+    else if
+      audio_gap t ~position:(max !start !timeline) ~time_base:!time_base frame
+    then (
+      Conformer.Audio.flush (Option.get !conformer) emit;
+      anchor frame);
     pending :=
       !pending @ sink_entries ~seen ~pass_metadata ~time_base:!time_base frame;
     Conformer.Audio.convert (Option.get !conformer) ~time_base:!time_base emit
