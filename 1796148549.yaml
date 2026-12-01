@@ -1,0 +1,127 @@
+- name: "Memory usage: process private memory"
+  category: "memory"
+  value: 416.87890625
+  unit: "MiB"
+  time: 1796145669.73
+  min: 0.0
+
+- name: "Memory usage: process swapped memory"
+  category: "memory"
+  value: 0.0
+  unit: "MiB"
+  time: 1796145669.73
+  min: 0.0
+
+- name: "Memory usage: process physical memory"
+  category: "memory"
+  value: 485.140625
+  unit: "MiB"
+  time: 1796145669.95
+  min: 0.0
+
+- name: "Memory usage: process virtual memory"
+  category: "memory"
+  value: 1486.01171875
+  unit: "MiB"
+  time: 1796145669.95
+  min: 0.0
+
+- name: "Memory usage: total physical memory"
+  category: "memory"
+  value: 15983.0390625
+  unit: "MiB"
+  time: 1796145669.95
+  min: 0.0
+
+- name: "Memory usage: total virtual memory"
+  category: "memory"
+  value: 19055.0351562
+  unit: "MiB"
+  time: 1796145669.95
+  min: 0.0
+
+- name: "Memory usage: total used physical memory"
+  category: "memory"
+  value: 13740.4960938
+  unit: "MiB"
+  time: 1796145669.96
+  min: 0.0
+
+- name: "Memory usage: total used virtual memory"
+  category: "memory"
+  value: 13740.4960938
+  unit: "MiB"
+  time: 1796145669.96
+  min: 0.0
+
+- name: "functions"
+  category: "language"
+  value: 0.0
+  unit: "functions"
+  time: 1796145673.55
+
+- name: "protocols"
+  category: "language"
+  value: 24.0
+  unit: "protocols"
+  time: 1796145673.55
+
+- name: "record with  2 fields"
+  category: "performance"
+  value: 0.6178150177
+  unit: "s"
+  time: 1796145472.24
+  min: 0.0
+
+- name: "record with  5 fields"
+  category: "performance"
+  value: 1.17506718636
+  unit: "s"
+  time: 1796145473.42
+  min: 0.0
+
+- name: "record with 10 fields"
+  category: "performance"
+  value: 2.12889790535
+  unit: "s"
+  time: 1796145475.55
+  min: 0.0
+
+- name: "record with 20 fields"
+  category: "performance"
+  value: 4.36343479156
+  unit: "s"
+  time: 1796145479.91
+  min: 0.0
+
+- name: "sum of fields (big record)"
+  category: "performance"
+  value: 4.94450998306
+  unit: "s"
+  time: 1796145491.89
+  min: 0.0
+
+- name: "Erathostenes (imperative)"
+  category: "performance"
+  value: 18.497387886
+  unit: "s"
+  time: 1796145512.6
+  min: 0.0
+
+- name: "Erathostenes (recursive)"
+  category: "performance"
+  value: 24.9228320122
+  unit: "s"
+  time: 1796145537.53
+  min: 0.0
+
+- name: "Process managed memory"
+  category: "memory"
+  value: 372.358818054
+  unit: "Mio"
+  time: 1796145539.6
+  min: 0.0
+
+- commit: c0fbbdf29b081ab50c5c5caed6fcd524e2ea9dce
+  branch: remove-deprecated-apis
+  time: 1796148549
