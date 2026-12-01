@@ -253,6 +253,9 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
       while self#child#is_ready && Generator.length child_buffer < size do
         self#child_tick
       done;
+      (* Outputs sharing the child clock see that the child is down only on a
+         tick where it is, which no reader would otherwise ask for. *)
+      if Generator.length child_buffer < size then self#child_tick;
       let frame =
         get_partial_frame (Generator.slice ~peek:true child_buffer size)
       in

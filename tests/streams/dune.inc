@@ -92,6 +92,41 @@
   (run %{run_test} autostart.liq liquidsoap autostart.liq)))
 
 (rule
+ (alias test_child-clock-end-at-frame-edge)
+ (package liquidsoap)
+ (deps
+  child-clock-end-at-frame-edge.liq
+  ./file1.mp3
+  ./file2.mp3
+  ./file3.mp3
+  ./jingle1.mp3
+  ./jingle2.mp3
+  ./jingle3.mp3
+  ./file1.png
+  ./file2.png
+  ./jingles
+  ./playlist
+  ./huge_playlist
+  ./replaygain_track_gain.mp3
+  ./r128_track_gain.mp3
+  ./replaygain_r128_track_gain.mp3
+  ./replaygain_track_gain.opus
+  ./r128_track_gain.opus
+  ./replaygain_r128_track_gain.opus
+  ./without_replaygain_track_gain.mp3
+  ../media/test-subtitle.srt
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   child-clock-end-at-frame-edge.liq
+   liquidsoap
+   child-clock-end-at-frame-edge.liq)))
+
+(rule
  (alias test_cross-no-empty-metadata)
  (package liquidsoap)
  (deps
@@ -3605,6 +3640,7 @@
   (alias test_195)
   (alias test_add_all_metadata)
   (alias test_autostart)
+  (alias test_child-clock-end-at-frame-edge)
   (alias test_cross)
   (alias test_cross-no-empty-metadata)
   (alias test_cross-override)

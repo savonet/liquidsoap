@@ -67,7 +67,8 @@ read, it:
 
 1. ticks the child clock while the child is ready and the intake holds less
    than it wants, which is at least what its reader asked for; a request
-   served from the intake ticks nothing;
+   served from the intake ticks nothing. When the child stops being ready
+   before the intake holds that much, it ticks the child clock once more;
 2. takes from the front of the intake as much as it wants, **never across a
    recorded track end**: a take stops there and says so.
 
@@ -77,6 +78,10 @@ read, it:
   ends still delivers it.
 - How much the operator may read in one request is its own rule
   ([cross.md §4](../../operators/spec/cross/cross.md#4-reading-the-child)).
+
+Reason: other outputs in the child clock learn that the child ended only on a
+tick where it is down, and a child that ends its track exactly at a frame
+edge is down right after the tick that read its last sample.
 
 ## 5. Lifetime
 
