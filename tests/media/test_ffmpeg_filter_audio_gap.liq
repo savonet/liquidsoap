@@ -29,6 +29,48 @@ ignore(
   )
 )
 
+# Largest step, in seconds, between consecutive audio packet timestamps.
+def largest_audio_step(file) =
+  lines =
+    string.split(
+      separator="\n",
+      run_ffmpeg(
+        "-i #{file} -map 0:a -c copy -f framecrc -"
+      )
+    )
+  def numbers(pattern) =
+    list.filter_map(
+      fun (line) ->
+        begin
+          m = pattern.exec(line)
+          m == [] ? null : float_of_string(m[1])
+        end,
+      lines
+    )
+  end
+  time_base = numbers(r/^#tb 0: 1\/(\d+)/)
+  previous = ref(-1.)
+  largest = ref(0.)
+  list.iter(
+    fun (pts) ->
+      begin
+        if previous() >= 0. then largest := max(largest(), pts - previous()) end
+        previous := pts
+      end,
+    numbers(r/^0, +(\d+),/)
+  )
+  time_base == [] ? 0. : largest() / list.hd(time_base)
+end
+
+input_step = largest_audio_step(input_file)
+if
+  input_step < 0.4
+then
+  test.fail(
+    "input audio has no timestamp gap: largest step #{input_step} s"
+  )
+end
+
 s = once(single(input_file))
 
 def mk(graph) =
@@ -115,7 +157,7 @@ def check() =
   end
 end
 
-o.on_stop(synchronous=true, check)
+o.on_stop(synchronous=false, check)
 
 c = clock.create(sync="none")
 c.unify(o.clock)

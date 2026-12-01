@@ -722,28 +722,17 @@ let generation_anchor t ~timeline ~time_base frame =
         position
     | _ -> timeline
 
-let audio_frame_end ~time_base frame =
-  let rate = (Avutil.Audio.frame_format frame).sample_rate in
-  Option.map
-    (fun pts ->
-      pts
-      + Option.value ~default:0
-          (Time_base.rescale
-             ~src:{ Avutil.num = 1; den = rate }
-             ~dst:(Time_base.main ())
-             (Avutil.Audio.frame_nb_samples frame)))
-    (main_pts ~time_base frame)
-
-(* §13.2: a PTS past the previous frame's end by more than the drift bound is
-   a gap the inputs pushed, kept as on the video side. *)
-let audio_gap ~time_base ~previous_end frame =
-  match (main_pts ~time_base frame, previous_end) with
-    | Some pts, Some previous_end ->
-        pts - previous_end
-        > max
-            (Time_base.rounding_bound time_base)
-            (Frame.main_of_seconds Settings.max_audio_drift#get)
-    | _ -> false
+(* §13.2: a PTS past the sink's position by more than the drift bound, and
+   within what the inputs pushed, is a gap the inputs carried. *)
+let audio_gap t ~position ~time_base frame =
+  match main_pts ~time_base frame with
+    | Some pts ->
+        pts <= t.input_end
+        && pts - position
+           > max
+               (Time_base.rounding_bound time_base)
+               (Frame.main_of_seconds Settings.max_audio_drift#get)
+    | None -> false
 
 let audio_sink t ~element ~field ~pass_metadata =
   let handler = ref None in
@@ -755,7 +744,6 @@ let audio_sink t ~element ~field ~pass_metadata =
   let samples = ref 0 in
   let timeline = ref 0 in
   let anchored = ref false in
-  let previous_end = ref None in
   let seen = Hashtbl.create 10 in
   let pending = ref [] in
   let emit _ frame =
@@ -792,11 +780,11 @@ let audio_sink t ~element ~field ~pass_metadata =
     if not !anchored then (
       anchored := true;
       anchor frame)
-    else if audio_gap ~time_base:!time_base ~previous_end:!previous_end frame
+    else if
+      audio_gap t ~position:(max !start !timeline) ~time_base:!time_base frame
     then (
       Conformer.Audio.flush (Option.get !conformer) emit;
       anchor frame);
-    previous_end := audio_frame_end ~time_base:!time_base frame;
     pending :=
       !pending @ sink_entries ~seen ~pass_metadata ~time_base:!time_base frame;
     Conformer.Audio.convert (Option.get !conformer) ~time_base:!time_base emit
@@ -815,7 +803,6 @@ let audio_sink t ~element ~field ~pass_metadata =
         at_end := false;
         Hashtbl.reset seen;
         anchored := false;
-        previous_end := None;
         samples := 0);
     read = read_sink t ~field ~handler ~at_end ~process;
     at_end = (fun () -> !at_end);
