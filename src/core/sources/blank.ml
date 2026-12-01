@@ -113,36 +113,35 @@ class blank d =
           | 0 -> Some (Lazy.Mutexed.force Frame.size)
           | n -> Some n)
 
-    method private track_ended =
-      match (Atomic.get position, self#track_length) with
-        | `Elapsed e, Some length -> length <= e
-        | _ -> false
+    val mutable track_ended = false
 
     (* The frame stops where the track ends, as the next track must be asked
        for in a segment of its own. *)
     method! private frame_end frame =
-      if self#track_ended then `Track_end else super#frame_end frame
+      if track_ended then `Track_end else super#frame_end frame
 
     method generate_frame =
-      let starts_track =
-        match Atomic.get position with
-          | `New_track -> true
-          | `Elapsed _ -> self#track_ended
+      let track_length = self#track_length in
+      let current = Atomic.get position in
+      let continued =
+        match (current, track_length) with
+          | `Elapsed e, Some length when e < length -> Some e
+          | `Elapsed e, None -> Some e
+          | _ -> None
       in
-      let elapsed =
-        match Atomic.get position with
-          | `Elapsed e when not starts_track -> e
-          | _ -> 0
-      in
+      let elapsed = Option.value ~default:0 continued in
       let size = Lazy.Mutexed.force Frame.size in
       let length =
-        match self#track_length with
+        match track_length with
           | None -> size
           | Some track_length -> Int.min size (track_length - elapsed)
       in
-      Atomic.set position (`Elapsed (elapsed + length));
+      track_ended <- track_length = Some (elapsed + length);
+      (* A skip from another thread during this frame starts the next one. *)
+      ignore
+        (Atomic.compare_and_set position current (`Elapsed (elapsed + length)));
       let frame = Frame.slice self#blank_frame length in
-      if starts_track then Frame.add_track_mark frame 0 else frame
+      if continued = None then Frame.add_track_mark frame 0 else frame
   end
 
 let blank =

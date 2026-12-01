@@ -3,6 +3,7 @@
 # Blank tracks shorter than a frame end on their own sample, in the first frame
 # as in any other: what follows them is not delayed.
 
+settings.frame.duration := 0.02
 rate = float(settings.frame.audio.samplerate())
 
 def samples(seconds) =
@@ -24,16 +25,16 @@ def check(~label, ~gaps) =
       ]
     )
 
-  out = file.temp(cleanup=true, "blank", ".wav")
+  path = file.temp(cleanup=true, "blank", ".wav")
   clock.assign_new(sync="none", [s])
-  o = output.file(fallible=true, %wav(stereo = true), out, s)
+  o = output.file(fallible=true, %wav(stereo = true), path, s)
   o.on_stop(
     synchronous=true,
     fun () ->
       begin
         expected =
           list.fold(fun (n, gap) -> n + samples(gap), samples(tone), gaps)
-        written = (file.size(out) - 44) / 4
+        written = (file.size(path) - 44) / 4
         if
           written != expected
         then
@@ -68,4 +69,16 @@ check(
 check(
   label="a track across a frame edge",
   gaps=[1300.]
+)
+
+thread.run(
+  delay=60.,
+  fun () ->
+    if
+      not test.done()
+    then
+      test.fail(
+        "#{pending()} output(s) did not stop"
+      )
+    end
 )
