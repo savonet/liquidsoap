@@ -235,14 +235,19 @@ class cross val_source ~override_duration ~duration_getter ~persist_override
           (match List.rev tracks with track :: _ -> track.ended | [] -> false);
       }
 
-    (* Reads the child while serving a request. Not being available ends the
-       reading, and says nothing about the track. *)
+    (* Reads the child while serving a request: not being available ends the
+       reading, and says nothing about the track.
+
+       The child clock still ticks then, as other outputs in it see the child
+       down only on such a tick. *)
     method private top_up ~reserve =
-      if self#wants_more ~reserve && self#child_is_ready then (
-        let before = self#buffered in
-        if Generator.length self#child_buffer = 0 then self#child_tick;
-        self#take_intake;
-        if self#buffered <> before then self#top_up ~reserve)
+      if self#wants_more ~reserve then
+        if self#child_is_ready then (
+          let before = self#buffered in
+          if Generator.length self#child_buffer = 0 then self#child_tick;
+          self#take_intake;
+          if self#buffered <> before then self#top_up ~reserve)
+        else self#child_tick
 
     method private level frame =
       let pcm = AFrame.pcm frame in
