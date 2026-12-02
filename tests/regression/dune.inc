@@ -1751,6 +1751,86 @@
   (run %{run_test} LS503 liquidsoap LS503.liq)))
 
 (rule
+ (alias test_add_gain_shared_input)
+ (package liquidsoap)
+ (deps
+  add_gain_shared_input.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   add_gain_shared_input
+   liquidsoap
+   add_gain_shared_input.liq)))
+
+(rule
+ (alias test_add_metadata_merge)
+ (package liquidsoap)
+ (deps
+  add_metadata_merge.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} add_metadata_merge liquidsoap add_metadata_merge.liq)))
+
+(rule
+ (alias test_add_mid_frame_track)
+ (package liquidsoap)
+ (deps
+  add_mid_frame_track.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} add_mid_frame_track liquidsoap add_mid_frame_track.liq)))
+
+(rule
+ (alias test_add_normalize_ready_inputs)
+ (package liquidsoap)
+ (deps
+  add_normalize_ready_inputs.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   add_normalize_ready_inputs
+   liquidsoap
+   add_normalize_ready_inputs.liq)))
+
+(rule
  (alias test_append-merge)
  (package liquidsoap)
  (deps
@@ -4165,6 +4245,10 @@
   (alias test_LS354-2)
   (alias test_LS460)
   (alias test_LS503)
+  (alias test_add_gain_shared_input)
+  (alias test_add_metadata_merge)
+  (alias test_add_mid_frame_track)
+  (alias test_add_normalize_ready_inputs)
   (alias test_append)
   (alias test_append-merge)
   (alias test_append-merge2)

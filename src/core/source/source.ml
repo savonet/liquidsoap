@@ -40,6 +40,8 @@ let seek_result = function
    goes on, and the source must be asked again before it produces more. *)
 type segment_end = [ `Full | `Track_end | `Pause | `Late ]
 
+let asks_again = function `Track_end | `Pause -> true | `Full | `Late -> false
+
 (* How the first sample that follows a track end is delivered: beginning a
    track, continuing the current one, or as the source gives it. *)
 type entry = [ `Track | `Continue | `As_is ]
@@ -950,11 +952,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
        tell whose track is its own: when one of them stopped, it only says
        that it must be asked again. *)
     method private frame_end frame : segment_end =
-      let stopped s =
-        match s#segment_end with
-          | `Track_end | `Pause -> true
-          | `Full | `Late -> false
-      in
+      let stopped s = asks_again s#segment_end in
       if List.mem (Frame.position frame) (Frame.track_marks frame) then
         `Track_end
       else (

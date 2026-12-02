@@ -249,9 +249,7 @@ class virtual output ~output_kind ?clock ?(name = "") ~infallible
           (if Frame.position segment = 0 then empty_segments + 1 else 0);
         if
           Frame.is_partial data
-          && (match self#segment_end with
-            | `Track_end | `Pause -> true
-            | `Full | `Late -> false)
+          && Source.asks_again self#segment_end
           && empty_segments <= max_empty_segments
         then (
           (* The source stopped where it has something to decide: what follows
