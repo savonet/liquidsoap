@@ -1929,6 +1929,28 @@
    blank_strip_resume_metadata.liq)))
 
 (rule
+ (alias test_blank_track_inside_frame)
+ (package liquidsoap)
+ (deps
+  blank_track_inside_frame.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   blank_track_inside_frame
+   liquidsoap
+   blank_track_inside_frame.liq)))
+
+(rule
  (alias test_callback_counts)
  (package liquidsoap)
  (deps
@@ -4254,6 +4276,7 @@
   (alias test_append-merge2)
   (alias test_blank_strip_metadata_during_blank)
   (alias test_blank_strip_resume_metadata)
+  (alias test_blank_track_inside_frame)
   (alias test_callback_counts)
   (alias test_callback_from_task)
   (alias test_callback_raises)

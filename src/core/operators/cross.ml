@@ -238,11 +238,15 @@ class cross val_source ~override_duration ~duration_getter ~persist_override
     (* Reads the child while serving a request. Not being available ends the
        reading, and says nothing about the track. *)
     method private top_up ~reserve =
-      if self#wants_more ~reserve && self#child_is_ready then (
-        let before = self#buffered in
-        if Generator.length self#child_buffer = 0 then self#child_tick;
-        self#take_intake;
-        if self#buffered <> before then self#top_up ~reserve)
+      if self#wants_more ~reserve then
+        if self#child_is_ready then (
+          let before = self#buffered in
+          if Generator.length self#child_buffer = 0 then self#child_tick;
+          self#take_intake;
+          if self#buffered <> before then self#top_up ~reserve)
+        else (
+          self#child_tick_down;
+          self#take_intake)
 
     method private level frame =
       let pcm = AFrame.pcm frame in

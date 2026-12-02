@@ -25,7 +25,7 @@ open Source
 
 class blank d =
   object (self)
-    inherit source ~name:"blank" ()
+    inherit source ~name:"blank" () as super
 
     val position : [ `New_track | `Elapsed of int ] Atomic.t =
       Atomic.make `New_track
@@ -104,23 +104,44 @@ class blank d =
             frame <- Some f;
             f
 
+    (* Track length, one frame for an unsupported zero duration. *)
+    method private track_length =
+      let d = self#blank_duration in
+      if d < 0. then None
+      else (
+        match Frame.main_of_seconds d with
+          | 0 -> Some (Lazy.Mutexed.force Frame.size)
+          | n -> Some n)
+
+    val mutable track_ended = false
+
+    (* The frame stops where the track ends, as the next track must be asked
+       for in a segment of its own. *)
+    method! private frame_end frame =
+      if track_ended then `Track_end else super#frame_end frame
+
     method generate_frame =
-      let frame = self#blank_frame in
-      let length = Lazy.Mutexed.force Frame.size in
-      match (Atomic.get position, self#remaining) with
-        | `New_track, _ ->
-            Atomic.set position (`Elapsed length);
-            Frame.add_track_mark frame 0
-        | `Elapsed d, -1 ->
-            Atomic.set position (`Elapsed (d + length));
-            frame
-        | `Elapsed d, r ->
-            if r < length then (
-              Atomic.set position (`Elapsed (length - r));
-              Frame.add_track_mark frame r)
-            else (
-              Atomic.set position (`Elapsed (d + length));
-              frame)
+      let track_length = self#track_length in
+      let current = Atomic.get position in
+      let continued =
+        match (current, track_length) with
+          | `Elapsed e, Some length when e < length -> Some e
+          | `Elapsed e, None -> Some e
+          | _ -> None
+      in
+      let elapsed = Option.value ~default:0 continued in
+      let size = Lazy.Mutexed.force Frame.size in
+      let length =
+        match track_length with
+          | None -> size
+          | Some track_length -> Int.min size (track_length - elapsed)
+      in
+      track_ended <- track_length = Some (elapsed + length);
+      (* A skip from another thread during this frame starts the next one. *)
+      ignore
+        (Atomic.compare_and_set position current (`Elapsed (elapsed + length)));
+      let frame = Frame.slice self#blank_frame length in
+      if continued = None then Frame.add_track_mark frame 0 else frame
   end
 
 let blank =
