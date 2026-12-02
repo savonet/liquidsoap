@@ -67,8 +67,9 @@ read, it:
 
 1. ticks the child clock while the child is ready and the intake holds less
    than it wants, which is at least what its reader asked for; a request
-   served from the intake ticks nothing. When the child stops being ready
-   before the intake holds that much, it ticks the child clock once more;
+   served from the intake ticks nothing. When the child is down before the
+   intake holds that much, it ticks the running child clock once each time
+   the child goes down;
 2. takes from the front of the intake as much as it wants, **never across a
    recorded track end**: a take stops there and says so.
 

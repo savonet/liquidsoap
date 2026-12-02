@@ -223,7 +223,19 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
           child_activation <- None;
           self#child#flush)
 
-    method child_tick = Clock.tick self#child_clock
+    val mutable child_down_ticked = false
+
+    method child_tick =
+      child_down_ticked <- false;
+      Clock.tick self#child_clock
+
+    (* Outputs sharing the child clock see that the child is down only on a
+       tick where it is, which no reader asks for: readers run that tick once
+       each time the child goes down. *)
+    method child_tick_down =
+      if (not child_down_ticked) && Clock.started self#child_clock then (
+        self#child_tick;
+        child_down_ticked <- true)
 
     (* Whether [child_get_frame] can still return data: the child may be down
        while we have buffered data left to drain. *)
@@ -253,9 +265,7 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
       while self#child#is_ready && Generator.length child_buffer < size do
         self#child_tick
       done;
-      (* Outputs sharing the child clock see that the child is down only on a
-         tick where it is, which no reader would otherwise ask for. *)
-      if Generator.length child_buffer < size then self#child_tick;
+      if Generator.length child_buffer < size then self#child_tick_down;
       let frame =
         get_partial_frame (Generator.slice ~peek:true child_buffer size)
       in

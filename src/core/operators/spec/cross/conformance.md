@@ -224,7 +224,7 @@ The scenarios the maintainer set as binding. Each is a check.
 - **S.** `cross` put to sleep in each phase and woken. Binding: nothing it
   built is awake while it sleeps; the callbacks of a transition in progress
   are released; after the wake a track begins and the stream goes on.
-- An output in the child clock, reading a child whose last track ends
+- **S.** An output in the child clock, reading a child whose last track ends
   exactly at a frame edge. Binding: the output stops when that track ends
   ([child-clock.md §4](../../../source/spec/child-clock.md#4-reading)).
 

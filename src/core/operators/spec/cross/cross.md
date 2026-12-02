@@ -117,7 +117,9 @@ it delivers anything for a request of room `n`, `cross` **tops up**:
 2. Once it is found, while the end of the next track is not: read until the
    next part holds the **starting window**, `W = max(E, fade-in window)`,
    and at least one sample.
-3. Reading stops when the child is not available. That is not an end.
+3. Reading stops when the child is not available. That is not an end. The
+   child clock gets its one tick with the child down
+   ([child-clock.md §4](../../../source/spec/child-clock.md#4-reading)).
 
 The **fade-in window** is `liq_fade_in_delay + liq_fade_in`, read from the
 next track's metadata ([§9](#9-metadata)) as buffered so far, each counting
