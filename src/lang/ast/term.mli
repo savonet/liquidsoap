@@ -80,6 +80,7 @@ exception Duplicate_label of Pos.Option.t * string
 exception Missing_arguments of Pos.Option.t * (string * Type.t) list
 exception Unused_variable of (string * Pos.t)
 exception Deprecated of (string * Pos.t)
+exception Repeated_encoder_parameter of (string * Pos.Option.t)
 
 val check_unused :
   throw:(bt:Printexc.raw_backtrace -> exn -> unit) -> lib:bool -> t -> unit

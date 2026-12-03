@@ -81,7 +81,9 @@ file's §1. It lists every parameter the name accepts, and for each:
 The type (§4) and the value (§5) are both derived from this one
 specification: they accept exactly the same parameters, and give each the
 same meaning. When a parameter is given more than once, or several
-parameters set the same property, the last one wins, in both readings.
+parameters set the same property, the last one wins, in both readings. A
+parameter given more than once with different values is reported with a
+warning at its last occurrence.
 
 **Explicit and default.** A format value records, for every property of
 its configuration, whether the script set it explicitly (a parameter

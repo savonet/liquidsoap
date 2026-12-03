@@ -147,6 +147,15 @@ let rec describe ~lexbuf ~bt = function
               (fun formatter ->
                 Format.fprintf formatter
                   "Top-level variable %s is overridden!@]@." s)
+        | Term.Repeated_encoder_parameter (label, pos) ->
+            let message =
+              Printf.sprintf
+                "Encoder parameter %s is given several times with different \
+                 values: the last one is used."
+                label
+            in
+            warning_diagnostic ~strict_message:message 7 pos (fun formatter ->
+                Format.fprintf formatter "%s@]@." message)
         (* Errors *)
         | Failure s when s = "lexing: empty token" ->
             lexbuf_error 1 "Empty token"

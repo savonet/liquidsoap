@@ -1,0 +1,10 @@
+=== repeated_encoder_parameter.liq ===
+a = %mp3(bitrate = 128, bitrate = 192)
+b = %ogg(%vorbis(quality = 0.3, quality = 0.5))
+c = %mp3(bitrate = 128, bitrate = 128)
+ignore((a, b, c))
+--- diagnostics ---
+Warning 7 at cases_analysis/repeated_encoder_parameter.liq, line 1, char 34-37:
+Encoder parameter bitrate is given several times with different values: the last one is used.
+Warning 7 at cases_analysis/repeated_encoder_parameter.liq, line 2, char 42-45:
+Encoder parameter quality is given several times with different values: the last one is used.

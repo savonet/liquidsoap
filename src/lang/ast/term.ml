@@ -436,6 +436,7 @@ let map_children f tm =
 
 exception Unused_variable of (string * Pos.t)
 exception Deprecated of (string * Pos.t)
+exception Repeated_encoder_parameter of (string * Pos.Option.t)
 
 let check_unused ~throw ~lib tm =
   let rec check ?(toplevel = false) v tm =
