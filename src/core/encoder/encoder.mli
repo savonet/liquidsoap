@@ -89,9 +89,9 @@ type encoder = {
 }
 
 (** The HLS encoder seam (spec of the HLS output, encoder-contract.md). Times
-    are media time of the run, in main ticks. [init] answers the variant's ID3
-    mode or rejects its [id3] field with a reason; the other calls follow the
-    contract's order, serialised by {!get_hls_factory}.
+    are media time of the run, in main ticks. [init] gives the variant's ID3
+    mode, decided by {!hls_id3_mode}; the other calls follow the contract's
+    order, serialised by {!get_hls_factory}.
 
     Pieces of [split_encode], in byte order:
     - [Bytes]: output bytes;
@@ -123,7 +123,7 @@ type hls_ready = { init : string option; pieces : hls_piece list }
 type hls_init = Pending | Init of hls_ready
 
 type hls_encoder = {
-  init : ?id3:bool -> ?id3_version:int -> unit -> (hls_id3_mode, string) result;
+  init : id3:hls_id3_mode -> ?id3_version:int -> unit -> unit;
   init_encode : boundary:int -> Frame.t -> hls_init;
   split_encode : boundary:int -> Frame.t -> hls_piece list;
   insert_id3 : time:int -> Frame.Metadata.Export.t -> string option;
@@ -268,6 +268,9 @@ val resolve : pos:Pos.t option -> format -> unit
 (** Resolves a format given to an output once the script has been evaluated, or
     at once after that. *)
 val resolve_at_start : pos:Pos.t option -> format -> unit
+
+(** The muxers of packed audio (RFC 8216 §3.4). *)
+val packed_audio : string list
 
 (** The HLS ID3 transport of a format, for a variant's [id3] field, or why that
     field is refused. *)

@@ -18,11 +18,8 @@ let make ~format (encoder : Encoder.encoder) : Encoder.hls_encoder =
   in
   {
     init =
-      (fun ?id3 ?id3_version () ->
-        let mode = Encoder.hls_id3_mode ?id3 format in
-        if Result.is_ok mode then
-          Option.iter (fun v -> version := v) id3_version;
-        mode);
+      (fun ~id3:_ ?id3_version () ->
+        Option.iter (fun v -> version := v) id3_version);
     init_encode =
       (fun ~boundary:_ frame ->
         held := Strings.append !held (encode frame);

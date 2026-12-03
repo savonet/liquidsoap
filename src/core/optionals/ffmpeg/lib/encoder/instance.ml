@@ -690,12 +690,11 @@ let make ?hls ?interrupt ?direct ?filename ~pos ~name metadata format =
   encode_metadata t metadata;
   t
 
-let packed_audio = ["adts"; "mp3"; "ac3"; "eac3"]
-
 (* HLS variants.md §2: the segment formats of RFC 8216 §3. *)
 let segment_muxer = function
   | Some m ->
-      m = "mpegts" || m = "webvtt" || List.mem m packed_audio
+      m = "mpegts" || m = "webvtt"
+      || List.mem m Encoder.packed_audio
       || List.mem m F.iso_family
   | None -> false
 
@@ -856,8 +855,6 @@ let mp4_init_length buffer offset =
             if size < 8 then None else scan (pos + size))
   in
   scan offset
-
-let init_mode t ?id3 () = Encoder.hls_id3_mode ?id3 (Encoder.Ffmpeg t.format)
 
 (* Tags are ordered with the media: written straight away, a tag would come
    before media still held behind the video encoder's latency. *)
@@ -1027,11 +1024,9 @@ let create_hls ~pos ~segment_duration ~name format : Encoder.hls_encoder =
   Hls_split.container_start h.split ~first:true ~time:0;
   {
     init =
-      (fun ?id3 ?id3_version () ->
+      (fun ~id3 ?id3_version () ->
         Option.iter (fun v -> h.id3_version <- v) id3_version;
-        let mode = init_mode t ?id3 () in
-        Result.iter (fun m -> h.id3 <- m) mode;
-        mode);
+        h.id3 <- id3);
     init_encode =
       (fun ~boundary frame ->
         match hls_encode t h ~boundary frame with

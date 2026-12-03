@@ -214,7 +214,7 @@ type hls_ready = { init : string option; pieces : hls_piece list }
 type hls_init = Pending | Init of hls_ready
 
 type hls_encoder = {
-  init : ?id3:bool -> ?id3_version:int -> unit -> (hls_id3_mode, string) result;
+  init : id3:hls_id3_mode -> ?id3_version:int -> unit -> unit;
   init_encode : boundary:int -> Frame.t -> hls_init;
   split_encode : boundary:int -> Frame.t -> hls_piece list;
   insert_id3 : time:int -> Frame.Metadata.Export.t -> string option;
@@ -560,8 +560,9 @@ let buffered ?pos ~name ~capabilities ~initial_metadata format =
 (* The HLS ID3 transport of a format, for a variant's [id3] field: in the
    stream for MPEG-TS, before each segment for packed audio (RFC 8216 §3.4),
    none otherwise. *)
+let packed_audio = ["adts"; "mp3"; "ac3"; "eac3"]
+
 let hls_id3_mode ?id3 format =
-  let packed_audio = ["adts"; "mp3"; "ac3"; "eac3"] in
   let muxer =
     match format with
       | MP3 _ | Shine _ | FdkAacEnc _ -> Some "mp3"
@@ -588,7 +589,7 @@ let protect_hls e =
   let p f = Mutex.protect m f in
   {
     init =
-      (fun ?id3 ?id3_version () -> p (fun () -> e.init ?id3 ?id3_version ()));
+      (fun ~id3 ?id3_version () -> p (fun () -> e.init ~id3 ?id3_version ()));
     init_encode = (fun ~boundary f -> p (fun () -> e.init_encode ~boundary f));
     split_encode = (fun ~boundary f -> p (fun () -> e.split_encode ~boundary f));
     insert_id3 = (fun ~time m -> p (fun () -> e.insert_id3 ~time m));

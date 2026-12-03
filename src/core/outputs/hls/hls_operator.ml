@@ -794,11 +794,7 @@ class output p =
             v.Variant.factory ~pos ~segment_duration:(seconds config.duration)
               v.name
           in
-          (match
-             encoder.init ?id3:v.fields.id3 ?id3_version:v.fields.id3_version ()
-           with
-            | Ok _ -> ()
-            | Error reason -> failwith reason);
+          encoder.init ~id3:v.id3_mode ?id3_version:v.fields.id3_version ();
           v.run <-
             Some
               {
