@@ -470,6 +470,37 @@ CAMLprim value ocaml_theora_encode_buffer(value t_state, value o_stream_state,
   CAMLreturn(Val_unit);
 }
 
+CAMLprim value ocaml_theora_encode_packets(value _state, value _last,
+                                           value _frame) {
+  CAMLparam3(_state, _last, _frame);
+  CAMLlocal3(packets, packet, cell);
+  enc_state_t *state = Theora_enc_state_val(_state);
+  th_ycbcr_buffer yuv_buffer;
+  ogg_packet op;
+  int ret;
+
+  yuv_of_val(_frame, yuv_buffer);
+
+  caml_enter_blocking_section();
+  ret = th_encode_ycbcr_in(state->ts, yuv_buffer);
+  caml_leave_blocking_section();
+  check_err(ret);
+
+  packets = Val_emptylist;
+  while ((ret = th_encode_packetout(state->ts, Bool_val(_last), &op)) > 0) {
+    state->granulepos = op.granulepos;
+    state->packetno = op.packetno;
+    packet = value_of_packet(&op);
+    cell = caml_alloc_small(2, 0);
+    Field(cell, 0) = packet;
+    Field(cell, 1) = packets;
+    packets = cell;
+  }
+  check_err(ret);
+
+  CAMLreturn(packets);
+}
+
 CAMLprim value ocaml_theora_encode_eos(value t_state, value o_stream_state) {
   CAMLparam2(t_state, o_stream_state);
   enc_state_t *state = Theora_enc_state_val(t_state);

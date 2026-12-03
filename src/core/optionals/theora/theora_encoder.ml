@@ -80,6 +80,13 @@ let create_encoder ~theora ~metadata () =
       failwith "Invalid theora width/height (should be a multiple of 16).";
     Theora.Encoder.create info params metadata
   in
+  (* A Theora data packet has its top bit clear, and the next one clear on a
+     key frame. *)
+  let starts_with_keyframe ((_, body) as page) =
+    (not (Ogg.Page.continued page))
+    && String.length body > 0
+    && Char.code body.[0] land 0xc0 = 0
+  in
   let header_encoder os =
     Theora.Encoder.encode_header enc os;
     Ogg.Stream.flush_page os
@@ -105,17 +112,24 @@ let create_encoder ~theora ~metadata () =
       Theora.v = Image.YUV420.v img;
     }
   in
+  (* A key frame starts a page: the pages before it are flushed first. *)
+  let encode_image ?last os add_page img =
+    List.iter
+      (fun packet ->
+        if Theora.is_keyframe packet then
+          List.iter add_page (Ogg_muxer.flush_pages os);
+        Ogg.Stream.put_packet os packet)
+      (Theora.Encoder.encode_packets ?last enc (theora_yuv img))
+  in
   (* The latest image is held back so that the stream's end can flag the
      packet of its last image. *)
   let held = ref None in
-  let data_encoder data os _ =
+  let data_encoder data os add_page =
     let b, ofs, len =
       (data.Ogg_muxer.data, data.Ogg_muxer.offset, data.Ogg_muxer.length)
     in
     for i = ofs to ofs + len - 1 do
-      Option.iter
-        (fun img -> Theora.Encoder.encode_buffer enc os (theora_yuv img))
-        !held;
+      Option.iter (encode_image os add_page) !held;
       held := Some (Image.YUV420.copy (Video.get b i))
     done
   in
@@ -138,14 +152,17 @@ let create_encoder ~theora ~metadata () =
             Image.YUV420.blank_all img;
             img
     in
-    Theora.Encoder.encode_buffer ~last:true enc os (theora_yuv img);
-    Ogg_muxer.flush_pages os
+    let pages = ref [] in
+    encode_image ~last:true os (fun page -> pages := page :: !pages) img;
+    List.rev_append !pages (Ogg_muxer.flush_pages os)
   in
   {
     Ogg_muxer.header_encoder;
     fisbone_packet;
     stream_start;
-    data_encoder = Ogg_muxer.Video_encoder data_encoder;
+    data_encoder =
+      Ogg_muxer.Video_encoder
+        { encode = data_encoder; starts_access_point = starts_with_keyframe };
     end_of_page;
     end_of_stream;
   }

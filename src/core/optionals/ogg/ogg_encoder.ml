@@ -132,9 +132,10 @@ let encoder ~pos { Ogg_format.audio; video } =
         stop;
         bitrate = (fun () -> None);
         (* Pages hold whole audio packets or their continuation: a reader can
-           start at any of them. With video, only a stream start is known to be
-           an access point. *)
-        access_points = (if video = None then None else Some (fun () -> []));
+           start at any of them. With video, a reader starts at a key frame. *)
+        access_points =
+          (if video = None then None
+           else Some (fun () -> Ogg_muxer.last_access_points ogg_enc));
         restart_offset = (fun () -> Ogg_muxer.last_link_start ogg_enc);
       }
     and streams_start () =

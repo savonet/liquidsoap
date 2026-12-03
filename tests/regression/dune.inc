@@ -2976,6 +2976,28 @@
   (run %{run_test} ogg_pages liquidsoap ogg_pages.liq)))
 
 (rule
+ (alias test_ogg_theora_late_listener)
+ (package liquidsoap)
+ (deps
+  ogg_theora_late_listener.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   ogg_theora_late_listener
+   liquidsoap
+   ogg_theora_late_listener.liq)))
+
+(rule
  (alias test_opus_pre_skip)
  (package liquidsoap)
  (deps
@@ -3014,6 +3036,28 @@
    output_current_metadata
    liquidsoap
    output_current_metadata.liq)))
+
+(rule
+ (alias test_output_file_reopen_metadata)
+ (package liquidsoap)
+ (deps
+  output_file_reopen_metadata.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   output_file_reopen_metadata
+   liquidsoap
+   output_file_reopen_metadata.liq)))
 
 (rule
  (alias test_output_on_metadata)
@@ -4594,8 +4638,10 @@
   (alias test_ogg_end_of_stream)
   (alias test_ogg_flac_chained)
   (alias test_ogg_pages)
+  (alias test_ogg_theora_late_listener)
   (alias test_opus_pre_skip)
   (alias test_output_current_metadata)
+  (alias test_output_file_reopen_metadata)
   (alias test_output_on_metadata)
   (alias test_output_on_track)
   (alias test_output_reopen_on_error_delay)

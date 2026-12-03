@@ -76,9 +76,9 @@ let encoder ~pos aac =
   let samplerate_converter = Audio_converter.Samplerate.create channels in
   let src_freq = float (Frame.audio_of_seconds 1.) in
   let dst_freq = float samplerate in
-  (* The library takes any number of samples: it holds less than a frame. *)
   (* Encodes samples at the stream's rate: those of a frame, and at the end
-     those the rate converter still holds. *)
+     those the rate converter still holds. The library takes any number of
+     samples and holds less than a frame. *)
   let encode_converted b start len =
     if len = 0 then Strings.empty
     else (

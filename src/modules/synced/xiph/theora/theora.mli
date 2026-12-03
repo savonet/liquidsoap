@@ -160,6 +160,10 @@ module Encoder : sig
       stream. *)
   val encode_buffer : ?last:bool -> t -> Ogg.Stream.stream -> yuv_buffer -> unit
 
+  (** Encodes a buffer as [encode_buffer] does and returns its packets, in
+      order, for the caller to put in its stream. *)
+  val encode_packets : ?last:bool -> t -> yuv_buffer -> Ogg.Stream.packet list
+
   (** Convert a granulepos to an absolute frame index, starting at 0. * The
       granulepos is interpreted in the context of a given theora_state handle.
   *)

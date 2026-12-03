@@ -152,6 +152,12 @@ module Encoder = struct
 
   let encode_buffer ?(last = false) enc os yuv = encode_buffer enc os last yuv
 
+  external encode_packets : t -> bool -> yuv_buffer -> Ogg.Stream.packet list
+    = "ocaml_theora_encode_packets"
+
+  let encode_packets ?(last = false) enc yuv =
+    List.rev (encode_packets enc last yuv)
+
   let encode_page enc os generator =
     let rec f () =
       try

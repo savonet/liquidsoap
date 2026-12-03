@@ -1060,8 +1060,6 @@ let () =
                 | Some "mp3" -> mp3_preambles ~capabilities format
                 | _ -> format
             in
-            (* A file written from its first byte: the muxer writes and seeks
-               in the sink itself, and completes its header at the end. *)
             (* A muxer that needs no file (image2, segment, hls, tee) opens
                its own files, from the output's file name. *)
             let opens_its_files =
@@ -1077,6 +1075,8 @@ let () =
                 | Some muxer -> not (Av.Format.output_needs_file muxer)
                 | None -> false
             in
+            (* A file written from its first byte: the muxer writes and seeks
+               in the sink itself, and completes its header at the end. *)
             let file =
               Encoder.file_form capabilities && sink.Encoder.seek <> None
             in

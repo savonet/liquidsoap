@@ -260,6 +260,7 @@ class virtual piped_output ?clock ~name p =
     method reopen =
       self#log#important "Re-opening output pipe.";
       self#cleanup_pipe;
+      self#prepare_pipe;
       self#run_callbacks ~prepare:ignore on_reopen (fun fn () -> fn ())
 
     method private reopen_on_error ~bt exn =
@@ -353,8 +354,9 @@ class virtual ['a] chan_output p =
                  self#seek_chan channel offset
              | (Write _ | Seek _), None | Stop, _ -> ()
          with exn ->
+           let bt = Printexc.get_raw_backtrace () in
            Mutex.protect lock (fun () ->
-               if failure = None then failure <- Some exn));
+               if failure = None then failure <- Some (exn, bt)));
         Mutex.protect lock (fun () ->
             (match operation with
               | Write data -> pending <- pending - String.length data
@@ -368,10 +370,9 @@ class virtual ['a] chan_output p =
     method private raise_failure =
       match Mutex.protect lock (fun () -> failure) with
         | None -> ()
-        | Some exn ->
+        | Some (exn, bt) ->
             Mutex.protect lock (fun () -> failure <- None);
-            Lang.raise_as_runtime ~bt:(Printexc.get_callstack 0) ~kind:"system"
-              exn
+            Lang.raise_as_runtime ~bt ~kind:"system" exn
 
     method private push operation =
       self#raise_failure;
@@ -416,7 +417,7 @@ class virtual ['a] chan_output p =
         try
           self#drain;
           None
-        with exn -> Some exn
+        with exn -> Some (exn, Printexc.get_raw_backtrace ())
       in
       (* The worker ends before another can start: two would share the queue
          and the in-flight flag. *)
@@ -433,7 +434,9 @@ class virtual ['a] chan_output p =
         | Some ch ->
             chan <- None;
             self#close_chan ch);
-      Option.iter raise failure
+      Option.iter
+        (fun (exn, bt) -> Printexc.raise_with_backtrace exn bt)
+        failure
 
     method is_open = chan <> None
   end

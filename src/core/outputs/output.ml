@@ -320,13 +320,18 @@ class virtual ['a] encoded ~output_kind ?clock ~name ~infallible
 
     (* A metadata at the end of a frame labels the next frame's first piece. *)
     val mutable pending_metadata = None
-    initializer self#on_stop (fun () -> pending_metadata <- None)
+    val mutable sent_metadata = None
 
-    (* What the source is playing: a writer built later starts with it. *)
+    initializer
+      self#on_stop (fun () ->
+          pending_metadata <- None;
+          sent_metadata <- None)
+
+    (* What the piece being sent plays: a writer built later starts with it. *)
     method private current_metadata =
-      match (Lang.to_source source)#last_metadata with
-        | Some (_, m) -> m
-        | None -> Frame.Metadata.empty
+      match (sent_metadata, (Lang.to_source source)#last_metadata) with
+        | Some m, _ | None, Some (_, m) -> m
+        | None, None -> Frame.Metadata.empty
 
     method private export_metadata =
       Frame.Metadata.Export.from_metadata ~cover:export_cover_metadata
@@ -366,6 +371,7 @@ class virtual ['a] encoded ~output_kind ?clock ~name ~infallible
       let metadata = self#metadata_by_position frame in
       let send_piece start stop =
         let piece_metadata = List.assoc_opt start metadata in
+        Option.iter (fun m -> sent_metadata <- Some m) piece_metadata;
         Option.iter self#on_metadata piece_metadata;
         Option.iter self#offer_metadata piece_metadata;
         self#send (self#encode (Frame.sub frame start (stop - start)))

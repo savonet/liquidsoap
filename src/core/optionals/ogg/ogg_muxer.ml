@@ -51,6 +51,7 @@ type 'a stream = {
   page_fill : int option;
   available : Ogg.Page.t Queue.t;
   mutable remaining : (float * Ogg.Page.t) option;
+  starts_access_point : Ogg.Page.t -> bool;
   fisbone_data : fisbone_packet;
   start_page : stream_start;
   stream_end : end_of_stream;
@@ -63,15 +64,19 @@ type track = Audio_track of audio stream | Video_track of video stream
     single track is registered. However, this is not recommended. *)
 type state = Eos | Streaming | Bos
 
-(* [link_start] is where the latest link's first page sits in [encoded], until
-   [get_data] hands it over as [flushed_link_start]. *)
+type serials = { current : nativeint list; previous : nativeint list }
+
+(* [link_start] and [access_points] are where the latest link's first page and
+   the access points sit in [encoded], until [get_data] hands them over. *)
 type t = {
   id : string;
-  mutable serials : nativeint list;
+  mutable serials : serials;
   header : Strings.Mutable.t;
   encoded : Strings.Mutable.t;
   mutable link_start : int option;
   mutable flushed_link_start : int option;
+  mutable access_points : int list;
+  mutable flushed_access_points : int list;
   mutable position : float;
   tracks : (nativeint, track) Hashtbl.t;
   mutable state : state;
@@ -79,7 +84,10 @@ type t = {
 
 type data_encoder =
   | Audio_encoder of audio track_encoder
-  | Video_encoder of video track_encoder
+  | Video_encoder of {
+      encode : video track_encoder;
+      starts_access_point : Ogg.Page.t -> bool;
+    }
 
 type stream_encoder = {
   header_encoder : header_encoder;
@@ -96,6 +104,10 @@ let os_of_ogg_track x =
 let stream_start_of_ogg_track x =
   match x with Audio_track x -> x.start_page | Video_track x -> x.start_page
 
+let starts_access_point_of_ogg_track = function
+  | Audio_track x -> x.starts_access_point
+  | Video_track x -> x.starts_access_point
+
 let remaining_of_ogg_track x =
   match x with Audio_track x -> x.remaining | Video_track x -> x.remaining
 
@@ -104,8 +116,8 @@ let set_remaining_of_ogg_track x v =
     | Audio_track x -> x.remaining <- v
     | Video_track x -> x.remaining <- v
 
-(* RFC 3533: serials are random 32-bit values, distinct across the links of
-   one stream. The generator is shared by every encoder, hence the lock. *)
+(* RFC 3533: serials are random 32-bit values, distinct from those of the
+   adjacent link. The generator is shared by every encoder, hence the lock. *)
 let random_state = Random.State.make_self_init ()
 let random_lock = Mutex.create ()
 
@@ -115,10 +127,13 @@ let get_serial encoder =
       Nativeint.of_int32
         (Mutex.protect random_lock (fun () -> Random.State.bits32 random_state))
     in
-    if List.mem serial encoder.serials then draw () else serial
+    let { current; previous } = encoder.serials in
+    if List.mem serial current || List.mem serial previous then draw ()
+    else serial
   in
   let serial = draw () in
-  encoder.serials <- serial :: encoder.serials;
+  encoder.serials <-
+    { encoder.serials with current = serial :: encoder.serials.current };
   serial
 
 let state encoder = encoder.state
@@ -127,15 +142,21 @@ let state encoder = encoder.state
 let get_data encoder =
   encoder.flushed_link_start <- encoder.link_start;
   encoder.link_start <- None;
+  encoder.flushed_access_points <- List.rev encoder.access_points;
+  encoder.access_points <- [];
   Strings.Mutable.flush encoder.encoded
 
 let last_link_start encoder = encoder.flushed_link_start
+let last_access_points encoder = encoder.flushed_access_points
 
 (** Peek encoded data without removing it. *)
 let peek_data encoder = Strings.Mutable.to_strings encoder.encoded
 
 (** Add an ogg page. *)
-let add_page encoder ?(header = false) (h, v) =
+let add_page encoder ?(header = false) ?(access_point = false) (h, v) =
+  if access_point then
+    encoder.access_points <-
+      Strings.Mutable.length encoder.encoded :: encoder.access_points;
   Strings.Mutable.add encoder.encoded h;
   Strings.Mutable.add encoder.encoded v;
   if header then (
@@ -157,11 +178,13 @@ let add_flushed_pages ?header encoder os =
 let create id =
   {
     id;
-    serials = [];
+    serials = { current = []; previous = [] };
     header = Strings.Mutable.empty ();
     encoded = Strings.Mutable.empty ();
     link_start = Some 0;
     flushed_link_start = None;
+    access_points = [];
+    flushed_access_points = [];
     position = 0.;
     tracks = Hashtbl.create 10;
     state = Bos;
@@ -174,6 +197,7 @@ let register_track ?fill encoder track_encoder =
   if encoder.state = Eos then (
     log#info "%s: Starting new sequentialized ogg stream." encoder.id;
     encoder.link_start <- Some (Strings.Mutable.length encoder.encoded);
+    encoder.serials <- { current = []; previous = encoder.serials.current };
     encoder.state <- Bos);
 
   (* Initiate a new logical stream *)
@@ -189,6 +213,7 @@ let register_track ?fill encoder track_encoder =
             {
               os;
               encoder;
+              starts_access_point = (fun _ -> false);
               end_pos = track_encoder.end_of_page;
               page_fill = fill;
               available = Queue.create ();
@@ -197,11 +222,12 @@ let register_track ?fill encoder track_encoder =
               start_page = track_encoder.stream_start;
               stream_end = track_encoder.end_of_stream;
             }
-      | Video_encoder encoder ->
+      | Video_encoder { encode = encoder; starts_access_point } ->
           Video_track
             {
               os;
               encoder;
+              starts_access_point;
               end_pos = track_encoder.end_of_page;
               page_fill = fill;
               available = Queue.create ();
@@ -273,7 +299,9 @@ let add_available src encoder =
       match least_remaining encoder with
         | None -> ()
         | Some (track, pos, p) ->
-            add_page encoder p;
+            add_page
+              ~access_point:(starts_access_point_of_ogg_track track p)
+              encoder p;
             encoder.position <- pos;
             set_remaining_of_ogg_track track None);
 
@@ -298,10 +326,10 @@ let add_available src encoder =
                  * position and this new one. *)
                 src.remaining <- Some (pos, p)
               else (
-                add_page encoder p;
+                add_page ~access_point:(src.starts_access_point p) encoder p;
                 fill src dst)
           | Unknown ->
-              add_page encoder p;
+              add_page ~access_point:(src.starts_access_point p) encoder p;
               fill src dst
       with Ogg.Not_enough_data -> ())
   in
