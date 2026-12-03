@@ -73,11 +73,22 @@ o.on_file_change(
     end
 )
 
-def wait_for(what, f) =
+# The result is the last value of `f`: a second call could see a new
+# in-flight segment.
+def wait_until(f) =
   deadline = time() + 20.
-  while not f() and time() < deadline do thread.pause(0.05)  end
+  ok = ref(f())
+  while not ok() and time() < deadline do
+    thread.pause(0.05)
+    ok := f()
+
+  end
+  ok()
+end
+
+def wait_for(what, f) =
   if
-    not f()
+    not wait_until(f)
   then
     test.fail(
       "timeout waiting for #{what}"
@@ -184,12 +195,8 @@ def run() =
   )
 
   # A segment may be in flight between its write and its rename.
-  wait_for(
-    "the in-flight temporary files",
-    {temp_files() == []}
-  )
   hls_test.check(
-    temp_files() == [],
+    wait_until({temp_files() == []}),
     "temporary files left: #{temp_files()}"
   )
   other_advances(
