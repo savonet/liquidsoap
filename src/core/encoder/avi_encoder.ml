@@ -148,7 +148,7 @@ let complete sink ~header index seek =
   in
   if total <= 0xffffffff then complete_sizes sink ~header index seek
 
-let writer avi { Encoder.capabilities; sink; _ } =
+let writer avi ({ Encoder.sink; _ } as creation) =
   let channels = avi.channels in
   let samplerate = Deferred.force avi.samplerate in
   let converter = Audio_converter.Samplerate.create channels in
@@ -158,8 +158,8 @@ let writer avi { Encoder.capabilities; sink; _ } =
     samplerate;
   let header = Avi.header ~width ~height ~channels ~samplerate () in
   let index =
-    match sink.Encoder.seek with
-      | Some seek when Encoder.file_form capabilities ->
+    match Encoder.file_seek creation with
+      | Some seek ->
           Some
             ( seek,
               {

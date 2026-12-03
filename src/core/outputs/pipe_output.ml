@@ -513,6 +513,7 @@ class file_output ?clock ~format_val p =
     inherit [out_channel] file_output_base p
     method private create_writer = create_writer format_val
     val mutable file_capabilities = Encoder.fresh_stream
+    val mutable regular_file = false
     method! private capabilities = file_capabilities
 
     (* An appended file is opened without O_APPEND, at its end: its writer may
@@ -528,12 +529,9 @@ class file_output ?clock ~format_val p =
       in
       let existing = if regular then out_channel_length channel else 0 in
       if appending && regular then seek_out channel existing;
+      regular_file <- regular;
       file_capabilities <-
-        {
-          Encoder.fresh_stream with
-          seekable = regular;
-          continuing = appending && 0 < existing;
-        };
+        { Encoder.fresh_stream with continuing = appending && 0 < existing };
       channel
 
     method! private sink =
@@ -556,7 +554,7 @@ class file_output ?clock ~format_val p =
                 in
                 Bytes.sub_string buffer 0 (fill 0)))
       in
-      let seekable = file_capabilities.Encoder.seekable in
+      let seekable = regular_file in
       {
         (base#sink) with
         Encoder.name = Atomic.get current_filename;
@@ -611,7 +609,6 @@ let new_file_output ?clock p =
   let capabilities =
     {
       Encoder.fresh_stream with
-      seekable = true;
       continuing = Lang.to_bool (List.assoc "append" p);
     }
   in

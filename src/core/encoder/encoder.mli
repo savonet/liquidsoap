@@ -168,7 +168,6 @@ type sink = {
 
 (** What the destination is, known when a writer is created. *)
 type capabilities = {
-  seekable : bool;
   continuing : bool;  (** It holds a stream that this writer extends. *)
   live : bool;  (** Readers start in the middle of the stream. *)
   segmented : bool;  (** The output cuts the stream into segments. *)
@@ -231,16 +230,16 @@ val supported : format -> bool
     [Not_found] when none does. *)
 val create_writer : format -> creation -> writer
 
-(** Whether a destination takes the file form of a format: a file written from
-    its first byte, whose writer can come back to complete what describes the
-    whole stream. *)
-val file_form : capabilities -> bool
+(** The sink's seek when the destination takes the file form of a format: a file
+    written from its first byte, whose writer can come back to complete what
+    describes the whole stream. *)
+val file_seek : creation -> (int -> unit) option
 
 (** The ID3v2 tag an MPEG audio stream starts with for that [id3v2] parameter:
     by default on a file only; empty for none. An explicit tag is dropped, with
     a log, on a writer extending an existing file. *)
 val id3v2_tag :
-  capabilities:capabilities ->
+  creation ->
   int option Encoder_formats.adaptable ->
   Frame.Metadata.Export.t ->
   string

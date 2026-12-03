@@ -244,7 +244,6 @@ type sink = {
 }
 
 type capabilities = {
-  seekable : bool;
   continuing : bool;
   live : bool;
   segmented : bool;
@@ -252,13 +251,7 @@ type capabilities = {
 }
 
 let fresh_stream =
-  {
-    seekable = false;
-    continuing = false;
-    live = false;
-    segmented = false;
-    shared = false;
-  }
+  { continuing = false; live = false; segmented = false; shared = false }
 
 let live_stream = { fresh_stream with live = true }
 let segmented = { fresh_stream with segmented = true }
@@ -341,13 +334,15 @@ let create_writer format =
 
 (* The file form of a format that has one: a file written from its first byte,
    whose writer can come back to complete what describes the whole stream. *)
-let file_form { seekable; continuing; _ } = seekable && not continuing
+let file_seek { capabilities; sink; _ } =
+  if capabilities.continuing then None else sink.seek
+
 let log = Log.make ["encoder"]
 
 (* The ID3v2 tag an MPEG audio stream starts with: by default on a file only,
    never in the middle of an extended file. *)
-let id3v2_tag ~capabilities (id3v2 : int option Encoder_formats.adaptable)
-    metadata =
+let id3v2_tag ({ capabilities; _ } as creation)
+    (id3v2 : int option Encoder_formats.adaptable) metadata =
   let version =
     match id3v2 with
       | `Explicit (Some _) when capabilities.continuing ->
@@ -356,7 +351,7 @@ let id3v2_tag ~capabilities (id3v2 : int option Encoder_formats.adaptable)
              extended file.";
           None
       | `Explicit version -> version
-      | `Default -> if file_form capabilities then Some 3 else None
+      | `Default -> if file_seek creation <> None then Some 3 else None
   in
   match version with
     | None -> ""

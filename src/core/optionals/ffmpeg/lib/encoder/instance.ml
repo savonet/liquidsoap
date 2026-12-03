@@ -774,7 +774,7 @@ let fragmented (format : F.t) =
    only; an explicit one is written at the start of a stream, dropped on a
    continuing sink, where it would land in the middle of the file, and in HLS,
    whose segments carry their own ID3 tags. *)
-let mp3_preambles ~capabilities ({ F.opts; _ } as format) =
+let mp3_preambles ~capabilities ~file ({ F.opts; _ } as format) =
   if format.F.format <> Some "mp3" then format
   else (
     let keys = ["id3v2_version"; "write_xing"] in
@@ -789,7 +789,7 @@ let mp3_preambles ~capabilities ({ F.opts; _ } as format) =
              middle of the extended file.";
         disable opts)
       else if capabilities.Encoder.segmented then disable opts
-      else if Encoder.file_form capabilities then opts
+      else if file then opts
       else
         List.fold_left
           (fun opts key ->
@@ -801,7 +801,7 @@ let mp3_preambles ~capabilities ({ F.opts; _ } as format) =
 (* The options a destination decides: the mp3 muxer's preambles, and fragments
    for an ISO container that is not a file. *)
 let for_destination ~capabilities ~file format =
-  let format = mp3_preambles ~capabilities format in
+  let format = mp3_preambles ~capabilities ~file format in
   if file then format else fragmented format
 
 let hls_defaults ~segment_duration (format : F.t) =
@@ -832,7 +832,7 @@ let hls_defaults ~segment_duration (format : F.t) =
   let interleaved =
     match format.interleaved with `Default -> `False | v -> v
   in
-  mp3_preambles ~capabilities:Encoder.segmented
+  mp3_preambles ~capabilities:Encoder.segmented ~file:false
     { format with opts; streams; interleaved; output = `Stream }
 
 (* The init segment of a fragmented MP4 container: its boxes before the first
@@ -1068,7 +1068,9 @@ let () =
   Plug.register Encoder.plug "ffmpeg" ~doc:"FFmpeg encoder." (function
     | Encoder.Ffmpeg format ->
         Some
-          (fun { Encoder.pos; name; capabilities; sink; initial_metadata } ->
+          (fun ({ Encoder.pos; name; capabilities; sink; initial_metadata } as
+                creation)
+          ->
             (* A muxer that needs no file (image2, segment, hls, tee) opens
                its own files, from the output's file name. *)
             let opens_its_files =
@@ -1086,9 +1088,7 @@ let () =
             in
             (* A file written from its first byte: the muxer writes and seeks
                in the sink itself, and completes its header at the end. *)
-            let file =
-              Encoder.file_form capabilities && sink.Encoder.seek <> None
-            in
+            let file = Encoder.file_seek creation <> None in
             let direct =
               if file && not opens_its_files then Some sink else None
             in

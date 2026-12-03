@@ -51,13 +51,14 @@ let comments ~tags metadata =
   in
   ("ENCODER", Configure.vendor) :: List.filter legal tags
 
-let writer flac { Encoder.capabilities; sink; initial_metadata; _ } =
+let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
   let metadata =
     Frame.Metadata.to_list (Frame.Metadata.Export.to_metadata initial_metadata)
   in
   (* The file form: tags, a cover, and a STREAMINFO block completed at the
      end. *)
-  let file_form = Encoder.file_form capabilities in
+  let file_seek = Encoder.file_seek creation in
+  let file_form = file_seek <> None in
   let picture =
     if file_form then
       Option.map
@@ -99,8 +100,8 @@ let writer flac { Encoder.capabilities; sink; initial_metadata; _ } =
       | None -> bytes
   in
   let seek, tell =
-    match sink.Encoder.seek with
-      | Some seek when file_form ->
+    match file_seek with
+      | Some seek ->
           ( Some
               (fun offset ->
                 sink.Encoder.write (take ());

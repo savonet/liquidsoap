@@ -33,14 +33,14 @@ let shine_delay = 528
 (* Samples of delay of an mp3 decoder's synthesis filter. *)
 let mp3_decoder_delay = 529
 
-let writer shine { Encoder.capabilities; sink; initial_metadata; _ } =
+let writer shine ({ Encoder.sink; initial_metadata; _ } as creation) =
   let channels = shine.channels in
   let samplerate = Deferred.force shine.samplerate in
-  let tag = Encoder.id3v2_tag ~capabilities shine.id3v2 initial_metadata in
+  let tag = Encoder.id3v2_tag creation shine.id3v2 initial_metadata in
   (* The file form: libshine writes no encoder-information frame. *)
   let info_frame =
-    match sink.Encoder.seek with
-      | Some seek when Encoder.file_form capabilities ->
+    match Encoder.file_seek creation with
+      | Some seek ->
           Some
             ( seek,
               Mpeg_info_frame.create ~samplerate ~channels

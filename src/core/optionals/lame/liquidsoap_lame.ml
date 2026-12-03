@@ -76,11 +76,11 @@ let () =
     enc
   in
   let mp3_encoder mp3
-      { Encoder.capabilities; sink; initial_metadata = metadata; _ } =
+      ({ Encoder.sink; initial_metadata = metadata; _ } as creation) =
     (* The file form: a tag, and a frame describing the whole stream, which a
        reader in the middle of a stream or of an appended file must not get. *)
-    let file_form = Encoder.file_form capabilities in
-    let enc = create_encoder ~info_frame:file_form mp3 in
+    let file_seek = Encoder.file_seek creation in
+    let enc = create_encoder ~info_frame:(file_seek <> None) mp3 in
     let channels = if mp3.Mp3_format.stereo then 2 else 1 in
     (* Lame accepts data of a fixed length.. *)
     let frame_size = Frame.main_of_audio (Lame.frame_size enc) in
@@ -91,12 +91,12 @@ let () =
            ())
     in
     let encoded = Strings.Mutable.empty () in
-    let tag = Encoder.id3v2_tag ~capabilities mp3.id3v2 metadata in
+    let tag = Encoder.id3v2_tag creation mp3.id3v2 metadata in
     Strings.Mutable.add encoded tag;
     (* LAME's placeholder is the first frame, right after the tag. *)
     let write_info_frame () =
-      match sink.Encoder.seek with
-        | Some seek when file_form ->
+      match file_seek with
+        | Some seek ->
             let frame = Lame.lametag_frame enc in
             if frame <> "" then (
               seek (String.length tag);
