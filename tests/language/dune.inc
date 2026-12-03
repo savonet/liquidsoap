@@ -167,6 +167,21 @@
   (run %{run_test} cue_test.liq liquidsoap cue_test.liq)))
 
 (rule
+ (alias test_deprecations_file)
+ (package liquidsoap)
+ (deps
+  deprecations_file.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  ../../doc/content/liq/deprecations.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} deprecations_file.liq liquidsoap deprecations_file.liq)))
+
+(rule
  (alias test_doc)
  (package liquidsoap)
  (deps
@@ -1167,6 +1182,7 @@
   (alias test_conversions)
   (alias test_cron)
   (alias test_cue_test)
+  (alias test_deprecations_file)
   (alias test_doc)
   (alias test_encoders)
   (alias test_error)

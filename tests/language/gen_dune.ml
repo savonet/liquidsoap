@@ -8,6 +8,9 @@ let test_name s =
 
 let excluded_files = ["test_write_cover.liq"; "test_cover.liq"]
 
+let extra_deps =
+  [("deprecations_file.liq", "../../doc/content/liq/deprecations.liq")]
+
 let () =
   let location = Sys.getcwd () in
   let tests =
@@ -29,11 +32,15 @@ let () =
   (package liquidsoap)
   (source_tree ../../src/libs)
   crontab_test_cases.json
-  ../test.liq
+  ../test.liq%s
   (:run_test ../run_test.exe))
  (action (run %%{run_test} %s liquidsoap %s)))
   |}
-        (test_name test) test test test)
+        (test_name test) test
+        (match List.assoc_opt test extra_deps with
+          | Some dep -> "\n  " ^ dep
+          | None -> "")
+        test test)
     tests
 
 let () =

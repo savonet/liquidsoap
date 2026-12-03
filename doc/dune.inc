@@ -700,6 +700,20 @@
    content/liq/decoder-openmpt.liq)))
 
 (rule
+ (alias test-doc-deprecations)
+ (package liquidsoap)
+ (deps
+  (alias_rec ../install)
+  (source_tree ../src/libs)
+  (:test_liq content/liq/deprecations.liq))
+ (action
+  (run
+   %{bin:liquidsoap}
+   --check
+   --no-fallible-check
+   content/liq/deprecations.liq)))
+
+(rule
  (alias test-doc-dump-hourly)
  (package liquidsoap)
  (deps
@@ -2894,6 +2908,7 @@
   (alias test-doc-crossfade)
   (alias test-doc-decoder-metadata-metaflac)
   (alias test-doc-decoder-openmpt)
+  (alias test-doc-deprecations)
   (alias test-doc-dump-hourly)
   (alias test-doc-dump-hourly2)
   (alias test-doc-dynamic-source)
