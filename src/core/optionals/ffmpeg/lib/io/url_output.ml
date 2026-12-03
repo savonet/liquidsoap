@@ -65,8 +65,8 @@ class url_output ~url ~format ~format_val ~restart_delay ~timeout ~self_sync p =
     (* A write waits on the peer, up to [timeout]. *)
     method! blocking_io = true
 
-    (* io.md §3: a write in progress is bounded by [timeout]; the open is not. *)
-    (* The trailer written at a stop survives a shutdown: only [timeout] bounds
+    (* io.md §3: a write in progress is bounded by [timeout]; the open is not.
+       The trailer written at a stop survives a shutdown: only [timeout] bounds
        it. *)
     method private interrupt attempt () =
       Atomic.get attempt.abort
@@ -299,8 +299,13 @@ let _ =
     (fun p ->
       let format_val = Lang.assoc "" 1 p in
       let format =
-        match Lang.to_format format_val with
-          | Encoder.Ffmpeg format -> format
+        match
+          Lang_encoder.output_format ~capabilities:Encoder.live_stream
+            format_val
+        with
+          | Encoder.Ffmpeg format ->
+              Instance.for_destination ~capabilities:Encoder.live_stream
+                ~file:false format
           | _ ->
               raise
                 (Error.Invalid_value

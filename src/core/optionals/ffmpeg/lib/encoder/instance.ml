@@ -734,6 +734,76 @@ let key_frame_defaults ~segment_duration (encoded : F.encoded) (video : F.video)
   { encoded with options = `Video video; opts }
 
 (* encoder.md §3 step 2. *)
+(* An ISO file that is not a file written from its first byte can only be
+   read when fragmented: a movie box first, then fragments that start at a key
+   frame of the video, or of one second of audio. Explicit [movflags] are the
+   script's. *)
+let fragmented (format : F.t) =
+  let iso =
+    match format.format with
+      | Some muxer -> List.mem muxer F.iso_family
+      | None -> false
+  in
+  let has_video =
+    List.exists
+      (function
+        | _, `Encode { F.options = `Video _; _ } -> true
+        | field, `Copy _ -> String.starts_with ~prefix:"video" field
+        | _ -> false)
+      format.streams
+  in
+  if (not iso) || List.mem_assoc "movflags" format.opts then format
+  else if has_video then
+    {
+      format with
+      opts =
+        F.set format.opts "movflags"
+          (`String "+frag_keyframe+empty_moov+default_base_moof");
+    }
+  else
+    {
+      format with
+      opts =
+        F.set
+          (F.set format.opts "movflags"
+             (`String "+empty_moov+default_base_moof"))
+          "frag_duration" (`Int 1_000_000);
+    }
+
+(* The mp3 muxer's preambles (encoder.md §3.5 item 5): by default on a file
+   only; an explicit one is written at the start of a stream, dropped on a
+   continuing sink, where it would land in the middle of the file, and in HLS,
+   whose segments carry their own ID3 tags. *)
+let mp3_preambles ~capabilities ({ F.opts; _ } as format) =
+  if format.F.format <> Some "mp3" then format
+  else (
+    let keys = ["id3v2_version"; "write_xing"] in
+    let disable opts =
+      List.fold_left (fun opts key -> F.set opts key (`Int 0)) opts keys
+    in
+    let opts =
+      if capabilities.Encoder.continuing then (
+        if List.exists (fun key -> List.mem_assoc key opts) keys then
+          (Log.make ["ffmpeg"; "encoder"])#important
+            "Not writing an ID3v2 tag or a Xing frame: they would land in the \
+             middle of the extended file.";
+        disable opts)
+      else if capabilities.Encoder.segmented then disable opts
+      else if Encoder.file_form capabilities then opts
+      else
+        List.fold_left
+          (fun opts key ->
+            if List.mem_assoc key opts then opts else F.set opts key (`Int 0))
+          opts keys
+    in
+    { format with F.opts })
+
+(* The options a destination decides: the mp3 muxer's preambles, and fragments
+   for an ISO container that is not a file. *)
+let for_destination ~capabilities ~file format =
+  let format = mp3_preambles ~capabilities format in
+  if file then format else fragmented format
+
 let hls_defaults ~segment_duration (format : F.t) =
   let default key value opts =
     if List.mem_assoc key opts then opts else F.set opts key (`String value)
@@ -762,7 +832,8 @@ let hls_defaults ~segment_duration (format : F.t) =
   let interleaved =
     match format.interleaved with `Default -> `False | v -> v
   in
-  { format with opts; streams; interleaved; output = `Stream }
+  mp3_preambles ~capabilities:Encoder.segmented
+    { format with opts; streams; interleaved; output = `Stream }
 
 (* The init segment of a fragmented MP4 container: its boxes before the first
    fragment's. *)
@@ -993,73 +1064,11 @@ let create ?interrupt ?direct ?filename ~pos ~name metadata format =
     restart_offset = (fun () -> t.returned_link_start);
   }
 
-(* An ISO file that is not a file written from its first byte can only be
-   read when fragmented: a movie box first, then fragments that start at a key
-   frame of the video, or of one second of audio. Explicit [movflags] are the
-   script's. *)
-let fragmented (format : F.t) =
-  let iso =
-    match format.format with
-      | Some muxer -> List.mem muxer F.iso_family
-      | None -> false
-  in
-  let has_video =
-    List.exists
-      (function
-        | _, `Encode { F.options = `Video _; _ } -> true
-        | field, `Copy _ -> String.starts_with ~prefix:"video" field
-        | _ -> false)
-      format.streams
-  in
-  if (not iso) || List.mem_assoc "movflags" format.opts then format
-  else if has_video then
-    {
-      format with
-      opts =
-        F.set format.opts "movflags"
-          (`String "+frag_keyframe+empty_moov+default_base_moof");
-    }
-  else
-    {
-      format with
-      opts =
-        F.set
-          (F.set format.opts "movflags"
-             (`String "+empty_moov+default_base_moof"))
-          "frag_duration" (`Int 1_000_000);
-    }
-
-(* The mp3 muxer's preambles (encoder.md §3.5 item 5): by default on a file
-   only; an explicit one is written at the start of a stream, and dropped on a
-   continuing sink, where it would land in the middle of the file. *)
-let mp3_preambles ~capabilities ({ F.opts; _ } as format) =
-  let keys = ["id3v2_version"; "write_xing"] in
-  let opts =
-    if capabilities.Encoder.continuing then (
-      if List.exists (fun key -> List.mem_assoc key opts) keys then
-        (Log.make ["ffmpeg"; "encoder"])#important
-          "Not writing an ID3v2 tag or a Xing frame: they would land in the \
-           middle of the extended file.";
-      List.fold_left (fun opts key -> F.set opts key (`Int 0)) opts keys)
-    else if Encoder.file_form capabilities then opts
-    else
-      List.fold_left
-        (fun opts key ->
-          if List.mem_assoc key opts then opts else F.set opts key (`Int 0))
-        opts keys
-  in
-  { format with F.opts }
-
 let () =
   Plug.register Encoder.plug "ffmpeg" ~doc:"FFmpeg encoder." (function
     | Encoder.Ffmpeg format ->
         Some
           (fun { Encoder.pos; name; capabilities; sink; initial_metadata } ->
-            let format =
-              match format.F.format with
-                | Some "mp3" -> mp3_preambles ~capabilities format
-                | _ -> format
-            in
             (* A muxer that needs no file (image2, segment, hls, tee) opens
                its own files, from the output's file name. *)
             let opens_its_files =
@@ -1084,10 +1093,14 @@ let () =
               if file && not opens_its_files then Some sink else None
             in
             let format =
+              for_destination ~capabilities ~file:(file || opens_its_files)
+                format
+            in
+            let format =
               match sink.Encoder.name with
                 | Some filename when opens_its_files ->
                     { format with F.output = `Url filename }
-                | _ -> if file then format else fragmented format
+                | _ -> format
             in
             Encoder.writer_of_encoder
               (create ?direct ?filename:sink.Encoder.name ~pos ~name

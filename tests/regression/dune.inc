@@ -2708,6 +2708,28 @@
   (run %{run_test} harbor_source_relay liquidsoap harbor_source_relay.liq)))
 
 (rule
+ (alias test_hls_ffmpeg_mp3_preamble)
+ (package liquidsoap)
+ (deps
+  hls_ffmpeg_mp3_preamble.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   hls_ffmpeg_mp3_preamble
+   liquidsoap
+   hls_ffmpeg_mp3_preamble.liq)))
+
+(rule
  (alias test_image_annotate_position)
  (package liquidsoap)
  (deps
@@ -3134,6 +3156,28 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} output_time_thread liquidsoap output_time_thread.liq)))
+
+(rule
+ (alias test_output_url_destination)
+ (package liquidsoap)
+ (deps
+  output_url_destination.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   output_url_destination
+   liquidsoap
+   output_url_destination.liq)))
 
 (rule
  (alias test_playlist-id)
@@ -4624,6 +4668,7 @@
   (alias test_flac_file_form)
   (alias test_flac_refused)
   (alias test_harbor_source_relay)
+  (alias test_hls_ffmpeg_mp3_preamble)
   (alias test_image_annotate_position)
   (alias test_infallible-shutdown)
   (alias test_infallible_stays_full)
@@ -4646,6 +4691,7 @@
   (alias test_output_on_track)
   (alias test_output_reopen_on_error_delay)
   (alias test_output_time_thread)
+  (alias test_output_url_destination)
   (alias test_playlist-id)
   (alias test_position_callbacks_order)
   (alias test_probes_change_nothing)

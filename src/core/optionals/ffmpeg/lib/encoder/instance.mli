@@ -37,3 +37,12 @@ val create :
   Frame.Metadata.Export.t ->
   Liquidsoap_ffmpeg_formats.Encoder_format.t ->
   Encoder.encoder
+
+(** The format for a destination: the options it decides (encoder.md §3.5), for
+    a writer that does not go through the plug-in. [file] is a file written from
+    its first byte. *)
+val for_destination :
+  capabilities:Encoder.capabilities ->
+  file:bool ->
+  Liquidsoap_ffmpeg_formats.Encoder_format.t ->
+  Liquidsoap_ffmpeg_formats.Encoder_format.t
