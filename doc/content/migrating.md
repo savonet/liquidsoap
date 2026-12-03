@@ -129,6 +129,16 @@ o = output.icecast(%mp3, mount="radio", s)
 o.on_stop(synchronous=true, on_stop)
 ```
 
+### Keeping deprecated APIs while porting
+
+[deprecations.liq](https://github.com/savonet/liquidsoap/blob/main/doc/content/liq/deprecations.liq) brings back the removed deprecated functions and the `on_start`, `on_stop`, `on_connect`, `on_disconnect`, `on_error`, `on_reopen` and `on_socket` operator arguments. Copy it next to your script and include it:
+
+```liquidsoap
+%include "deprecations.liq"
+```
+
+Each use logs a warning, so the script can be ported one warning at a time. The file leaves out `set`, `get`, `json.parse(default=...)` and `of_json`, which need the replacements above, and the `on_connect` and `on_disconnect` arguments of `output.harbor`, whose callbacks now receive a listener record.
+
 ### `output.harbor` authentication
 
 The `user` and `password` parameters have been removed from `output.harbor`.
