@@ -5,25 +5,26 @@ type candidate = { offset : int; header : string }
    first stream start. *)
 type t = { candidates : candidate list; header : string option }
 
-type chunk = {
-  restart : int option;
-  access_points : int list;
-  stream_header : string;
-}
+(* [restart] is a stream start's offset with its header. *)
+type chunk = { restart : (int * string) option; access_points : int list }
 
 let empty = { candidates = []; header = None }
 
 let chunk (encoder : Encoder.encoder) data =
   {
-    restart = encoder.restart_offset ();
+    restart =
+      Option.map
+        (fun offset -> (offset, Strings.to_string (encoder.header ())))
+        (encoder.restart_offset ());
     access_points =
       (match encoder.access_points with
         | Some access_points -> access_points ()
         | None -> if Strings.is_empty data then [] else [0]);
-    stream_header = Strings.to_string (encoder.header ());
   }
 
-let append t ~tail { restart; access_points; stream_header } =
+let append t ~tail { restart; access_points } =
+  let stream_header = Option.map snd restart in
+  let restart = Option.map fst restart in
   let points =
     List.sort_uniq Int.compare
       (Option.to_list restart
@@ -34,7 +35,7 @@ let append t ~tail { restart; access_points; stream_header } =
       if Some point = restart then
         {
           candidates = { offset = tail + point; header = "" } :: t.candidates;
-          header = Some stream_header;
+          header = stream_header;
         }
       else (
         match t.header with
