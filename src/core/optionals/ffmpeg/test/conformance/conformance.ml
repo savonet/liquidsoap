@@ -1430,7 +1430,8 @@ def on_connect() =
     shutdown()
   end
 end
-s = input.ffmpeg(timeout=1., on_connect=on_connect, format="mpegts", "tcp://127.0.0.1:%d")
+s = input.ffmpeg(timeout=1., format="mpegts", "tcp://127.0.0.1:%d")
+s.on_connect(synchronous=true, on_connect)
 output.dummy(fallible=true, s)
 thread.run(delay=20., fun () -> begin print("<io: no reconnect>"); shutdown() end)
 |}
