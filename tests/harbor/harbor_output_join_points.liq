@@ -10,7 +10,7 @@
 port = 18116
 
 def chained(mount, encoder) =
-  s = insert_metadata(sine())
+  s = sine()
   thread.run(
     every=1.,
     fun () -> s.insert_metadata([("title", "#{random.int(max=1000000)}")])

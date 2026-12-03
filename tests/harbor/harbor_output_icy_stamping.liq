@@ -7,7 +7,7 @@
 port = 18115
 metaint = 1000
 byte_rate = 16000
-s = insert_metadata(sine())
+s = sine()
 o =
   output.harbor(
     port=port,

@@ -7,7 +7,7 @@
 # encoder's header once.
 port = 18121
 metaint = 2000
-s = insert_metadata(sine())
+s = sine()
 title = ref(0)
 thread.run(
   every=1.,

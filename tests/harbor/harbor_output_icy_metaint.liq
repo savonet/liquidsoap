@@ -3,7 +3,7 @@
 # ICY blocks fall exactly every `metaint` stream bytes: the first one carries
 # the title, the next one is empty since the title did not change.
 port = 18101
-s = insert_metadata(sine())
+s = sine()
 
 o = output.harbor(port=port, mount="icy.mp3", metaint=1024, burst=null, %mp3, s)
 

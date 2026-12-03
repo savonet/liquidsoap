@@ -15,7 +15,7 @@ large_preroll =
     list.init(13, fun (_) -> ())
   )
 
-s = insert_metadata(sine())
+s = sine()
 thread.run(delay=1., every=1., fun () -> s.insert_metadata([("title", "Live")]))
 
 def accept(l) =

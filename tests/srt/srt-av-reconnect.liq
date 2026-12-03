@@ -13,13 +13,13 @@ output.srt(
     %audio(codec = "aac"),
     %video(codec = "mpeg2video")
   ),
-  mux_video(video=video.testsrc(), sine())
+  source.mux.video(video=video.testsrc(), sine())
 )
 i = input.srt(port=port)
 connections = ref(0)
 i.on_connect(synchronous=true, fun () -> connections := connections() + 1)
 selected = ref(0)
-f = fallback([i, mux_video(video=video.testsrc(), blank())])
+f = fallback([i, source.mux.video(video=video.testsrc(), blank())])
 f.on_track(
   synchronous=true,
   fun (_) -> if i.is_ready() then selected := selected() + 1 end
