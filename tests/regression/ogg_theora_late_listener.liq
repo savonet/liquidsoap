@@ -21,10 +21,10 @@ output.harbor(
 )
 
 def check() =
-  path = file.temp(cleanup=true, "ogg_theora_late_listener", ".ogg")
+  capture = file.temp(cleanup=true, "ogg_theora_late_listener", ".ogg")
   ignore(
     process.run(
-      "curl -s -m 4 -o #{process.quote(path)} http://127.0.0.1:#{
+      "curl -s -m 4 -o #{process.quote(capture)} http://127.0.0.1:#{
         port
       }/video.ogg"
     )
@@ -36,7 +36,7 @@ def check() =
       string.trim(
         process.read(
           "ffprobe -v error -select_streams v -show_entries \
-           frame=key_frame,pts_time -of csv=p=0 #{process.quote(path)}"
+           frame=key_frame,pts_time -of csv=p=0 #{process.quote(capture)}"
         )
       )
     )
@@ -47,7 +47,7 @@ def check() =
     list.length(images) < 2
   then
     test.fail(
-      "#{list.length(images)} image(s) decoded from #{file.size(path)} bytes"
+      "#{list.length(images)} image(s) decoded from #{file.size(capture)} bytes"
     )
   elsif
     float_of_string(list.nth(default="0", first, 1)) == 0.

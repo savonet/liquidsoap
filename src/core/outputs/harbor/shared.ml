@@ -1,13 +1,7 @@
-(* What admissions and delivery passes read without a lock: output starts and
-   markers, newest first. The streaming clock publishes a new snapshot before
-   appending the bytes it points to, so a reader that took the tail first
-   keeps only entries at or below it. *)
-type snapshot = {
-  epoch : int;
-  starts : int list;
-  stream_start : int option;
-  markers : (int * Icy.event) list;
-}
+(* What admissions and delivery passes read without a lock: where listeners
+   can start, and markers, newest first. The streaming clock publishes a new
+   snapshot before appending the bytes it points to. *)
+type snapshot = { records : Shared_stream.t; markers : (int * Icy.event) list }
 
 (* [lock] serialises the encoder's use with its stop, and the store's
    writes. A listener joining while [held] gets no burst. *)
@@ -23,12 +17,7 @@ type t = {
   mutable encoder : Encoder.encoder option;
 }
 
-(* [access_points] are the offsets in [data] at which a listener can start. *)
-type encoded = {
-  data : Strings.t;
-  restart : int option;
-  access_points : int list;
-}
+type encoded = { data : Strings.t; chunk : Shared_stream.chunk option }
 
 let create ~factory ~buffer ~burst ~metaint () =
   {
@@ -38,14 +27,13 @@ let create ~factory ~buffer ~burst ~metaint () =
     held = Atomic.make false;
     metaint;
     store = Store.create ~retain:buffer ();
-    snapshot =
-      Atomic.make { epoch = 0; starts = []; stream_start = None; markers = [] };
+    snapshot = Atomic.make { records = Shared_stream.empty; markers = [] };
     lock = Mutex.create ();
     encoder = None;
   }
 
 let newest_start snapshot ~tail =
-  match snapshot.starts with start :: _ -> start | [] -> tail
+  Option.value ~default:tail (Shared_stream.newest snapshot.records)
 
 let rec marker_at markers offset =
   match markers with
@@ -57,30 +45,25 @@ let rec marker_at markers offset =
    effect at its start. *)
 let prune t snapshot =
   let window = newest_start snapshot ~tail:max_int - t.buffer in
-  let starts = List.filter (fun start -> start >= window) snapshot.starts in
+  let records = Shared_stream.prune snapshot.records ~window in
   let rec markers = function
     | [] -> []
     | ((position, _) as marker) :: rest ->
         if position <= window then [marker] else marker :: markers rest
   in
-  { snapshot with starts; markers = markers snapshot.markers }
+  { records; markers = markers snapshot.markers }
 
-let append t { data; restart; access_points } =
+let append t { data; chunk } =
   let tail = Store.tail t.store in
   let snapshot = Atomic.get t.snapshot in
   let snapshot =
-    match restart with
-      | Some offset -> { snapshot with stream_start = Some (tail + offset) }
+    match chunk with
+      | Some chunk ->
+          {
+            snapshot with
+            records = Shared_stream.append snapshot.records ~tail chunk;
+          }
       | None -> snapshot
-  in
-  let snapshot =
-    {
-      snapshot with
-      starts =
-        List.rev_append
-          (List.map (fun offset -> tail + offset) access_points)
-          snapshot.starts;
-    }
   in
   Atomic.set t.snapshot (prune t snapshot);
   Strings.iter
@@ -88,16 +71,8 @@ let append t { data; restart; access_points } =
       Store.append t.store (Bytes.unsafe_of_string bytes) offset length)
     data
 
-(* What an encoder just returned, with where a listener can start in it. *)
-let encoded (encoder : Encoder.encoder) data =
-  {
-    data;
-    restart = encoder.restart_offset ();
-    access_points =
-      (match encoder.access_points with
-        | Some access_points -> access_points ()
-        | None -> if Strings.is_empty data then [] else [0]);
-  }
+let encoded encoder data =
+  { data; chunk = Some (Shared_stream.chunk encoder data) }
 
 let start t ~name ~last =
   Mutex.protect t.lock (fun () ->
@@ -110,9 +85,7 @@ let start t ~name ~last =
       let tail = Store.tail t.store in
       Atomic.set t.snapshot
         {
-          epoch = tail;
-          starts = [];
-          stream_start = None;
+          records = Shared_stream.empty;
           markers =
             (match last with Some (_, event) -> [(tail, event)] | None -> []);
         })
@@ -134,7 +107,7 @@ let encode t frame =
   Atomic.set t.held false;
   Mutex.protect t.lock (fun () ->
       match t.encoder with
-        | None -> { data = Strings.empty; restart = None; access_points = [] }
+        | None -> { data = Strings.empty; chunk = None }
         | Some encoder -> encoded encoder (encoder.Encoder.encode frame))
 
 let send t encoded = Mutex.protect t.lock (fun () -> append t encoded)
@@ -151,48 +124,25 @@ let metadata t metadata event =
         | Some encoder -> encoder.Encoder.encode_metadata metadata
         | None -> ())
 
-(* The encoder's first byte is a candidate only when it reports a stream start
-   there: its first output may begin with header pages it does not report. *)
-let join_offset t snapshot ~tail ~burst =
+(* With no history, a listener waits for the first candidate written from the
+   tail on: the tail is not in general a place where a decoder can start. *)
+let start_point t snapshot ~tail ~burst =
   match burst with
-    | Some burst when not (Atomic.get t.held) -> (
+    | Some history when history > 0 && not (Atomic.get t.held) -> (
         let window = newest_start snapshot ~tail - t.buffer in
-        let lowest, stream_start =
-          match snapshot.stream_start with
-            | Some start -> (max snapshot.epoch start, [start])
-            | None -> (snapshot.epoch, [])
-        in
-        let candidate offset =
-          offset >= lowest && offset >= window && offset <= tail
-          && (offset <> snapshot.epoch
-             || snapshot.stream_start = Some snapshot.epoch)
-        in
-        let candidates =
-          List.sort_uniq
-            (fun a b -> compare b a)
-            (List.filter candidate (stream_start @ snapshot.starts))
-        in
-        match List.find_opt (fun c -> c <= tail - burst) candidates with
-          | Some offset -> offset
-          | None -> (
-              match List.rev candidates with
-                | oldest :: _ -> oldest
-                | [] -> tail))
-    | _ -> tail
+        match Shared_stream.choose snapshot.records ~tail ~window ~history with
+          | Some candidate -> `Joined candidate
+          | None -> `Waiting tail)
+    | _ -> `Waiting tail
 
-(* A preroll owed before the listener joins the stream, with the header and
-   epoch of the encoder at admission: encoder code never runs in a delivery
-   pass, where the join happens. *)
-type preroll = {
-  data : string;
-  mutable sent : int;
-  header : string;
-  epoch : int;
-}
+type preroll = { data : string; mutable sent : int }
 
-(* A listener owes its preroll, or has joined the stream and reads it from
-   [offset]. *)
-type progress = Prerolling of preroll | Joined of { mutable offset : int }
+(* A listener owes its preroll, waits for a candidate written from [from], or
+   has joined the stream and reads it from [offset]. *)
+type progress =
+  | Prerolling of preroll
+  | Waiting of { from : int }
+  | Joined of { mutable offset : int }
 
 (* [carried] holds the unsent initial bytes, or the rest of a block of which
    only part was accepted; it goes out before any further stream byte. *)
@@ -205,8 +155,6 @@ type listener = {
   mutable position : Icy.position;
 }
 
-type join_point = { offset : int; header : string; snapshot : snapshot }
-
 type segment =
   | Carried of int
   | Block of string * Icy.position
@@ -218,6 +166,8 @@ let pending t listener =
   ||
     match listener.progress with
     | Prerolling _ -> true
+    | Waiting { from } ->
+        Shared_stream.first_from (Atomic.get t.snapshot).records from <> None
     | Joined joined -> joined.offset < Store.tail t.store
 
 let commit listener segments accepted =
@@ -242,55 +192,48 @@ let commit listener segments accepted =
         let sent = min accepted length in
         (match listener.progress with
           | Joined joined -> joined.offset <- joined.offset + sent
-          | Prerolling _ -> ());
+          | Prerolling _ | Waiting _ -> ());
         listener.position <- Icy.advance listener.position sent;
         go (accepted - sent) rest
     | Preroll length :: rest ->
         let sent = min accepted length in
         (match listener.progress with
           | Prerolling preroll -> preroll.sent <- preroll.sent + sent
-          | Joined _ -> ());
+          | Waiting _ | Joined _ -> ());
         listener.position <- Icy.advance listener.position sent;
         go (accepted - sent) rest
   in
   go accepted segments
 
-(* The join point and header of a listener whose preroll is sent, its burst
-   shortened by the preroll as Icecast does with intros: [None] when the
-   encoder restarted since admission and the stream needs a header that is
-   no longer known. *)
-let join_point t preroll =
-  let tail = Store.tail t.store in
+(* The bytes a listener starting at [candidate] is sent first, from ICY
+   position [position]. *)
+let entry t snapshot ~icy ~position { Shared_stream.offset; header } =
+  if icy then
+    Icy.interleave ~metaint:t.metaint position
+      (marker_at snapshot.markers offset)
+      header
+  else (header, position)
+
+(* Joins once the listener's carried bytes are sent. *)
+let join_at t listener snapshot candidate =
+  let header, position =
+    entry t snapshot ~icy:listener.icy ~position:listener.position candidate
+  in
+  listener.progress <- Joined { offset = candidate.Shared_stream.offset };
+  listener.carried <- header;
+  listener.carried_offset <- 0;
+  listener.position <- position
+
+(* The burst of a listener whose preroll is sent is shortened by the preroll,
+   as Icecast does with intros. *)
+let finish_preroll t listener preroll =
   let snapshot = Atomic.get t.snapshot in
   let burst =
     Option.map (fun burst -> max 0 (burst - String.length preroll.data)) t.burst
   in
-  let offset = join_offset t snapshot ~tail ~burst in
-  if Some offset = snapshot.stream_start then
-    Some { offset; header = ""; snapshot }
-  else if snapshot.epoch = preroll.epoch || preroll.header = "" then
-    Some { offset; header = preroll.header; snapshot }
-  else None
-
-let finish_preroll t listener preroll =
-  match join_point t preroll with
-    | None ->
-        (Listener.log listener.base)#info
-          "Listener %s: encoder restarted during its preroll, disconnecting"
-          (Listener.info listener.base).peer;
-        Listener.mark_closed listener.base
-    | Some { offset; header; snapshot } ->
-        let header, position =
-          if listener.icy then
-            Icy.interleave ~metaint:t.metaint listener.position
-              (marker_at snapshot.markers offset)
-              header
-          else (header, listener.position)
-        in
-        listener.progress <- Joined { offset };
-        listener.carried <- header;
-        listener.carried_offset <- 0;
-        listener.position <- position
+  match start_point t snapshot ~tail:(Store.tail t.store) ~burst with
+    | `Joined candidate -> join_at t listener snapshot candidate
+    | `Waiting from -> listener.progress <- Waiting { from }
 
 (* Offers the carried bytes then the preroll, with empty ICY blocks where the
    position requires them, and joins the stream once all of it is accepted. *)
@@ -386,59 +329,63 @@ let flush_stream t listener ~offset ~scratch =
         | -1 -> Listener.mark_closed listener.base
         | accepted -> commit listener segments accepted))
 
+let flush_carried listener ~scratch =
+  let length =
+    min
+      (String.length listener.carried - listener.carried_offset)
+      (Bytes.length scratch)
+  in
+  Bytes.blit_string listener.carried listener.carried_offset scratch 0 length;
+  match Listener.write listener.base scratch 0 length with
+    | -1 -> Listener.mark_closed listener.base
+    | accepted -> commit listener [Carried length] accepted
+
+let flush_waiting t listener ~from ~scratch =
+  if listener.carried_offset < String.length listener.carried then
+    flush_carried listener ~scratch
+  else (
+    let snapshot = Atomic.get t.snapshot in
+    Option.iter
+      (join_at t listener snapshot)
+      (Shared_stream.first_from snapshot.records from))
+
 let flush t listener ~scratch =
   match listener.progress with
     | Prerolling preroll -> flush_preroll t listener preroll ~scratch
+    | Waiting { from } -> flush_waiting t listener ~from ~scratch
     | Joined { offset } -> flush_stream t listener ~offset ~scratch
 
 let join t ~head ~icy ~preroll base make =
   Mutex.protect t.lock (fun () ->
       match t.encoder with
         | None -> None
-        | Some encoder ->
-            let tail = Store.tail t.store in
-            let snapshot = Atomic.get t.snapshot in
+        | Some _ ->
             let listener =
-              match preroll with
-                | Some data when data <> "" ->
-                    {
-                      base;
-                      icy;
-                      progress =
-                        Prerolling
-                          {
-                            data;
-                            sent = 0;
-                            header =
-                              Strings.to_string (encoder.Encoder.header ());
-                            epoch = snapshot.epoch;
-                          };
-                      carried = head;
-                      carried_offset = 0;
-                      position = Icy.start;
-                    }
-                | _ ->
-                    let offset = join_offset t snapshot ~tail ~burst:t.burst in
-                    let header =
-                      if Some offset = snapshot.stream_start then ""
-                      else Strings.to_string (encoder.Encoder.header ())
-                    in
-                    let header, position =
-                      if icy then
-                        Icy.interleave ~metaint:t.metaint Icy.start
-                          (marker_at snapshot.markers offset)
-                          header
-                      else (header, Icy.start)
-                    in
-                    {
-                      base;
-                      icy;
-                      progress = Joined { offset };
-                      carried = head ^ header;
-                      carried_offset = 0;
-                      position;
-                    }
+              {
+                base;
+                icy;
+                progress = Waiting { from = 0 };
+                carried = head;
+                carried_offset = 0;
+                position = Icy.start;
+              }
             in
+            (match preroll with
+              | Some data when data <> "" ->
+                  listener.progress <- Prerolling { data; sent = 0 }
+              | _ -> (
+                  let tail = Store.tail t.store in
+                  let snapshot = Atomic.get t.snapshot in
+                  match start_point t snapshot ~tail ~burst:t.burst with
+                    | `Joined candidate ->
+                        let header, position =
+                          entry t snapshot ~icy ~position:Icy.start candidate
+                        in
+                        listener.progress <-
+                          Joined { offset = candidate.Shared_stream.offset };
+                        listener.carried <- head ^ header;
+                        listener.position <- position
+                    | `Waiting from -> listener.progress <- Waiting { from }));
             Some
               (make
                  ~pending:(fun () -> pending t listener)

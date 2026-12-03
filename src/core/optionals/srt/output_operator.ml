@@ -204,6 +204,11 @@ class output ~params ~write_timeout ~max_clients ~max_payload_delay ~format_val
     (** Streams of live peers, under [encoder_m]. *)
     val mutable streams : stream list = []
 
+    (** Where a peer can start in the encoder's output, and the bytes it was
+        given so far, under [encoder_m]. *)
+    val mutable records = Shared_stream.empty
+
+    val mutable encoded = 0
     val mutable connection = None
     method connection : stream Connection.connection = Option.get connection
 
@@ -298,31 +303,30 @@ class output ~params ~write_timeout ~max_clients ~max_payload_delay ~format_val
         | _, None ->
             let enc = factory self#id self#initial_metadata in
             encoder <- Some enc;
+            records <- Shared_stream.empty;
             List.iter (fun s -> s.joined <- true) streams;
             Some enc
 
-    (* A peer starts at a stream start, or at an access point after the
-       stream's header; it gets nothing before. *)
+    (* A peer starts at the first candidate after it arrived, with that
+       candidate's entry header; it gets nothing before. *)
     method private distribute enc data =
-      let restart = enc.Encoder.restart_offset () in
-      let access_point =
-        match enc.Encoder.access_points with
-          | Some access_points -> List.nth_opt (access_points ()) 0
-          | None -> if Strings.is_empty data then None else Some 0
-      in
-      let from offset =
-        Strings.sub data offset (Strings.length data - offset)
-      in
+      let tail = encoded in
+      records <-
+        Shared_stream.prune ~window:tail
+          (Shared_stream.append records ~tail (Shared_stream.chunk enc data));
+      encoded <- tail + Strings.length data;
+      let start = Shared_stream.first_from records tail in
       List.iter
         (fun stream ->
           let data =
             if stream.joined then Some data
-            else (
-              match (restart, access_point) with
-                | Some offset, _ -> Some (from offset)
-                | None, Some offset ->
-                    Some (Strings.append (enc.Encoder.header ()) (from offset))
-                | None, None -> None)
+            else
+              Option.map
+                (fun { Shared_stream.offset; header } ->
+                  let offset = offset - tail in
+                  Strings.append (Strings.of_string header)
+                    (Strings.sub data offset (Strings.length data - offset)))
+                start
           in
           Option.iter
             (fun data ->

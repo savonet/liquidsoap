@@ -89,6 +89,23 @@
    harbor_output_burst.liq)))
 
 (rule
+ (alias test_harbor_output_burst_null)
+ (package liquidsoap)
+ (deps
+  harbor_output_burst_null.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   harbor_output_burst_null.liq
+   liquidsoap
+   harbor_output_burst_null.liq)))
+
+(rule
  (alias test_harbor_output_clock)
  (package liquidsoap)
  (deps
@@ -787,6 +804,7 @@
   (alias test_harbor_output_accept)
   (alias test_harbor_output_auth)
   (alias test_harbor_output_burst)
+  (alias test_harbor_output_burst_null)
   (alias test_harbor_output_clock)
   (alias test_harbor_output_construction)
   (alias test_harbor_output_dedicated_chunks)
