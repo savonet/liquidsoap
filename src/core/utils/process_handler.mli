@@ -96,7 +96,8 @@ val set_priority : t -> Scheduler.priority -> unit
 val stop : t -> unit
 
 (** Send the process a termination signal, escalating to SIGKILL if it is still
-    running after a grace period. Cleanup happens asynchronously. *)
+    running after a grace period. Cleanup happens asynchronously. Does nothing
+    if the process has already exited. *)
 val kill : t -> unit
 
 (** Whether the process' stdin is closed: the process was stopped or has exited.

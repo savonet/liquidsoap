@@ -130,7 +130,7 @@ let terminate { p = { stdout; stdin; stderr }; reaped; terminated } =
 let kill t =
   Mutex.protect t.mutex (fun () ->
       match t.process with
-        | None -> raise Finished
+        | None -> ()
         | Some ({ in_pipe } as process) -> (
             (try terminate process with _ -> ());
             try ignore (Unix_utils.write in_pipe kill_c 0 1) with _ -> ()))
