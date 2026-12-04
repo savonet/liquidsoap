@@ -76,6 +76,11 @@ track; this repeats for every round.
   unless it ends with `late` or `track end`. Binding: the reasons.
 - K17: any number of readers get the same data at the same positions; each
   segment is produced once. Binding: the production count per segment is 1.
+- A source whose segment starts with data it held reads its sources at the
+  position where what it produces lands: a crossfade whose transition starts
+  inside a frame, with an incoming side delayed by a blank ending at any
+  sample of a frame, never empties the output's frame at the seam. Binding:
+  the output stops once, at the end.
 - K3: N probes of a source in a cycle, for N in 0, 1, 10, leave every
   counter, callback and selection below it identical. Binding: all of them.
 - A probe answer is delivered: after `more` or `new track`, the next request
@@ -336,6 +341,7 @@ too and only guards against a regression.
 | `track_callbacks_inner_first`               | K17: order of track callbacks                                   |                                              |
 | `switch_composition_pairs`                  | K10: the pair table                                             |                                              |
 | `probes_change_nothing`                     | K3: probes within a cycle                                       |                                              |
+| `GH5761`                                    | held data ahead of produced data, read positions                | yes                                          |
 
 Not covered by a check yet: for K17, the order of end-of-track callbacks and
 a callback that reads the source being produced.

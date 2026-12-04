@@ -85,12 +85,18 @@ source, an output tells its clock its position; every source read on its
 behalf in that cycle is read at that position. A source places its data for
 the tick in the frame: its first segment of the tick starts at the position
 of the request that produced it, and each later one where the previous one
-stopped. A request at a position the source's data for the tick already
+stopped. A source whose segment starts with data it held reads its own
+sources at the position where what it produces lands, past what it held, and
+puts the position back after. A request at a position the source's data for the tick already
 covers is served from that data, from that position; nothing is produced
 again. So readers of one source, in one cycle or in several, get the same
 data at the same positions, and none takes data another one will not see. A
 request before the start of the source's data for the tick gets that data
 from its start.
+
+Reason: sources read at the request's position while their data lands later
+place it ahead of the frame; the next request, made where the held and produced
+data actually ends, finds them out of step and gets nothing from them.
 
 Each reader takes what fits in the frame it is gathering and reports how
 much it used ([§5](#5-consumption)).
