@@ -732,7 +732,6 @@ let key_frame_defaults ~segment_duration (encoded : F.encoded) (video : F.video)
   in
   { encoded with options = `Video video; opts }
 
-(* encoder.md §3 step 2. *)
 (* An ISO file that is not a file written from its first byte can only be
    read when fragmented: a movie box first, then fragments that start at a key
    frame of the video, or of one second of audio. Explicit [movflags] are the
@@ -803,6 +802,7 @@ let for_destination ~capabilities ~file format =
   let format = mp3_preambles ~capabilities ~file format in
   if file then format else fragmented format
 
+(* encoder.md §3 step 2. *)
 let hls_defaults ~segment_duration (format : F.t) =
   let default key value opts =
     if List.mem_assoc key opts then opts else F.set opts key (`String value)

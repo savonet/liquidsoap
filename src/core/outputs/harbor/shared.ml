@@ -125,11 +125,12 @@ let metadata t metadata event =
         | None -> ())
 
 (* With no history, a listener waits for the first candidate written from the
-   tail on: the tail is not in general a place where a decoder can start. *)
+   tail on: the tail is not in general a place where a decoder can start. The
+   store keeps only the [buffer] bytes before the tail readable. *)
 let start_point t snapshot ~tail ~burst =
   match burst with
     | Some history when history > 0 && not (Atomic.get t.held) -> (
-        let window = newest_start snapshot ~tail - t.buffer in
+        let window = tail - t.buffer in
         match Shared_stream.choose snapshot.records ~tail ~window ~history with
           | Some candidate -> `Joined candidate
           | None -> `Waiting tail)
@@ -208,6 +209,7 @@ let commit listener segments accepted =
 (* The bytes a listener starting at [candidate] is sent first, from ICY
    position [position]. *)
 let entry t snapshot ~icy ~position { Shared_stream.offset; header } =
+  let header = Strings.to_string header in
   if icy then
     Icy.interleave ~metaint:t.metaint position
       (marker_at snapshot.markers offset)

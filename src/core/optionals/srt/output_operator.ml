@@ -324,7 +324,7 @@ class output ~params ~write_timeout ~max_clients ~max_payload_delay ~format_val
               Option.map
                 (fun { Shared_stream.offset; header } ->
                   let offset = offset - tail in
-                  Strings.append (Strings.of_string header)
+                  Strings.append header
                     (Strings.sub data offset (Strings.length data - offset)))
                 start
           in

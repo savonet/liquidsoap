@@ -1,51 +1,52 @@
-type candidate = { offset : int; header : string }
+type candidate = { offset : int; header : Strings.t }
 
-(* [candidates] are newest first. [header] is the one of the newest stream
-   start, for the access points that follow it; [None] before the writer's
-   first stream start. *)
-type t = { candidates : candidate list; header : string option }
+(* [header] is the current stream's, [None] before the writer's first stream
+   start, whose access points have no known header. *)
+type t = { candidates : candidate list; header : Strings.t option }
 
-(* [restart] is a stream start's offset with its header. *)
-type chunk = { restart : (int * string) option; access_points : int list }
+type chunk = {
+  restart : int option;
+  access_points : int list;
+  header : Strings.t;
+}
 
 let empty = { candidates = []; header = None }
 
+(* The header bytes come before the access points that follow them, so the
+   header read with a chunk holding access points is complete. *)
 let chunk (encoder : Encoder.encoder) data =
   {
-    restart =
-      Option.map
-        (fun offset -> (offset, Strings.to_string (encoder.header ())))
-        (encoder.restart_offset ());
+    restart = encoder.restart_offset ();
     access_points =
       (match encoder.access_points with
         | Some access_points -> access_points ()
         | None -> if Strings.is_empty data then [] else [0]);
+    header = encoder.header ();
   }
 
-let append t ~tail { restart; access_points } =
-  let stream_header = Option.map snd restart in
-  let restart = Option.map fst restart in
+(* Access points before a stream start in the same chunk belong to the
+   previous stream, whose header the records already hold. *)
+let append t ~tail { restart; access_points; header } =
   let points =
-    List.sort_uniq Int.compare
-      (Option.to_list restart
-      @ List.filter (fun point -> Some point <> restart) access_points)
+    List.sort_uniq Int.compare (Option.to_list restart @ access_points)
   in
-  List.fold_left
-    (fun t point ->
-      if Some point = restart then
-        {
-          candidates = { offset = tail + point; header = "" } :: t.candidates;
-          header = stream_header;
-        }
-      else (
-        match t.header with
-          | Some header ->
-              {
-                t with
-                candidates = { offset = tail + point; header } :: t.candidates;
-              }
-          | None -> t))
-    t points
+  let add (t : t) offset header =
+    { t with candidates = { offset = tail + offset; header } :: t.candidates }
+  in
+  let t =
+    List.fold_left
+      (fun (t : t) point ->
+        match (restart, t.header) with
+          | Some start, _ when point = start ->
+              { (add t point Strings.empty) with header = Some header }
+          | Some start, Some previous when point < start -> add t point previous
+          | _, Some _ -> add t point header
+          | _, None -> t)
+      t points
+  in
+  match (t : t).header with
+    | Some _ -> { t with header = Some header }
+    | None -> t
 
 let prune t ~window =
   {

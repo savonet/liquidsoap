@@ -9,7 +9,7 @@
     {!empty}. Values are immutable: harbor publishes them to concurrent readers.
 *)
 
-type candidate = { offset : int; header : string }
+type candidate = { offset : int; header : Strings.t }
 type t
 
 (** What an encoder's output tells about where readers can start in it. *)
@@ -19,7 +19,7 @@ type chunk
 val empty : t
 
 (** Reads the encoder's stream start, header and access points for the bytes it
-    just returned. *)
+    just returned. The header is shared, not copied. *)
 val chunk : Encoder.encoder -> Strings.t -> chunk
 
 (** Records a chunk whose bytes land at [tail]. Access points before the
