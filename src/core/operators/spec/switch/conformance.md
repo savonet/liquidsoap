@@ -341,7 +341,7 @@ too and only guards against a regression.
 | `track_callbacks_inner_first`               | K17: order of track callbacks                                   |                                              |
 | `switch_composition_pairs`                  | K10: the pair table                                             |                                              |
 | `probes_change_nothing`                     | K3: probes within a cycle                                       |                                              |
-| `GH5761`                                    | held data ahead of produced data, read positions                | yes                                          |
+| `GH5761`                                    | source contract: positions read past held data                  | yes                                          |
 
 Not covered by a check yet: for K17, the order of end-of-track callbacks and
 a callback that reads the source being produced.

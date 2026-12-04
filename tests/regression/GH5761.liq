@@ -39,11 +39,14 @@ def check(samples) =
     synchronous=true,
     fun () ->
       begin
+        # Both seams are delayed by the blank, and the transitions overlap
+        # 0.3s each.
+        expected = 5. + 3.0123 + 4. - 0.6 + 2. * samples / 44100.
         if
-          source.time(s) < 11.
+          abs(source.time(s) - expected) > 0.02
         then
           test.fail(
-            "delay of #{samples} samples: output stopped at #{source.time(s)}"
+            "delay of #{samples}: stopped at #{source.time(s)}, not #{expected}"
           )
         end
 
