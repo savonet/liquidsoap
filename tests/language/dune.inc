@@ -196,6 +196,20 @@
   (run %{run_test} doc.liq liquidsoap doc.liq)))
 
 (rule
+ (alias test_encoder_helpers)
+ (package liquidsoap)
+ (deps
+  encoder_helpers.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} encoder_helpers.liq liquidsoap encoder_helpers.liq)))
+
+(rule
  (alias test_encoders)
  (package liquidsoap)
  (deps
@@ -1198,6 +1212,7 @@
   (alias test_cue_test)
   (alias test_deprecations_file)
   (alias test_doc)
+  (alias test_encoder_helpers)
   (alias test_encoders)
   (alias test_error)
   (alias test_eval)

@@ -99,14 +99,22 @@ let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
           Strings.append header bytes
       | None -> bytes
   in
+  (* A failure of the seek closure is raised once the library returns: an
+     exception must not unwind through its C frames. *)
+  let seek_failure = ref None in
   let seek, tell =
     match file_seek with
       | Some seek ->
           ( Some
               (fun offset ->
-                sink.Encoder.write (take ());
-                position := Int64.to_int offset;
-                seek !position),
+                if !seek_failure = None then (
+                  try
+                    sink.Encoder.write (take ());
+                    position := Int64.to_int offset;
+                    seek !position
+                  with exn ->
+                    let bt = Printexc.get_raw_backtrace () in
+                    seek_failure := Some (exn, bt))),
             Some (fun () -> Int64.of_int !position) )
       | _ -> (None, None)
   in
@@ -141,6 +149,9 @@ let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
     let tail = Audio_converter.Samplerate.drain samplerate_converter in
     if 0 < Mm.Audio.length tail then Flac.Encoder.process enc tail;
     Flac.Encoder.finish enc;
+    Option.iter
+      (fun (exn, bt) -> Printexc.raise_with_backtrace exn bt)
+      !seek_failure;
     take ()
   in
   (* The library hands over whole frames: a call's output starts on one. *)

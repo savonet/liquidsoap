@@ -173,6 +173,17 @@ val default_text_to_ass : int -> string -> string
     format with [streamable=true]. *)
 val streamable : t -> bool
 
+(** Whether the muxer can write media alone after an existing stream of its own.
+*)
+val can_continue : t -> bool
+
+(** Whether the configuration needs a destination it can seek: an ISO muxer with
+    [faststart] or with explicit [movflags] that do not fragment. *)
+val needs_seekable : t -> bool
+
+(** Whether the configuration writes an ID3v1 tag at the end of the stream. *)
+val writes_id3v1 : t -> bool
+
 (** The bit rate the script set: the sum of the [b] option of every encoded
     stream, when each has one and no stream is copied. *)
 val explicit_bitrate : t -> int option

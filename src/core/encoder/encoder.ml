@@ -340,7 +340,8 @@ let file_seek { capabilities; sink; _ } =
 let log = Log.make ["encoder"]
 
 (* The ID3v2 tag an MPEG audio stream starts with: by default on a file only,
-   never in the middle of an extended file. *)
+   never in the middle of an extended file nor in HLS, whose segments carry
+   their own ID3 tags. *)
 let id3v2_tag ({ capabilities; _ } as creation)
     (id3v2 : int option Encoder_formats.adaptable) metadata =
   let version =
@@ -350,6 +351,7 @@ let id3v2_tag ({ capabilities; _ } as creation)
             "Not writing an ID3v2 tag: it would land in the middle of the \
              extended file.";
           None
+      | `Explicit _ when capabilities.segmented -> None
       | `Explicit version -> version
       | `Default -> if file_seek creation <> None then Some 3 else None
   in
@@ -364,6 +366,8 @@ let id3v2_tag ({ capabilities; _ } as creation)
         (* A tag with no frame is only its 10-byte header. *)
         if String.length tag > 10 then tag else ""
 
+module Ffmpeg_format = Liquidsoap_ffmpeg_formats.Encoder_format
+
 (** Why a destination cannot take a format, when it cannot. *)
 let refusal { continuing; live; segmented; shared; _ } = function
   | Flac _ when continuing ->
@@ -377,9 +381,22 @@ let refusal { continuing; live; segmented; shared; _ } = function
       Some
         "transmux=\"adif\" has a single header at the start of its stream: it \
          cannot be read from the middle nor extended"
+  | Ffmpeg f when continuing && not (Ffmpeg_format.can_continue f) ->
+      Some
+        "this %ffmpeg format writes a whole header at its start and cannot \
+         extend an existing file: use a muxer that can (mp3, adts, ac3, eac3, \
+         mpegts, ogg), or %wav / %flac"
+  | Ffmpeg f when continuing && Ffmpeg_format.writes_id3v1 f ->
+      Some
+        "write_id3v1=1 would leave an ID3v1 tag in the middle of the extended \
+         file"
   | Ffmpeg f
-    when shared && not (Liquidsoap_ffmpeg_formats.Encoder_format.streamable f)
-    ->
+    when (live || continuing || segmented || shared)
+         && Ffmpeg_format.needs_seekable f ->
+      Some
+        "these movflags need a destination that can seek back, which this \
+         output does not have: use a fragmented configuration"
+  | Ffmpeg f when shared && not (Ffmpeg_format.streamable f) ->
       Some
         "this %ffmpeg format cannot be read from the middle of its stream, \
          where listeners of this output start: use a streamable muxer, or set \

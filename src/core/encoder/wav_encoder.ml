@@ -32,7 +32,8 @@ let log = Log.make ["encoder"; "wav"]
    bytes. *)
 let rewrite_sizes (sink : Encoder.sink) ~header_length ~payload ~padding =
   match sink.seek with
-    | Some seek when payload <= Wav_aiff.max_size - (header_length - 8) ->
+    | Some seek when payload + padding <= Wav_aiff.max_size - (header_length - 8)
+      ->
         seek 4;
         sink.write
           (Strings.of_string

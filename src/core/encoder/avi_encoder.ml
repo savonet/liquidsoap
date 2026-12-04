@@ -223,8 +223,8 @@ let writer avi ({ Encoder.sink; _ } as creation) =
           Some
             ((width * height * 12 * Lazy.Mutexed.force Frame.video_rate)
             + (16 * channels * samplerate)));
-      (* Each call's output starts with a video chunk: a reader can start
-         there. *)
+      (* Each call's output starts with its frame's chunks, video first when
+         it has an image: a reader can start there. *)
       access_points = None;
       restart_offset = (fun () -> None);
     }

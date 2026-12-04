@@ -387,14 +387,15 @@ let video_size f =
     | [size] -> Some size
     | _ -> None
 
+let movflag f name =
+  match List.assoc_opt "movflags" f.opts with
+    | Some (`String flags) -> List.mem name (String.split_on_char '+' flags)
+    | _ -> false
+
 (* A muxer whose stream a reader can start in the middle of, given its header:
    for the ISO family, a fragmented one. *)
 let streamable f =
-  let flag name =
-    match List.assoc_opt "movflags" f.opts with
-      | Some (`String flags) -> List.mem name (String.split_on_char '+' flags)
-      | _ -> false
-  in
+  let flag = movflag f in
   f.streamable
   ||
     match f.format with
@@ -409,6 +410,36 @@ let streamable f =
               flag "empty_moov"
               && (flag "frag_keyframe" || flag "frag_custom")
               && not (flag "delay_moov"))
+    | _ -> false
+
+let can_continue f =
+  match f.format with
+    | Some
+        ( "mp3" | "adts" | "ac3" | "eac3" | "mpegts" | "ogg" | "oga" | "ogv"
+        | "opus" | "spx" ) ->
+        true
+    | _ -> false
+
+let needs_seekable f =
+  match f.format with
+    | Some muxer when List.mem muxer iso_family ->
+        movflag f "faststart"
+        || List.mem_assoc "movflags" f.opts
+           && not
+                (List.exists (movflag f)
+                   [
+                     "frag_keyframe";
+                     "frag_custom";
+                     "frag_every_frame";
+                     "empty_moov";
+                   ])
+    | _ -> false
+
+let writes_id3v1 f =
+  f.format = Some "mp3"
+  &&
+    match List.assoc_opt "write_id3v1" f.opts with
+    | Some (`Int 1) | Some (`String "1") -> true
     | _ -> false
 
 (* An FFmpeg integer option: digits, then an SI suffix. *)
