@@ -30,6 +30,7 @@ let make params =
       Shine_format.channels = 2;
       samplerate = `Setting `Audio_rate;
       bitrate = 128;
+      quality = None;
       id3v2 = `Default;
     }
   in
@@ -50,6 +51,11 @@ let make params =
             { f with Shine_format.samplerate = `Value i }
         | `Labelled ("bitrate", Int { value = i; _ }) ->
             { f with Shine_format.bitrate = i }
+        | `Labelled ("quality", (Int { value = i; _ } as v)) ->
+            if i < 0 then
+              Format_builders.raise_error ~pos:(Value.pos v)
+                "invalid quality: it must be 0 or more";
+            { f with Shine_format.quality = Some i }
         | `Labelled ("id3v2", v) ->
             { f with Shine_format.id3v2 = Format_builders.id3v2 v }
         | `Anonymous s when String.lowercase_ascii s = "mono" ->

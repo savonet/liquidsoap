@@ -1,3 +1,10 @@
+0.3.0 (unreleased)
+=====
+* Support shine 4.0 (`shine/shine.h`), keeping shine 3.x.
+* Add `quality`, `max_quality`, `encoder_delay`, `flush_drains` and
+  `info_frame`.
+* Raise `Out_of_memory` when shine 4.0 reports a failed encoder.
+
 0.2.3 (2022-04-12)
 =====
 * Fix endianness detection.

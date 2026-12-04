@@ -3620,6 +3620,24 @@
    shared_source_one_frame_per_tick.liq)))
 
 (rule
+ (alias test_shine_quality)
+ (package liquidsoap)
+ (deps
+  shine_quality.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} shine_quality liquidsoap shine_quality.liq)))
+
+(rule
  (alias test_shoutcast-args)
  (package liquidsoap)
  (deps
@@ -4714,6 +4732,7 @@
   (alias test_server.insert_metadata)
   (alias test_server_alias)
   (alias test_shared_source_one_frame_per_tick)
+  (alias test_shine_quality)
   (alias test_shoutcast-args)
   (alias test_skip_from_another_thread)
   (alias test_skip_from_track_callback)

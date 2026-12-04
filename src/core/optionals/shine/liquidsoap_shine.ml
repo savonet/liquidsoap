@@ -24,34 +24,50 @@
 
 open Shine_format
 
-let create_encoder ~samplerate ~bitrate ~channels =
-  Shine.create { Shine.channels; samplerate; bitrate }
+let create_encoder ~samplerate ~bitrate ~quality ~channels =
+  Shine.create { Shine.channels; samplerate; bitrate; quality }
 
-(* Samples of delay shine adds before its input. *)
-let shine_delay = 528
+(* Asked whenever the format is built or given to an output: the library's
+   range is known only here. *)
+let check_quality = function
+  | Some quality when quality > Shine.max_quality ->
+      Lang_encoder.raise_error ~pos:None
+        (Printf.sprintf "invalid quality %d: libshine offers 0 to %d" quality
+           Shine.max_quality)
+  | _ -> ()
 
 (* Samples of delay of an mp3 decoder's synthesis filter. *)
 let mp3_decoder_delay = 529
+
+(* The encoder-information frame of the file form. shine 4.0 renders its own:
+   it alone knows the frame count once frames wait in its bit reservoir. *)
+type info_frame = [ `Library of string | `Own of int * Mpeg_info_frame.t ]
 
 let writer shine ({ Encoder.sink; initial_metadata; _ } as creation) =
   let channels = shine.channels in
   let samplerate = Deferred.force shine.samplerate in
   let tag = Encoder.id3v2_tag creation shine.id3v2 initial_metadata in
-  (* The file form: libshine writes no encoder-information frame. *)
+  let enc =
+    create_encoder ~samplerate ~bitrate:shine.bitrate ~quality:shine.quality
+      ~channels
+  in
+  let delay = Shine.encoder_delay enc in
   let info_frame =
-    match Encoder.file_seek creation with
-      | Some seek ->
+    match (Encoder.file_seek creation, Shine.info_frame ~samples:0 enc) with
+      | Some seek, Some placeholder -> Some (seek, `Library placeholder)
+      | Some seek, None ->
           Some
             ( seek,
-              Mpeg_info_frame.create ~samplerate ~channels
-                ~bitrate:shine.bitrate )
-      | _ -> None
+              `Own
+                ( delay,
+                  Mpeg_info_frame.create ~samplerate ~channels
+                    ~bitrate:shine.bitrate ) )
+      | None, _ -> None
   in
   let frames = ref 0 in
   let audio_bytes = ref 0 in
   let audio_crc = ref 0 in
   let input_samples = ref 0 in
-  let enc = create_encoder ~samplerate ~bitrate:shine.bitrate ~channels in
   let samplerate_converter = Audio_converter.Samplerate.create channels in
   let src_freq = float (Frame.audio_of_seconds 1.) in
   let dst_freq = float samplerate in
@@ -66,16 +82,21 @@ let writer shine ({ Encoder.sink; initial_metadata; _ } as creation) =
   Option.iter
     (fun (_, info_frame) ->
       Strings.Mutable.add encoded
-        (Mpeg_info_frame.render info_frame ~frames:0 ~bytes:0 ~music_crc:0
-           ~delay:shine_delay ~padding:0))
+        (match info_frame with
+          | `Library placeholder -> placeholder
+          | `Own (delay, info_frame) ->
+              Mpeg_info_frame.render info_frame ~frames:0 ~bytes:0 ~music_crc:0
+                ~delay ~padding:0))
     info_frame;
   let add_audio bytes =
     audio_bytes := !audio_bytes + String.length bytes;
-    if info_frame <> None then
-      audio_crc := Mpeg_info_frame.crc16_update !audio_crc bytes;
+    (match info_frame with
+      | Some (_, `Own _) ->
+          audio_crc := Mpeg_info_frame.crc16_update !audio_crc bytes
+      | _ -> ());
     Strings.Mutable.add encoded bytes
   in
-  (* One pass is one frame. *)
+  (* A pass is one frame with shine 3.x, the only case its count is used. *)
   let encode_pass pcm =
     incr frames;
     add_audio (Shine.encode_buffer enc pcm)
@@ -129,13 +150,13 @@ let writer shine ({ Encoder.sink; initial_metadata; _ } as creation) =
       in
       encode_pass padded
     end;
-    (* Workaround: shine's flush leaves its last [shine_delay] samples in the
-       encoder, and decoders output [mp3_decoder_delay] samples late: silent
-       passes push both out, adding up to a frame of silence. To drop once
-       shine's flush returns its samples. *)
-    for _ = 1 to (shine_delay + mp3_decoder_delay + pass - 1) / pass do
-      encode_pass (Array.init channels (fun _ -> Array.make pass 0.))
-    done;
+    (* Workaround for shine 3.x, whose flush leaves its last [delay] samples
+       in the encoder while decoders output [mp3_decoder_delay] samples late:
+       silent passes push both out, adding up to a frame of silence. *)
+    if not Shine.flush_drains then
+      for _ = 1 to (delay + mp3_decoder_delay + pass - 1) / pass do
+        encode_pass (Array.init channels (fun _ -> Array.make pass 0.))
+      done;
     add_audio (Shine.flush enc);
     Strings.append tail (Strings.Mutable.flush encoded)
   in
@@ -143,16 +164,20 @@ let writer shine ({ Encoder.sink; initial_metadata; _ } as creation) =
   let write_info_frame () =
     Option.iter
       (fun (seek, info_frame) ->
-        let padding =
-          (!frames * Mpeg_info_frame.samples_per_frame info_frame)
-          - shine_delay - !input_samples
+        let final =
+          match info_frame with
+            | `Library _ ->
+                Option.get (Shine.info_frame ~samples:!input_samples enc)
+            | `Own (delay, info_frame) ->
+                let padding =
+                  (!frames * Mpeg_info_frame.samples_per_frame info_frame)
+                  - delay - !input_samples
+                in
+                Mpeg_info_frame.render info_frame ~frames:!frames
+                  ~bytes:!audio_bytes ~music_crc:!audio_crc ~delay ~padding
         in
         seek (String.length tag);
-        sink.Encoder.write
-          (Strings.of_string
-             (Mpeg_info_frame.render info_frame ~frames:!frames
-                ~bytes:!audio_bytes ~music_crc:!audio_crc ~delay:shine_delay
-                ~padding)))
+        sink.Encoder.write (Strings.of_string final))
       info_frame
   in
   Encoder.writer_of_encoder ~before_end:write_info_frame
@@ -170,5 +195,7 @@ let writer shine ({ Encoder.sink; initial_metadata; _ } as creation) =
 let () =
   Plug.register Encoder.plug "shine" ~doc:"SHINE fixed-point mp3 encoder."
     (function
-    | Encoder.Shine m -> Some (writer m)
+    | Encoder.Shine m ->
+        check_quality m.quality;
+        Some (writer m)
     | _ -> None)

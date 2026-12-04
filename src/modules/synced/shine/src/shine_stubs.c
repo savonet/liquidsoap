@@ -30,11 +30,23 @@
 #include <caml/misc.h>
 #include <caml/signals.h>
 
-#include <shine/layer3.h>
-
 #include <string.h>
 
 #include "config.h"
+
+#ifdef HAVE_SHINE_SHINE_H
+#include <shine/shine.h>
+#define Mpeg_bitrate(config) ((config).mpeg.bitrate)
+#else
+/* shine 3.x, before its API moved to shine.h, under the 4.0 names. */
+#include <shine/layer3.h>
+#define SHINE_MONO MONO
+#define SHINE_JOINT_STEREO JOINT_STEREO
+#define SHINE_QUALITY_MAX 0
+#define Mpeg_bitrate(config) ((config).mpeg.bitr)
+/* Delay of the analysis filterbank, polyphase (240) and MDCT (288). */
+#define shine_encoder_delay(encoder) 528
+#endif
 
 #ifndef Bytes_val
 #define Bytes_val String_val
@@ -42,91 +54,122 @@
 
 #define Encoder_val(v) (*((shine_t *)Data_custom_val(v)))
 
-static void finalize_encoder(value e) { shine_close(Encoder_val(e)); }
+static void finalize_encoder(value _encoder) {
+  shine_close(Encoder_val(_encoder));
+}
 
 static struct custom_operations encoder_ops = {
     "ocaml_shine_encoder",    finalize_encoder,
     custom_compare_default,   custom_hash_default,
     custom_serialize_default, custom_deserialize_default};
 
-CAMLprim value ocaml_shine_samples_per_pass(value e) {
-  CAMLparam1(e);
-  CAMLreturn(Val_int(shine_samples_per_pass(Encoder_val(e))));
+/* shine 4.0 reports a failed encoder, out of memory, with -1. */
+static value copy_encoded(unsigned char *encoded, int written) {
+  value _encoded;
+
+  if (written < 0)
+    caml_raise_out_of_memory();
+
+  _encoded = caml_alloc_string(written);
+  memcpy(Bytes_val(_encoded), encoded, written);
+  return _encoded;
 }
 
-CAMLprim value ocaml_shine_check_config(value samplerate, value bitrate) {
+CAMLprim value ocaml_shine_max_quality(value _unit) {
+  return Val_int(SHINE_QUALITY_MAX);
+}
+
+CAMLprim value ocaml_shine_flush_drains(value _unit) {
+#ifdef HAVE_SHINE_SHINE_H
+  return Val_true;
+#else
+  return Val_false;
+#endif
+}
+
+CAMLprim value ocaml_shine_samples_per_pass(value _encoder) {
+  CAMLparam1(_encoder);
+  CAMLreturn(Val_int(shine_samples_per_pass(Encoder_val(_encoder))));
+}
+
+CAMLprim value ocaml_shine_encoder_delay(value _encoder) {
+  CAMLparam1(_encoder);
+  CAMLreturn(Val_int(shine_encoder_delay(Encoder_val(_encoder))));
+}
+
+CAMLprim value ocaml_shine_check_config(value _samplerate, value _bitrate) {
   CAMLparam0();
 
-  if (shine_check_config(Int_val(samplerate), Int_val(bitrate)) < 0)
+  if (shine_check_config(Int_val(_samplerate), Int_val(_bitrate)) < 0)
     CAMLreturn(Val_false);
 
   CAMLreturn(Val_true);
 }
 
-CAMLprim value ocaml_shine_init(value chans, value samplerate, value bitrate) {
+CAMLprim value ocaml_shine_init(value _channels, value _samplerate,
+                                value _bitrate, value _quality) {
   CAMLparam0();
-  CAMLlocal1(ans);
+  CAMLlocal1(_encoder);
   shine_config_t config;
-  shine_t enc;
+  shine_t encoder;
 
   shine_set_config_mpeg_defaults(&config.mpeg);
 
-  config.wave.channels = Int_val(chans);
-  config.wave.samplerate = Int_val(samplerate);
-  config.mpeg.bitr = Int_val(bitrate);
-  if (config.wave.channels == 1)
-    config.mpeg.mode = MONO;
-  else
-    config.mpeg.mode = JOINT_STEREO;
+  config.wave.channels = Int_val(_channels);
+  config.wave.samplerate = Int_val(_samplerate);
+  Mpeg_bitrate(config) = Int_val(_bitrate);
+  config.mpeg.mode =
+      config.wave.channels == 1 ? SHINE_MONO : SHINE_JOINT_STEREO;
+#ifdef HAVE_SHINE_SHINE_H
+  if (Is_some(_quality))
+    config.mpeg.quality = Int_val(Some_val(_quality));
+#endif
 
-  enc = shine_initialise(&config);
-  if (enc == NULL)
+  encoder = shine_initialise(&config);
+  if (encoder == NULL)
     caml_raise_out_of_memory();
 
-  ans = caml_alloc_custom(&encoder_ops, sizeof(shine_t), 1, 0);
-  Encoder_val(ans) = enc;
+  _encoder = caml_alloc_custom(&encoder_ops, sizeof(shine_t), 1, 0);
+  Encoder_val(_encoder) = encoder;
 
-  CAMLreturn(ans);
+  CAMLreturn(_encoder);
 }
 
-static inline int16_t clip(double s) {
-  if (s < -1) {
+static inline int16_t clip(double sample) {
+  if (sample < -1) {
     return INT16_MIN;
-  } else if (s > 1) {
+  } else if (sample > 1) {
     return INT16_MAX;
   } else
-    return (s * INT16_MAX);
+    return (sample * INT16_MAX);
 }
 
-CAMLprim value ocaml_shine_encode_float(value e, value data) {
-  CAMLparam2(e, data);
-  CAMLlocal2(src, ret);
+CAMLprim value ocaml_shine_encode_float(value _encoder, value _pcm) {
+  CAMLparam2(_encoder, _pcm);
+  CAMLlocal1(_channel);
   int16_t *pcm[2];
-  int16_t chan1[SHINE_MAX_SAMPLES], chan2[SHINE_MAX_SAMPLES];
-  int c, i;
+  int16_t left[SHINE_MAX_SAMPLES], right[SHINE_MAX_SAMPLES];
+  int channel, sample;
   int written;
-  unsigned char *outdata;
+  unsigned char *encoded;
 
-  shine_t enc = Encoder_val(e);
-  pcm[0] = chan1, pcm[1] = chan2;
+  shine_t encoder = Encoder_val(_encoder);
+  pcm[0] = left, pcm[1] = right;
 
-  for (c = 0; c < Wosize_val(data); c++) {
-    src = Field(data, c);
-    for (i = 0; i < shine_samples_per_pass(enc); i++) {
-      pcm[c][i] = clip(Double_field(src, i));
+  for (channel = 0; channel < Wosize_val(_pcm); channel++) {
+    _channel = Field(_pcm, channel);
+    for (sample = 0; sample < shine_samples_per_pass(encoder); sample++) {
+      pcm[channel][sample] = clip(Double_field(_channel, sample));
     }
   }
 
   caml_enter_blocking_section();
 
-  outdata = shine_encode_buffer(enc, pcm, &written);
+  encoded = shine_encode_buffer(encoder, pcm, &written);
 
   caml_leave_blocking_section();
 
-  ret = caml_alloc_string(written);
-  memcpy(Bytes_val(ret), outdata, written);
-
-  CAMLreturn(ret);
+  CAMLreturn(copy_encoded(encoded, written));
 }
 
 #ifdef IS_BIGENDIAN
@@ -141,48 +184,56 @@ void swap_buffer(int16_t *sample_buffer, int length) {
 }
 #endif
 
-CAMLprim value ocaml_shine_encode_s16le(value e, value data, value channels) {
-  CAMLparam2(e, data);
-  CAMLlocal1(ret);
+CAMLprim value ocaml_shine_encode_s16le(value _encoder, value _data,
+                                        value _channels) {
+  CAMLparam2(_encoder, _data);
   int16_t pcm[2 * SHINE_MAX_SAMPLES];
-  int16_t *src = (int16_t *)Bytes_val(data);
+  int16_t *data = (int16_t *)Bytes_val(_data);
   int written;
-  int chans = Int_val(channels);
+  int channels = Int_val(_channels);
+  unsigned char *encoded;
 
-  unsigned char *outdata;
+  shine_t encoder = Encoder_val(_encoder);
 
-  shine_t enc = Encoder_val(e);
-
-  memcpy(pcm, src, chans * shine_samples_per_pass(enc) * sizeof(int16_t));
+  memcpy(pcm, data,
+         channels * shine_samples_per_pass(encoder) * sizeof(int16_t));
 
   caml_enter_blocking_section();
 
 #ifdef IS_BIGENDIAN
-  swap_buffer(pcm, chans * shine_samples_per_pass(enc));
+  swap_buffer(pcm, channels * shine_samples_per_pass(encoder));
 #endif
 
-  outdata = shine_encode_buffer_interleaved(enc, pcm, &written);
+  encoded = shine_encode_buffer_interleaved(encoder, pcm, &written);
 
   caml_leave_blocking_section();
 
-  ret = caml_alloc_string(written);
-  memcpy(Bytes_val(ret), outdata, written);
-
-  CAMLreturn(ret);
+  CAMLreturn(copy_encoded(encoded, written));
 }
 
-CAMLprim value ocaml_shine_flush(value e) {
-  CAMLparam1(e);
-  CAMLlocal1(ret);
-
+CAMLprim value ocaml_shine_flush(value _encoder) {
+  CAMLparam1(_encoder);
   int written;
-  unsigned char *outdata;
-  shine_t enc = Encoder_val(e);
+  unsigned char *encoded;
 
-  outdata = shine_flush(enc, &written);
+  encoded = shine_flush(Encoder_val(_encoder), &written);
 
-  ret = caml_alloc_string(written);
-  memcpy(Bytes_val(ret), outdata, written);
+  CAMLreturn(copy_encoded(encoded, written));
+}
 
-  CAMLreturn(ret);
+/* None with shine 3.x, which writes no Info frame. */
+CAMLprim value ocaml_shine_info_frame(value _encoder, value _samples) {
+  CAMLparam2(_encoder, _samples);
+#ifdef HAVE_SHINE_SHINE_H
+  CAMLlocal1(_info_frame);
+  int written;
+  unsigned char *info_frame;
+
+  info_frame = shine_info_frame(Encoder_val(_encoder), NULL, Long_val(_samples),
+                                &written);
+  _info_frame = copy_encoded(info_frame, written);
+  CAMLreturn(caml_alloc_some(_info_frame));
+#else
+  CAMLreturn(Val_none);
+#endif
 }

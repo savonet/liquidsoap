@@ -24,13 +24,17 @@ type t = {
   channels : int;
   samplerate : Deferred.t;
   bitrate : int;
+  quality : int option;
   id3v2 : int option Encoder_formats.adaptable;
 }
 
 let to_string m =
-  Printf.sprintf "%%shine(channels=%d,samplerate=%d,bitrate=%d%s)" m.channels
+  Printf.sprintf "%%shine(channels=%d,samplerate=%d,bitrate=%d%s%s)" m.channels
     (Deferred.peek m.samplerate)
     m.bitrate
+    (match m.quality with
+      | Some quality -> Printf.sprintf ",quality=%d" quality
+      | None -> "")
     (Encoder_formats.string_of_id3v2 m.id3v2)
 
 let bitrate m = m.bitrate * 1000

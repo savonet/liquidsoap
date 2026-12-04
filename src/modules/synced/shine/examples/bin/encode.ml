@@ -62,7 +62,9 @@ let _ =
   let bits = input_short ic in
   if bits <> 16 then failwith "only s16le is supported for now..";
   let oc = open_out !dst in
-  let params = { Shine.channels; samplerate = infreq; bitrate = !bitrate } in
+  let params =
+    { Shine.channels; samplerate = infreq; bitrate = !bitrate; quality = None }
+  in
   let enc = Shine.create params in
   let start = Unix.time () in
   Printf.printf "Input detected: PCM WAVE %d channels, %d Hz, %d bits\n%!"

@@ -25,6 +25,7 @@ samples to integers; format values ([formats.md](formats.md)); sinks
 | `mono`, `stereo` (anonymous); `mono=`, `stereo=`, `channels=` | channel count 1 or 2, literal                            | 2                                | mono, or joint stereo |
 | `samplerate`                                                  | a rate of [mp3.md §1.3](mp3.md#13-mpeg-layer-iii-tables) | the frame's audio rate, deferred | the stream's rate     |
 | `bitrate`                                                     | kbps, in the table of the rate's MPEG version            | 128                              | the constant bit rate |
+| `quality`                                                     | 0 to the library's highest, literal                      | the library's (1 with shine 4.0) | §3                    |
 | `id3v2`                                                       | as [mp3.md §1.2](mp3.md#12-parameters)                   | adapted, as `%mp3`'s             | as `%mp3`'s (§6, §7)  |
 
 Checks, per [formats.md §7](formats.md#7-when-a-format-is-validated):
@@ -35,6 +36,8 @@ Checks, per [formats.md §7](formats.md#7-when-a-format-is-validated):
 | a literal rate and bit rate against the MPEG tables                                       | type checking                               |
 | the same, computed                                                                        | evaluation                                  |
 | the (rate, bit rate) pair against what the library encodes, by its side-effect-free query | evaluation; at start-up for a deferred rate |
+| `quality` not negative                                                                    | type checking                               |
+| `quality` at most the library's highest: 1 with shine 4.0, 0 with shine 3.x               | type checking, where the writer is linked   |
 | the format against the output (§2)                                                        | construction of the output                  |
 
 Helpers: `extension` `mp3`; `mime` `audio/mpeg`; `bitrate` `bitrate × 1000`;
@@ -57,8 +60,10 @@ start of each stream, dropped with a log on a continuing sink.
 - Inputs: the configuration, the confirmed capabilities, the initial
   metadata (for the ID3v2 tag only), the output's name and the format's
   position.
-- The library is initialised with the rate, the bit rate, the channel count
-  and the mode (mono, or joint stereo). A refusal or a failed
+- The library is initialised with the rate, the bit rate, the channel count,
+  the mode (mono, or joint stereo) and the quality when one is given: 0 runs
+  no psychoacoustic model; 1 adds shine 4.0's masking model, bit reservoir,
+  short blocks and per-frame mid/side coding. A refusal or a failed
   initialisation is a hard configuration error naming the output, the
   library's reason and the format's position.
 - The form is chosen once, from the capabilities, as
@@ -73,9 +78,10 @@ start of each stream, dropped with a log on a continuing sink.
   signed 16-bit integers as [encoder.md §3.3](encoder.md#33-frames-in)
   states.
 - The library encodes passes of exactly `F` samples (1152 for MPEG-1, 576
-  otherwise), each returning one frame: the start of each pass's output is
-  an access point ([mp3.md §5](mp3.md#5-bytes-and-markers)), and `k` there
-  is the number of passes before it. The writer holds fewer than `F`
+  otherwise). At quality 0 each pass returns one frame; above it a pass
+  returns none or several, frames waiting in the bit reservoir until later
+  ones are encoded. The start of each frame is an access point
+  ([mp3.md §5](mp3.md#5-bytes-and-markers)). The writer holds fewer than `F`
   samples between calls. No
   result depends on the piece boundaries
   ([encoder.md §3.3](encoder.md#33-frames-in)).
@@ -107,15 +113,19 @@ ID3v2 tag as [mp3.md §6.4](mp3.md#64-id3v2-as-a-preamble).
 
 ## 8. Delay and padding
 
-- **Delay**: libshine's analysis delay, 528 samples, in samples at the
-  stream's rate. The rate converter adds none
-  ([encoder.md §3.3](encoder.md#33-frames-in)). The library offers no
-  query for it: 528 is the declared constant
+- **Delay**: libshine's analysis delay, in samples at the stream's rate,
+  from the library's query (`shine_encoder_delay`, shine 4.0): 528 at
+  quality 0, 784 at quality 1. The rate converter adds none
+  ([encoder.md §3.3](encoder.md#33-frames-in)). Shine 3.x offers no query:
+  528 is the declared constant
   [encoder.md §3.7](encoder.md#37-delay-and-padding) allows, a fact of its
   filter bank, and a library whose delay differs fails §16 test 1.
 - **Padding**: `n × F − delay − input`, as in
   [mp3.md §8](mp3.md#8-delay-and-padding).
-- Both are signalled in the encoder-information frame of the file form,
+- Both are signalled in the encoder-information frame of the file form.
+  With shine 4.0 the library renders it (`shine_info_frame`), given the
+  input sample count: it alone knows the frame count once frames wait in
+  its reservoir. With shine 3.x the writer renders it,
   under the LAME-compatible short identifier of
   [mp3.md §8](mp3.md#8-delay-and-padding), so that decoders read them;
   the encoder's name is in the ID3v2 tag's `TENC` frame when a tag is
@@ -130,16 +140,18 @@ ID3v2 tag as [mp3.md §6.4](mp3.md#64-id3v2-as-a-preamble).
 1. the rate converter is told the input ended; what it returns joins the
    held samples;
 2. the held samples are padded with silence to a full pass and encoded;
-3. passes of silence follow until every input sample has left the
-   library's delay line: the frames written then number at least
+3. with shine 3.x, passes of silence follow until every input sample has
+   left the library's delay line: the frames written then number at least
    `⌈(input + delay) / F⌉`;
-4. the library's remaining bits are flushed and written;
+4. the library is flushed and what it returns written. Shine 4.0's flush
+   drains the delay line and the reservoir itself; shine 3.x's returns only
+   buffered bits;
 5. on a `seekable` fresh sink, the encoder-information frame is rewritten;
    on a continuing sink nothing is rewritten;
 6. `end` is written.
 
-The library's flush emits only buffered bits, never audio: the silent passes
-are how its delay line is drained. No input sample is lost: decoding and
+Reason for step 3: shine 3.x's flush emits only buffered bits, never audio,
+so silent passes are how its delay line is drained. No input sample is lost: decoding and
 trimming the signalled delay and padding gives exactly the input sample
 count at the stream's rate.
 
@@ -205,3 +217,6 @@ Harness as [mp3.md §16](mp3.md#16-tests).
    gives two minutes plus the junction's padding and delay.
 6. A shared harbor reader starting after 3 s decodes from its first byte;
    every access point falls on a frame header.
+7. `quality=0` decodes to exactly the input sample count, as the default
+   quality does in test 1; a quality above the library's highest fails
+   `--check` at the format.
