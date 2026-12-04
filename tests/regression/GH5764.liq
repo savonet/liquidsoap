@@ -3,6 +3,7 @@
 log_path = file.temp("gh5764", ".log")
 log.file.path := log_path
 log.file := true
+on_shutdown(fun () -> file.remove(log_path))
 
 def log_has(s) =
   log.flush()
@@ -48,7 +49,7 @@ def f() =
       fun () ->
         begin
           n = next()
-          next := null
+          if null.defined(n) then next := null end
           n
         end
     )
@@ -61,10 +62,10 @@ def f() =
   def check() =
     if
       wait_for(
-        label="process exit",
+        label="process cleanup",
         fun () ->
           log_has(
-            "Process exited with code 75"
+            "Cleaning up process"
           )
       )
     then
@@ -76,10 +77,12 @@ def f() =
         )
       then
         if
-          log_has("Process_handler.Finished")
+          log_has(
+            "Error while shutting down source gh5764_input"
+          )
         then
           test.fail(
-            "killing an exited process raised Finished"
+            "shutting down an input whose process exited raised an error"
           )
         else
           test.pass()
