@@ -30,7 +30,7 @@ def run(name, format, check) =
     on_close=on_close,
     format,
     file.temp(cleanup=true, "ogg_pages_#{name}", ".ogg"),
-    drop_video(s)
+    source.drop.video(s)
   )
 end
 

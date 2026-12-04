@@ -26,7 +26,6 @@ end
 o =
   output.file.hls(
     fallible=true,
-    on_stop=on_stop,
     segment_duration=2.,
     dir,
     [("a", %ffmpeg(format = "mp3", %audio(codec = "libmp3lame")))],
@@ -53,3 +52,4 @@ def check(change) =
 end
 
 ignore(o.on_file_change(synchronous=true, check))
+ignore(o.on_stop(synchronous=true, on_stop))

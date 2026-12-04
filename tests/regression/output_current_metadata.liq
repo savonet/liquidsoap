@@ -6,7 +6,7 @@
 dir = file.temp_dir("output_current_metadata")
 on_cleanup({file.rmdir(dir)})
 
-s = insert_metadata(sine())
+s = sine()
 clock.assign_new(sync="none", [s])
 
 def on_close(filename) =
