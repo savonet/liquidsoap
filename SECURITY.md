@@ -2,13 +2,13 @@
 
 ## Supported Versions
 
-| Version          | Supported                              |
-| ---------------- | -------------------------------------- |
-| `2.5.x` (`main`) | :white_check_mark:                     |
-| `2.4.x`          | :white_check_mark: security fixes only |
-| `< 2.4`          | :x:                                    |
+| Version          | Supported                                                       |
+| ---------------- | --------------------------------------------------------------- |
+| `2.5.x` (`main`) | :white_check_mark:                                              |
+| `2.4.x`          | :white_check_mark: security fixes only, as new `2.4.x` releases |
+| `< 2.4`          | :x: see below for distribution packages                         |
 
-Security fixes for `2.4.x` are released as new `2.4.x` versions. Releases older than `2.4.x`, including those shipped by distributions, are not patched: the fix is to update.
+Releases older than `2.4.x` get no new release: the fix is to update. For older versions still shipped by maintained distributions (Debian, Ubuntu, NixOS, ...), we send a patch to the distribution's security team when the fix can be backported without rebuilding its dependencies. Whether and when it ships is up to the distribution.
 
 If you find a vulnerability in an unsupported version, please tell us. We will assess the risk and guide you accordingly.
 
@@ -19,6 +19,16 @@ Please do not open a public issue. Use the ["Report a vulnerability"](https://gi
 ## Responsible Disclosure
 
 We kindly ask you not to disclose any vulnerability publicly until we have addressed it. We aim to respond promptly to your report and give you an estimated timeline for a fix.
+
+## How We Publish a Fix
+
+Once a fix is ready:
+
+1. We agree on a disclosure date with the reporter, and send the details and patches to the security teams of the affected distributions a few days before it.
+2. On that date, we publish the fixed release, the advisory on [www.liquidsoap.info/security](https://www.liquidsoap.info/security/) and on GitHub, and announce it on the [oss-security](https://oss-security.openwall.org/wiki/mailing-lists/oss-security) mailing list and our usual channels.
+3. We then update the packages we maintain or contribute to: opam, NixOS, Homebrew.
+
+Reporters are credited in the advisory, under the name they choose.
 
 ## Security Advisories
 
