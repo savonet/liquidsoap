@@ -8,7 +8,7 @@
 | `2.4.x`          | :white_check_mark: security fixes only, as new `2.4.x` releases |
 | `< 2.4`          | :x: see below for distribution packages                         |
 
-Releases older than `2.4.x` get no new release: the fix is to update. For older versions still shipped by maintained distributions (Debian, Ubuntu, NixOS, ...), we send a patch to the distribution's bug tracker when the advisory is published, if the fix can be backported without upgrading its dependencies. Whether and when it ships is up to the distribution.
+Releases older than `2.4.x` get no new release: the fix is to update. For older versions still shipped by maintained distributions (Debian, Ubuntu, NixOS, ...), we send a patch to the distribution's bug tracker when the advisory is published, if the fix is small enough for a stable update and needs no dependency upgrade. Otherwise, the advisory explains how to avoid the affected feature. Whether and when a patch ships is up to the distribution.
 
 If you find a vulnerability in an unsupported version, please tell us. We will assess the risk and guide you accordingly.
 
