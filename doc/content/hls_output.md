@@ -519,6 +519,11 @@ separate web server is needed:
 Players open `http://<host>:8080/radio/stream.m3u8`. `port` defaults to
 `8000` and `path` to `/`. The server answers `GET`, `HEAD` and `OPTIONS`.
 
+Only files inside the served directory are sent. Symbolic links pointing
+outside of it are not followed. Before 2.4.7, a request could read any file
+outside the directory, see
+[LSA-2026-002](https://www.liquidsoap.info/security/LSA-2026-002/).
+
 Files go to `tmpdir`, or to a new temporary directory when it is `null`,
 removed with its content when the process shuts down. Set
 `tmpdir` to use `persist_at` with a relative path: otherwise the state lands
