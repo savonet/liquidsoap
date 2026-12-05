@@ -772,6 +772,15 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       let { cached; can_generate } = self#readiness in
       cached > 0 || can_generate
 
+    (* The sources read while generating place their data where ours lands in
+       the frame, after what we hold. *)
+    method private generate_at position =
+      let reading = Clock.reading_position self#clock in
+      Clock.set_reading_position self#clock position;
+      Fun.protect
+        ~finally:(fun () -> Clock.set_reading_position self#clock reading)
+        (fun () -> self#instrumented_generate_frame)
+
     (* Produces, once per cycle, what follows the data of the tick: the most
        the source can, up to the end of the frame. Nothing once that data
        reaches the end of the frame. *)
@@ -788,7 +797,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
             let can_generate = self#readiness.can_generate in
             let buf =
               if can_generate && self#cache_pos < room then
-                Frame.append self#cache self#instrumented_generate_frame
+                Frame.append self#cache
+                  (self#generate_at (start + self#cache_pos))
               else self#cache
             in
             let buf =
