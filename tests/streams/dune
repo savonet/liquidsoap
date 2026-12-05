@@ -330,6 +330,54 @@
   (diff autocue-plot.2.new.txt autocue-plot.2.new.txt.gen)))
 
 (rule
+ (alias citest)
+ (targets ssl_other.cert ssl_other.key)
+ (action
+  (run
+   openssl
+   req
+   -x509
+   -newkey
+   rsa:2048
+   -keyout
+   ssl_other.key
+   -out
+   ssl_other.cert
+   -sha256
+   -days
+   3650
+   -nodes
+   -subj
+   /CN=other.invalid
+   -addext
+   subjectAltName=DNS:other.invalid)))
+
+(rule
+ (alias icecast_ssl_host)
+ (package liquidsoap)
+ (deps
+  ../../src/bin/liquidsoap.exe
+  ./icecast_ssl_host.liq
+  ./ssl.cert
+  ./ssl.key
+  ./ssl_other.cert
+  ./ssl_other.key
+  (package liquidsoap)
+  (:stdlib ../../src/libs/stdlib.liq)
+  (source_tree ../../src/lib)
+  (:test_liq ../test.liq)
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   "Icecast SSL server identity"
+   liquidsoap
+   --stdlib
+   %{stdlib}
+   %{test_liq}
+   ./icecast_ssl_host.liq)))
+
+(rule
  (alias icecast_ssl)
  (package liquidsoap)
  (deps
@@ -546,6 +594,7 @@
  (name citest)
  (deps
   (alias icecast_ssl)
+  (alias icecast_ssl_host)
   (alias icecast_tls)
   (alias icecast_ssl_tls)
   (alias icecast_tls_ssl)

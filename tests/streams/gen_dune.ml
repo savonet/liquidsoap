@@ -8,6 +8,7 @@ let test_name s =
 let static_tests =
   [
     "icecast_ssl.liq";
+    "icecast_ssl_host.liq";
     "icecast_tls.liq";
     "icecast_tls_ssl.liq";
     "icecast_ssl_tls.liq";

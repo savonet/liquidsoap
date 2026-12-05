@@ -2,6 +2,12 @@
 
 ## Fixed:
 
+- Security: `http.transport.ssl` now checks that the server's certificate
+  matches the host it connects to. Any certificate from a trusted authority was
+  accepted for any server, letting an attacker able to intercept the connection
+  capture `output.icecast` source passwords and streams. Hosts given as IP
+  addresses must use their canonical form.
+
 - Fixed `fade.out` with `track_sensitive=true` playing the end of a track at
   full volume when the track ends in the middle of a frame, e.g. with a
   `liq_cue_out` that is not a multiple of the frame duration. `amplify` now
