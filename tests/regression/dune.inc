@@ -1587,6 +1587,23 @@
  (action (run %{run_test} ffmpeg-naming-convention liquidsoap %{test_liq} ffmpeg-naming-convention.liq)))
   
 (rule
+ (alias harbor_static_traversal)
+ (package liquidsoap)
+ 
+ (deps
+  harbor_static_traversal.liq
+  ../media/all_media_files
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  (:test_liq ../test.liq)
+  (:run_test ../run_test.exe))
+ (action (run %{run_test} harbor_static_traversal liquidsoap %{test_liq} harbor_static_traversal.liq)))
+  
+(rule
  (alias infallible-shutdown)
  (package liquidsoap)
  
@@ -1987,6 +2004,7 @@
     (alias ffmpeg-copy-encode)
     (alias ffmpeg-copy-input-http)
     (alias ffmpeg-naming-convention)
+    (alias harbor_static_traversal)
     (alias infallible-shutdown)
     (alias init-error)
     (alias initial_request_queue)
