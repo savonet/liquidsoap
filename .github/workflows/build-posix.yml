@@ -56,11 +56,6 @@ jobs:
         exclude:
           - os: alpine
             ocaml_version: 5.2.0-ox
-          # OCaml 5.4 programs linked with musl abort at startup on some Intel
-          # CPUs (ocaml/ocaml#14933, fixed in 5.5.1).
-          - os: alpine
-            ocaml_version: 5.4.0
-            platform: amd64
     container:
       # The ci-* tags follow main: 2.4.x builds in the images of its last green
       # run (2026-10-18).
