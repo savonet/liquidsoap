@@ -184,6 +184,22 @@ let verify_error_hint = function
        of 3."
   | _ -> ""
 
+let invalid_peer_host host =
+  Runtime_error.raise ~pos:[]
+    ~message:(Printf.sprintf "Invalid SSL server host: %S" host)
+    "ssl"
+
+(* Only canonical IP literals reach [Ssl.set_ip]: ocaml-ssl < 0.8.0 ignores an
+   address OpenSSL rejects, which disables the identity check. *)
+let set_peer_identity socket host =
+  if host = "" || String.contains host '\000' then invalid_peer_host host;
+  match Unix.inet_addr_of_string host with
+    | addr when Unix.string_of_inet_addr addr = host -> Ssl.set_ip socket host
+    | _ -> invalid_peer_host host
+    | exception Failure _ ->
+        Ssl.set_client_SNI_hostname socket host;
+        Ssl.set_host socket host
+
 let transport ~min_protocol ~max_protocol ~read_timeout ~write_timeout
     ~server_context ~certificate () =
   object (self)
@@ -213,7 +229,7 @@ let transport ~min_protocol ~max_protocol ~read_timeout ~write_timeout
         in
         try
           let socket = Ssl.embed_socket unix_socket ctx in
-          (try Ssl.set_client_SNI_hostname socket host with _ -> ());
+          set_peer_identity socket host;
           Ssl.connect socket;
           let err = Ssl.get_verify_result socket in
           if err <> 0 then
