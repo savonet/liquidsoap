@@ -11,7 +11,7 @@
     "branch": "v2.4.x-latest",
     "supported": "sunset",
     "latest_release": "2.4.7",
-    "previous_releases": ["2.4.5"],
+    "previous_releases": ["2.4.6", "2.4.5"],
     "package_ocaml": "4.14"
   },
   {
