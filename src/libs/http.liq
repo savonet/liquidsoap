@@ -540,16 +540,29 @@ def harbor.http.static.base(
   basepath = if r/^\//.test(basepath) then basepath else "/#{basepath}" end
   basepath = if r/\/$/.test(basepath) then basepath else "#{basepath}/" end
 
+  # [path.concat] keeps ".." segments: a request must not leave [directory].
+  def escapes_directory(rpath) =
+    list.exists(fun (segment) -> segment == "..", r/[\/\\]/g.split(rpath))
+  end
+
   def handler(request, response) =
     response.headers(headers)
-    rpath = string.residual(prefix=basepath, request.path)
+    rpath = null.map(url.decode, string.residual(prefix=basepath, request.path))
+    rpath =
+      if
+        null.defined(rpath) and escapes_directory(null.get(rpath))
+      then
+        null
+      else
+        rpath
+      end
+
     if
       not null.defined(rpath)
     then
       response.status_code(404)
     else
-      rpath = url.decode(null.get(rpath))
-      fname = path.concat(directory, rpath)
+      fname = path.concat(directory, null.get(rpath))
       log.debug(
         "Serving static file: #{fname}"
       )

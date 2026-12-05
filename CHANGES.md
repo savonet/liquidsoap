@@ -85,6 +85,7 @@
 
 ## Fixed:
 
+- Security: `harbor.http.static`, and with it `output.harbor.hls`, no longer serves files outside its directory. A request containing `..` segments, also percent-encoded, let any client read any file the liquidsoap process could open.
 - Security: `http.transport.ssl` now checks that the server's certificate matches the host it connects to. Any certificate from a trusted authority was accepted for any server, letting an attacker able to intercept the connection capture `output.icecast` source passwords and streams. Hosts given as IP addresses must use their canonical form.
 - FFmpeg:
   - Raw `%ffmpeg` audio no longer drifts against video when its sample rate differs from `settings.frame.audio.samplerate`, e.g. 48 kHz input with the default 44.1 kHz: no sample is dropped to timestamp rounding, and timestamp jitter up to `settings.ffmpeg.content.raw.max_audio_drift` (40 ms by default) no longer cuts samples. Cuts split raw audio frames at the sample, audio missing from the input leaves a timestamp gap instead of moving the rest earlier, and copied streams keep their source timestamps exactly ([#5720](https://github.com/savonet/liquidsoap/issues/5720)).
