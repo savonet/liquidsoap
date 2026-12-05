@@ -530,37 +530,45 @@ def harbor.http.static.base(
   basepath = if r/^\//.test(basepath) then basepath else "/#{basepath}" end
   basepath = if r/\/$/.test(basepath) then basepath else "#{basepath}/" end
 
-  # [path.concat] keeps ".." segments: a request must not leave [directory].
-  def escapes_directory(rpath) =
-    list.exists(fun (segment) -> segment == "..", r/[\/\\]/g.split(rpath))
+  # Requests may contain ".." segments and files may be symbolic links: only
+  # the resolved path tells whether a file is inside [directory].
+  def resolve(fname) =
+    try
+      root = file.realpath(directory)
+      real = file.realpath(fname)
+      if
+        real == root
+      or
+        null.defined(string.residual(prefix=path.concat(root, ""), real))
+      then
+        real
+      else
+        null
+      end
+    catch _ : [error.file] do
+      null
+    end
   end
 
   def handler(request, response) =
     response.headers(headers)
-    rpath = null.map(url.decode, string.residual(prefix=basepath, request.path))
-    rpath =
-      if
-        null.defined(rpath) and escapes_directory(null.get(rpath))
-      then
-        null
-      else
-        rpath
-      end
-
+    rpath = string.residual(prefix=basepath, request.path)
     if
       not null.defined(rpath)
     then
       response.status_code(404)
     else
-      fname = path.concat(directory, null.get(rpath))
-      log.debug(
-        "Serving static file: #{fname}"
-      )
+      rpath = url.decode(null.get(rpath))
+      fname = resolve(path.concat(directory, rpath))
       if
-        not file.exists(fname)
+        not null.defined(fname)
       then
         response.status_code(404)
       else
+        fname = null.get(fname)
+        log.debug(
+          "Serving static file: #{fname}"
+        )
         if
           file.is_directory(fname)
         then

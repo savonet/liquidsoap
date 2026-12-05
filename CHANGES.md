@@ -5,7 +5,8 @@
 - Security: `harbor.http.static`, and with it `output.harbor.hls`, no longer
   serves files outside its directory. A request containing `..` segments, also
   percent-encoded, let any client read any file the liquidsoap process could
-  open.
+  open. Symbolic links pointing outside the directory are no longer followed.
+  Added `file.realpath`.
 - Security: `http.transport.ssl` now checks that the server's certificate
   matches the host it connects to. Any certificate from a trusted authority was
   accepted for any server, letting an attacker able to intercept the connection
