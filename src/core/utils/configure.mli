@@ -22,9 +22,6 @@ val vendor : string
 (** Where to look for standard .liq scripts to include *)
 val liq_libs_dir : unit -> string
 
-(** Where to look for private executables. *)
-val bin_dir : unit -> string
-
 (** Standard path. *)
 val path : unit -> string list
 

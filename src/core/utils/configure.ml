@@ -54,7 +54,7 @@ let vendor =
 
 let path () =
   let s = try Sys.getenv "PATH" with Not_found -> "" in
-  bin_dir () :: Str.split (Str.regexp_string ":") s
+  Str.split (Str.regexp_string ":") s
 
 let () = conf#plug "log" Dtools.Log.conf
 
