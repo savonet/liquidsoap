@@ -130,7 +130,7 @@ let terminate { p = { stdout; stdin; stderr }; reaped; terminated } =
 let kill t =
   Mutex.protect t.mutex (fun () ->
       match t.process with
-        | None -> raise Finished
+        | None -> ()
         | Some ({ in_pipe } as process) -> (
             (try terminate process with _ -> ());
             try ignore (Unix_utils.write in_pipe kill_c 0 1) with _ -> ()))
@@ -338,7 +338,14 @@ let run ?priority ?env ?on_start ?on_stdin ?on_stdout ?on_stderr ?on_stop ?log
     with
       | Finished ->
           read_remaining_pipes ();
-          let { in_pipe; out_pipe; p; status } = get_process t in
+          (* Cleared before the pipes close: [kill] and [stop] write to
+             [in_pipe] under the mutex. *)
+          let { in_pipe; out_pipe; p; status } =
+            Mutex.protect t.mutex (fun () ->
+                let process = get_process t in
+                t.process <- None;
+                process)
+          in
           let silent f arg = try ignore (f arg) with _ -> () in
           silent Unix.close in_pipe;
           silent Unix.close out_pipe;
@@ -366,7 +373,6 @@ let run ?priority ?env ?on_start ?on_stdin ?on_stdout ?on_stderr ?on_stop ?log
                     (Printexc.to_string exn)
           in
           log descr;
-          t.process <- None;
           restart_decision (on_stop status)
       | e -> (
           let bt = Printexc.get_backtrace () in

@@ -23,18 +23,20 @@
 open Mm
 
 (* The consumer is attached to its clock only while the producer is up, so an
-   unread buffer releases its source and lets that clock stop. [empty] drops
-   what was buffered, which would be stale when the buffer is read again. *)
-let attach_while_read ~(producer : Source.source) ~empty
+   unread buffer releases its source and lets that clock stop. [set_read false]
+   drops what was buffered, which would be stale when the buffer is read again,
+   and what a tick of the consumer's clock still in progress sends after it. *)
+let attach_while_read ~(producer : Source.source) ~set_read
     (consumer : Source.source) =
   let detach () = Clock.detach consumer#clock (consumer :> Clock.source) in
   detach ();
   producer#on_wake_up (fun () ->
+      set_read true;
       Clock.reattach consumer#clock (consumer :> Clock.source);
       ignore (Clock.start_pass ()));
   producer#on_sleep (fun () ->
       detach ();
-      empty ())
+      set_read false)
 
 (** Create a buffer between two clocks.
 
@@ -54,6 +56,7 @@ module Buffer = struct
     generator : Generator.t Lazy.Mutexed.t;
     mutable buffering : bool;
     mutable abort : bool;
+    mutable being_read : bool;
   }
 
   let[@inline always] proceed control f =
@@ -158,16 +161,18 @@ module Buffer = struct
 
       method send_frame frame =
         proceed c (fun () ->
-            if c.abort then (
-              c.abort <- false;
-              source#abort_track);
-            Generator.append (Lazy.Mutexed.force c.generator) frame;
-            if Generator.length (Lazy.Mutexed.force c.generator) > prebuf then (
-              c.buffering <- false;
-              if Generator.length (Lazy.Mutexed.force c.generator) > maxbuf then
-                Generator.truncate
-                  (Lazy.Mutexed.force c.generator)
-                  (Generator.length (Lazy.Mutexed.force c.generator) - maxbuf)))
+            if c.being_read then (
+              if c.abort then (
+                c.abort <- false;
+                source#abort_track);
+              Generator.append (Lazy.Mutexed.force c.generator) frame;
+              if Generator.length (Lazy.Mutexed.force c.generator) > prebuf then (
+                c.buffering <- false;
+                if Generator.length (Lazy.Mutexed.force c.generator) > maxbuf
+                then
+                  Generator.truncate
+                    (Lazy.Mutexed.force c.generator)
+                    (Generator.length (Lazy.Mutexed.force c.generator) - maxbuf))))
     end
 
   let create ~id ~autostart ~infallible ~pre_buffer ~max_buffer ~add_track_mark
@@ -180,6 +185,7 @@ module Buffer = struct
         lock = Mutex_utils.mk_state ();
         buffering = true;
         abort = false;
+        being_read = false;
       }
     in
     let consumer =
@@ -192,14 +198,16 @@ module Buffer = struct
         ~id:(Printf.sprintf "%s.producer" id)
         ~add_track_mark ~replay_meta control
     in
-    let empty () =
+    let set_read being_read =
       proceed control (fun () ->
-          Generator.clear (Lazy.Mutexed.force control.generator);
-          control.buffering <- true)
+          control.being_read <- being_read;
+          if not being_read then (
+            Generator.clear (Lazy.Mutexed.force control.generator);
+            control.buffering <- true))
     in
     attach_while_read
       ~producer:(producer :> Source.source)
-      ~empty
+      ~set_read
       (consumer :> Source.source);
     producer
 end
@@ -301,6 +309,7 @@ module AdaptativeBuffer = struct
     mutable buffering : bool;
         (* when true we are buffering: filling the buffer, but not reading from it *)
     mutable abort : bool; (* whether we asked to abort the current track *)
+    mutable being_read : bool;
   }
 
   let proceed control f = Mutex.protect control.lock f
@@ -462,22 +471,23 @@ module AdaptativeBuffer = struct
 
       method send_frame frame =
         proceed c (fun () ->
-            if c.abort then (
-              c.abort <- false;
-              source#abort_track);
-            let len = AFrame.position frame in
-            let buf = AFrame.pcm frame in
-            if RB.write_space c.rb < len then (
-              (* Not enough write space, let's drop a frame. *)
-              self#log#important "Buffer full, dropping a frame.";
-              RB.read_advance c.rb len;
-              Generator.truncate c.mg (Frame.main_of_audio len));
-            RB.write c.rb (Audio.sub buf 0 len);
-            Generator.append c.mg frame;
-            if RB.read_space c.rb > prebuf then (
-              if c.buffering && reset then
-                c.rb_length <- float (Frame.audio_of_seconds pre_buffer);
-              c.buffering <- false))
+            if c.being_read then (
+              if c.abort then (
+                c.abort <- false;
+                source#abort_track);
+              let len = AFrame.position frame in
+              let buf = AFrame.pcm frame in
+              if RB.write_space c.rb < len then (
+                (* Not enough write space, let's drop a frame. *)
+                self#log#important "Buffer full, dropping a frame.";
+                RB.read_advance c.rb len;
+                Generator.truncate c.mg (Frame.main_of_audio len));
+              RB.write c.rb (Audio.sub buf 0 len);
+              Generator.append c.mg frame;
+              if RB.read_space c.rb > prebuf then (
+                if c.buffering && reset then
+                  c.rb_length <- float (Frame.audio_of_seconds pre_buffer);
+                c.buffering <- false)))
     end
 
   let create ~autostart ~infallible ~pre_buffer ~max_buffer ~averaging ~limit
@@ -490,6 +500,7 @@ module AdaptativeBuffer = struct
         mg = Generator.create Frame.Fields.empty;
         buffering = true;
         abort = false;
+        being_read = false;
       }
     in
     let consumer =
@@ -498,17 +509,19 @@ module AdaptativeBuffer = struct
     let producer =
       new producer ~pre_buffer ~averaging ~limit ~resample control
     in
-    let empty () =
+    let set_read being_read =
       proceed control (fun () ->
-          let buffered = RB.read_space control.rb in
-          if buffered > 0 then RB.read_advance control.rb buffered;
-          Generator.clear control.mg;
-          control.rb_length <- float (Frame.audio_of_seconds pre_buffer);
-          control.buffering <- true)
+          control.being_read <- being_read;
+          if not being_read then (
+            let buffered = RB.read_space control.rb in
+            if buffered > 0 then RB.read_advance control.rb buffered;
+            Generator.clear control.mg;
+            control.rb_length <- float (Frame.audio_of_seconds pre_buffer);
+            control.buffering <- true))
     in
     attach_while_read
       ~producer:(producer :> Source.source)
-      ~empty
+      ~set_read
       (consumer :> Source.source);
     producer
 end

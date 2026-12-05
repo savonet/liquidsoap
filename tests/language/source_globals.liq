@@ -2,7 +2,6 @@
 
 def f() =
   s = sine()
-  output.dummy(s)
   b = source.methods(s)
 
   test.equal(source.id(s), b.id())
