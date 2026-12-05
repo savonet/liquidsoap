@@ -53,6 +53,8 @@ A release build is one that could be handed to a user as is.
 
 The first requirement is what proves the published opam package installs: a user has no in-tree copy to pin.
 
+The opam build of a pre-release line's branch is exempt from the first requirement and pins the in-tree copies: until the line gets its own branch, that branch also carries changes to them that are not yet published. The line's version tags and its own branch, once created, build against published dependencies.
+
 ### Non-release builds
 
 - They MUST build against the in-tree copies of the dependencies developed in this repository, so that a change to one of them and the code relying on it can land together.

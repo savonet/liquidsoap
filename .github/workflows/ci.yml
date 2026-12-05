@@ -35,6 +35,7 @@ jobs:
       sha: ${{ steps.build_details.outputs.sha }}
       build_stamp: ${{ steps.build_details.outputs.build_stamp }}
       is_release: ${{ steps.build_details.outputs.is_release }}
+      pin_synced: ${{ steps.build_details.outputs.pin_synced }}
       prerelease: ${{ steps.build_details.outputs.prerelease }}
       is_rolling_release: ${{ steps.build_details.outputs.is_rolling_release }}
       is_fork: ${{ steps.build_details.outputs.is_fork }}
@@ -82,7 +83,7 @@ jobs:
     uses: ./.github/workflows/build-opam.yml
     needs: build_details
     with:
-      is_release: ${{ needs.build_details.outputs.is_release }}
+      pin_synced: ${{ needs.build_details.outputs.pin_synced }}
 
   run_tests:
     uses: ./.github/workflows/tests.yml

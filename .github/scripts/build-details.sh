@@ -47,6 +47,7 @@ PRERELEASE=
 IS_ROLLING_RELEASE=
 IS_RELEASE=
 DOCKER_RELEASE=
+SUPPORTED=
 
 # Released tags predate the matrix and are rebuilt from their own checkout.
 RELEASE_MATRIX=".github/release-matrix.json"
@@ -65,7 +66,8 @@ if [ -n "${ENTRY}" ]; then
   DOCKER_RELEASE=true
   # A cycle still in development publishes rolling builds but builds as a
   # development branch.
-  if [ "$(echo "${ENTRY}" | jq -r .supported)" != "wip" ]; then
+  SUPPORTED=$(echo "${ENTRY}" | jq -r .supported)
+  if [ "${SUPPORTED}" != "wip" ]; then
     IS_RELEASE=true
   fi
 elif [ "${IS_FORK}" != "true" ] && [[ "${BRANCH}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
@@ -104,6 +106,13 @@ else
   echo "Disable tests traces upload"
 fi
 
+# A pre-release line still lives on main with its unreleased synced modules.
+if [ "${IS_RELEASE}" != "true" ] || [ "${SUPPORTED}" == "pre-release" ]; then
+  PIN_SYNCED=true
+else
+  PIN_SYNCED=
+fi
+
 if [ "${IS_RELEASE}" != "true" ] || [ "${IS_ROLLING_RELEASE}"  == "true" ]; then
   echo "Build is a snapshot"
   IS_SNAPSHOT=true
@@ -129,6 +138,7 @@ echo "OCaml version to build: ${OCAML_VERSION}"
   echo "branch=${BRANCH}"
   echo "release_tag=${RELEASE_TAG}"
   echo "is_release=${IS_RELEASE}"
+  echo "pin_synced=${PIN_SYNCED}"
   echo "prerelease=${PRERELEASE}"
   echo "build_os=${BUILD_OS}"
   echo "build_platform=${BUILD_PLATFORM}"
