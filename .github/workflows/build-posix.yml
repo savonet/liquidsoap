@@ -57,7 +57,9 @@ jobs:
           - os: alpine
             ocaml_version: 5.2.0-ox
     container:
-      image: ghcr.io/savonet/liquidsoap:ci-${{ matrix.os }}-${{ matrix.ocaml_version }}
+      # The ci-* tags follow main: 2.4.x builds in the images of its last green
+      # run (2026-10-18).
+      image: ${{ fromJSON('{"alpine-4.14.2":"ghcr.io/savonet/liquidsoap@sha256:86918918333b20c74fc6b5a2ef57e9f4ae3f13f1c613d99a460e50f128431e4d","alpine-5.4.0":"ghcr.io/savonet/liquidsoap@sha256:b98ad6c76eed3afc203832a661edf0123f0d25928a39d4d1d80d32f6e54df313","debian_forky-4.14.2":"ghcr.io/savonet/liquidsoap@sha256:6eb04994638802723bd2aebeb2f999ce4850034a723a004226304b037e54c40a","debian_forky-5.4.0":"ghcr.io/savonet/liquidsoap@sha256:e88797008b828f80c4d443310fde1da2e069b35e68e9272d038c64b91da5d1de","debian_trixie-4.14.2":"ghcr.io/savonet/liquidsoap@sha256:c4050605ce61b27d7d2e289c7bb6e74e235d70cb77d2c4db3fba20a5bcfbf67d","debian_trixie-5.4.0":"ghcr.io/savonet/liquidsoap@sha256:deb74a9e77821f13e7b03b2fb04de529cc719f4318a201fedb005c45363d2e0f","ubuntu_noble-4.14.2":"ghcr.io/savonet/liquidsoap@sha256:c18e9f376e376ac671c873968085d67f216c274ac6a42a0b7372f1e3c0a3ea7f","ubuntu_noble-5.4.0":"ghcr.io/savonet/liquidsoap@sha256:aebb0658d6ea049bd6629283dd377df1b525256b3cb50968afdf640c18af4ab7","ubuntu_plucky-4.14.2":"ghcr.io/savonet/liquidsoap@sha256:faa55f3137eed8cffe711e7564918bd7f63b7e5669fa5399c3fac80f796dcf7a","ubuntu_plucky-5.4.0":"ghcr.io/savonet/liquidsoap@sha256:169ab11259bfa8e2b05ad5cab86893de2ede8d79619b674006088512a217a012"}')[format('{0}-{1}', matrix.os, matrix.ocaml_version)] }}
       options: --user root --privileged -v ${{ github.workspace }}/${{ github.run_number }}:/tmp/${{ github.run_number }}
     env:
       HOME: /home/opam

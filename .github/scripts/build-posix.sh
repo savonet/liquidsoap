@@ -29,6 +29,8 @@ opam update
 
 export PKG_CONFIG_PATH=/usr/local/lib/pkgconfig:/usr/share/pkgconfig/pkgconfig
 
+# camomile 2.1.0 dropped Config.Default, used by the charset code.
+opam pin -y -n add camomile 2.0.0
 opam pin -y add re 1.13.2
 # tsdl-ttf 0.7 regressed the Linux dlopen path back to the unversioned
 # libSDL2_ttf.so, which is only in the dev package on Alpine. Pin to 0.6

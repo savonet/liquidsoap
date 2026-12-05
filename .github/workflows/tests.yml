@@ -23,7 +23,8 @@ jobs:
   run_tests:
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/savonet/liquidsoap:ci-debian_trixie-5.4.0
+      # ci-debian_trixie-5.4.0 of 2026-10-18: the tag follows main.
+      image: ghcr.io/savonet/liquidsoap@sha256:deb74a9e77821f13e7b03b2fb04de529cc719f4318a201fedb005c45363d2e0f
       options: --user root --privileged --ulimit core=-1 --security-opt seccomp=unconfined -v ${{ github.workspace }}/${{ github.run_number }}:/tmp/${{ github.run_number }}
     strategy:
       fail-fast: false
