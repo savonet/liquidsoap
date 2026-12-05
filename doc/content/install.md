@@ -31,6 +31,7 @@ Lastly, compiling from source should be reserved for developers.
 - [Alpine](#alpine)
 - [Docker](#docker)
 - [Windows](#windows)
+- [Homebrew](#homebrew)
 - [Using OPAM](#install-using-opam)
 - [From source](#installing-from-source)
 
@@ -154,6 +155,16 @@ The Windows binary is statically built. `%ffmpeg` and the encoders that share it
 ```liquidsoap
 %ffmpeg(format="mp3", %audio(codec="libmp3lame", q=7))
 ```
+
+## Homebrew
+
+On macOS and Linux, liquidsoap is available from [Homebrew](https://formulae.brew.sh/formula/liquidsoap), which tracks our latest release:
+
+```shell
+brew install liquidsoap
+```
+
+The formula is maintained by the Homebrew community.
 
 ## Install using OPAM
 
