@@ -15,6 +15,9 @@
   the track mark on: the end of the previous track keeps the previous
   coefficient (#5527)
 
+- Fixed replacing an `input.external` source whose process had already exited
+  raising `Process_handler.Finished` (#5764)
+
 # 2.4.6 (2026-10-08)
 
 ## Fixed:

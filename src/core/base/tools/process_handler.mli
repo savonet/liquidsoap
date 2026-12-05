@@ -94,7 +94,8 @@ val set_priority : t -> Tutils.priority -> unit
     future. *)
 val stop : t -> unit
 
-(** Asynchronous kill. The process will be killed some time in the future. *)
+(** Asynchronous kill. The process will be killed some time in the future. Does
+    nothing if the process has already exited. *)
 val kill : t -> unit
 
 (** Whether the process was stopped. *)
