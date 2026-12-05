@@ -25,7 +25,7 @@ We kindly ask you not to disclose any vulnerability publicly until we have addre
 Once a fix is ready:
 
 1. We agree on a disclosure date with the reporter.
-2. On that date, we publish the fixed release, the advisory on [www.liquidsoap.info/security](https://www.liquidsoap.info/security/) and on GitHub, and announce it on the [oss-security](https://oss-security.openwall.org/wiki/mailing-lists/oss-security) mailing list and our usual channels.
+2. On that date, we publish the fixed release, the advisory on [www.liquidsoap.info/security](https://www.liquidsoap.info/security/) and on GitHub, and announce it on our usual channels.
 3. We send patches to the affected distributions, and update the packages we maintain or contribute to: opam, NixOS, Homebrew.
 
 Reporters are credited in the advisory, under the name they choose.
