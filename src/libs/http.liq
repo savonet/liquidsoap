@@ -540,6 +540,25 @@ def harbor.http.static.base(
   basepath = if r/^\//.test(basepath) then basepath else "/#{basepath}" end
   basepath = if r/\/$/.test(basepath) then basepath else "#{basepath}/" end
 
+  # Requests may contain ".." segments and files may be symbolic links: only
+  # the resolved path tells whether a file is inside [directory].
+  def resolve(fname) =
+    try
+      root = file.realpath(directory)
+      real = file.realpath(fname)
+      if
+        real == root
+        or null.defined(string.residual(prefix=path.concat(root, ""), real))
+      then
+        real
+      else
+        null
+      end
+    catch _ : [error.file] do
+      null
+    end
+  end
+
   def handler(request, response) =
     response.headers(headers)
     rpath = string.residual(prefix=basepath, request.path)
@@ -549,15 +568,16 @@ def harbor.http.static.base(
       response.status_code(404)
     else
       rpath = url.decode(null.get(rpath))
-      fname = path.concat(directory, rpath)
-      log.debug(
-        "Serving static file: #{fname}"
-      )
+      fname = resolve(path.concat(directory, rpath))
       if
-        not file.exists(fname)
+        not null.defined(fname)
       then
         response.status_code(404)
       else
+        fname = null.get(fname)
+        log.debug(
+          "Serving static file: #{fname}"
+        )
         if
           file.is_directory(fname)
         then
