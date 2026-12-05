@@ -178,13 +178,15 @@ let rec send_loop ~(log : Log.t) stream =
 
 class output ~params ~write_timeout ~max_clients ~max_payload_delay ~format_val
   ~infallible ~register_telnet ~autostart source_val =
-  let factory =
-    match Encoder.get_factory (Lang.to_format format_val) with
-      | factory -> factory ~pos:(Value.pos format_val)
-      | exception Not_found ->
-          raise
-            (Error.Invalid_value
-               (format_val, "Cannot get a stream encoder for that format", []))
+  let capabilities =
+    match params.Connection.mode with
+      | `Listener -> Encoder.shared_stream
+      | `Caller -> Encoder.live_stream
+  in
+  let format = Lang_encoder.output_format ~capabilities format_val in
+  let factory name initial_metadata =
+    Encoder.buffered ?pos:(Value.pos format_val) ~name ~capabilities
+      ~initial_metadata format
   in
   let source = Lang.to_source source_val in
   object (self)
@@ -202,6 +204,11 @@ class output ~params ~write_timeout ~max_clients ~max_payload_delay ~format_val
     (** Streams of live peers, under [encoder_m]. *)
     val mutable streams : stream list = []
 
+    (** Where a peer can start in the encoder's output, and the bytes it was
+        given so far, under [encoder_m]. *)
+    val mutable records = Shared_stream.empty
+
+    val mutable encoded = 0
     val mutable connection = None
     method connection : stream Connection.connection = Option.get connection
 
@@ -294,29 +301,42 @@ class output ~params ~write_timeout ~max_clients ~max_payload_delay ~format_val
         | [], _ -> None
         | _, Some enc -> Some enc
         | _, None ->
-            let enc = factory self#id Frame.Metadata.Export.empty in
+            let enc = factory self#id self#initial_metadata in
             encoder <- Some enc;
+            records <- Shared_stream.empty;
             List.iter (fun s -> s.joined <- true) streams;
             Some enc
 
+    (* A peer starts at the first candidate after it arrived, with that
+       candidate's entry header; it gets nothing before. *)
     method private distribute enc data =
-      let restart = enc.Encoder.restart_offset () in
+      let tail = encoded in
+      records <-
+        Shared_stream.prune ~window:tail
+          (Shared_stream.append records ~tail (Shared_stream.chunk enc data));
+      encoded <- tail + Strings.length data;
+      let start = Shared_stream.first_from records tail in
       List.iter
         (fun stream ->
           let data =
-            if stream.joined then data
-            else (
-              stream.joined <- true;
-              match restart with
-                | Some offset ->
-                    Strings.sub data offset (Strings.length data - offset)
-                | None -> Strings.append (enc.Encoder.header ()) data)
+            if stream.joined then Some data
+            else
+              Option.map
+                (fun { Shared_stream.offset; header } ->
+                  let offset = offset - tail in
+                  Strings.append header
+                    (Strings.sub data offset (Strings.length data - offset)))
+                start
           in
-          if
-            not
-              (Mutex.protect stream.m (fun () ->
-                   push ~now:stream_time stream data))
-          then stream.handle.fail ())
+          Option.iter
+            (fun data ->
+              stream.joined <- true;
+              if
+                not
+                  (Mutex.protect stream.m (fun () ->
+                       push ~now:stream_time stream data))
+              then stream.handle.fail ())
+            data)
         streams
 
     method private encode frame =

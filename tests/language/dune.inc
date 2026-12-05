@@ -196,6 +196,20 @@
   (run %{run_test} doc.liq liquidsoap doc.liq)))
 
 (rule
+ (alias test_encoder_helpers)
+ (package liquidsoap)
+ (deps
+  encoder_helpers.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} encoder_helpers.liq liquidsoap encoder_helpers.liq)))
+
+(rule
  (alias test_encoders)
  (package liquidsoap)
  (deps
@@ -556,6 +570,20 @@
    icecast_server_stats.liq
    liquidsoap
    icecast_server_stats.liq)))
+
+(rule
+ (alias test_id3v2_render)
+ (package liquidsoap)
+ (deps
+  id3v2_render.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} id3v2_render.liq liquidsoap id3v2_render.liq)))
 
 (rule
  (alias test_implicit_float_casting)
@@ -1184,6 +1212,7 @@
   (alias test_cue_test)
   (alias test_deprecations_file)
   (alias test_doc)
+  (alias test_encoder_helpers)
   (alias test_encoders)
   (alias test_error)
   (alias test_eval)
@@ -1207,6 +1236,7 @@
   (alias test_icecast_server_prerolls)
   (alias test_icecast_server_replies)
   (alias test_icecast_server_stats)
+  (alias test_id3v2_render)
   (alias test_implicit_float_casting)
   (alias test_interactive)
   (alias test_json)

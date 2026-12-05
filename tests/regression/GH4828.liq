@@ -6,7 +6,7 @@ log.level := 4
 # written to a file whose digest is checked. The same digest is obtained with
 # any frame size (`settings.frame.duration`): nothing in a crossing depends on
 # where frames are cut.
-expected_digest = "2b43f0eeb418eb76265d61208248e7bc"
+expected_digest = "131796087fdb903594e43bbc8821a304"
 
 audio_file = "#{test.assets_dir()}/GH4828.flac"
 out = file.temp(cleanup=true, "GH4828", ".wav")

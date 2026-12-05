@@ -2414,6 +2414,64 @@
   (run %{run_test} drawtext_percent liquidsoap drawtext_percent.liq)))
 
 (rule
+ (alias test_encoder_deferred_values)
+ (package liquidsoap)
+ (deps
+  encoder_deferred_values.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   encoder_deferred_values
+   liquidsoap
+   encoder_deferred_values.liq)))
+
+(rule
+ (alias test_encoder_refusals)
+ (package liquidsoap)
+ (deps
+  encoder_refusals.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} encoder_refusals liquidsoap encoder_refusals.liq)))
+
+(rule
+ (alias test_encoder_tail)
+ (package liquidsoap)
+ (deps
+  encoder_tail.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} encoder_tail liquidsoap encoder_tail.liq)))
+
+(rule
  (alias test_eval-check-demeth)
  (package liquidsoap)
  (deps
@@ -2574,6 +2632,28 @@
    ffmpeg_filter_create_after_start.liq)))
 
 (rule
+ (alias test_ffmpeg_header_refused)
+ (package liquidsoap)
+ (deps
+  ffmpeg_header_refused.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   ffmpeg_header_refused
+   liquidsoap
+   ffmpeg_header_refused.liq)))
+
+(rule
  (alias test_ffmpeg_seek_preroll)
  (package liquidsoap)
  (deps
@@ -2592,6 +2672,60 @@
   (run %{run_test} ffmpeg_seek_preroll liquidsoap ffmpeg_seek_preroll.liq)))
 
 (rule
+ (alias test_ffmpeg_shared_header)
+ (package liquidsoap)
+ (deps
+  ffmpeg_shared_header.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ffmpeg_shared_header liquidsoap ffmpeg_shared_header.liq)))
+
+(rule
+ (alias test_flac_file_form)
+ (package liquidsoap)
+ (deps
+  flac_file_form.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} flac_file_form liquidsoap flac_file_form.liq)))
+
+(rule
+ (alias test_flac_refused)
+ (package liquidsoap)
+ (deps
+  flac_refused.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} flac_refused liquidsoap flac_refused.liq)))
+
+(rule
  (alias test_harbor_source_relay)
  (package liquidsoap)
  (deps
@@ -2608,6 +2742,28 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} harbor_source_relay liquidsoap harbor_source_relay.liq)))
+
+(rule
+ (alias test_hls_ffmpeg_mp3_preamble)
+ (package liquidsoap)
+ (deps
+  hls_ffmpeg_mp3_preamble.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   hls_ffmpeg_mp3_preamble
+   liquidsoap
+   hls_ffmpeg_mp3_preamble.liq)))
 
 (rule
  (alias test_image_annotate_position)
@@ -2788,6 +2944,60 @@
   (run %{run_test} metadata_cache liquidsoap metadata_cache.liq)))
 
 (rule
+ (alias test_mp3_file_form)
+ (package liquidsoap)
+ (deps
+  mp3_file_form.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} mp3_file_form liquidsoap mp3_file_form.liq)))
+
+(rule
+ (alias test_mp3_id3v2_append)
+ (package liquidsoap)
+ (deps
+  mp3_id3v2_append.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} mp3_id3v2_append liquidsoap mp3_id3v2_append.liq)))
+
+(rule
+ (alias test_ogg_end_of_stream)
+ (package liquidsoap)
+ (deps
+  ogg_end_of_stream.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_end_of_stream liquidsoap ogg_end_of_stream.liq)))
+
+(rule
  (alias test_ogg_flac_chained)
  (package liquidsoap)
  (deps
@@ -2806,6 +3016,46 @@
   (run %{run_test} ogg_flac_chained liquidsoap ogg_flac_chained.liq)))
 
 (rule
+ (alias test_ogg_pages)
+ (package liquidsoap)
+ (deps
+  ogg_pages.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_pages liquidsoap ogg_pages.liq)))
+
+(rule
+ (alias test_ogg_theora_late_listener)
+ (package liquidsoap)
+ (deps
+  ogg_theora_late_listener.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   ogg_theora_late_listener
+   liquidsoap
+   ogg_theora_late_listener.liq)))
+
+(rule
  (alias test_opus_pre_skip)
  (package liquidsoap)
  (deps
@@ -2822,6 +3072,50 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} opus_pre_skip liquidsoap opus_pre_skip.liq)))
+
+(rule
+ (alias test_output_current_metadata)
+ (package liquidsoap)
+ (deps
+  output_current_metadata.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   output_current_metadata
+   liquidsoap
+   output_current_metadata.liq)))
+
+(rule
+ (alias test_output_file_reopen_metadata)
+ (package liquidsoap)
+ (deps
+  output_file_reopen_metadata.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   output_file_reopen_metadata
+   liquidsoap
+   output_file_reopen_metadata.liq)))
 
 (rule
  (alias test_output_on_metadata)
@@ -2898,6 +3192,28 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} output_time_thread liquidsoap output_time_thread.liq)))
+
+(rule
+ (alias test_output_url_destination)
+ (package liquidsoap)
+ (deps
+  output_url_destination.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   output_url_destination
+   liquidsoap
+   output_url_destination.liq)))
 
 (rule
  (alias test_playlist-id)
@@ -3044,6 +3360,24 @@
    request_pool_concurrent
    liquidsoap
    request_pool_concurrent.liq)))
+
+(rule
+ (alias test_resampler_drain)
+ (package liquidsoap)
+ (deps
+  resampler_drain.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} resampler_drain liquidsoap resampler_drain.liq)))
 
 (rule
  (alias test_rotate_merge_rounds)
@@ -3320,6 +3654,24 @@
    shared_source_one_frame_per_tick
    liquidsoap
    shared_source_one_frame_per_tick.liq)))
+
+(rule
+ (alias test_shine_quality)
+ (package liquidsoap)
+ (deps
+  shine_quality.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} shine_quality liquidsoap shine_quality.liq)))
 
 (rule
  (alias test_shoutcast-args)
@@ -4203,6 +4555,24 @@
  (action
   (run %{run_test} video_tile liquidsoap video_tile.liq)))
 
+(rule
+ (alias test_wav_header)
+ (package liquidsoap)
+ (deps
+  wav_header.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} wav_header liquidsoap wav_header.liq)))
+
 (alias
  (name citest)
  (deps
@@ -4337,6 +4707,9 @@
   (alias test_delay_track_advance)
   (alias test_double-nullable)
   (alias test_drawtext_percent)
+  (alias test_encoder_deferred_values)
+  (alias test_encoder_refusals)
+  (alias test_encoder_tail)
   (alias test_eval-check-demeth)
   (alias test_external-encoder)
   (alias test_external_decoder_failure)
@@ -4345,8 +4718,13 @@
   (alias test_ffmpeg-copy-encode)
   (alias test_ffmpeg-naming-convention)
   (alias test_ffmpeg_filter_create_after_start)
+  (alias test_ffmpeg_header_refused)
   (alias test_ffmpeg_seek_preroll)
+  (alias test_ffmpeg_shared_header)
+  (alias test_flac_file_form)
+  (alias test_flac_refused)
   (alias test_harbor_source_relay)
+  (alias test_hls_ffmpeg_mp3_preamble)
   (alias test_image_annotate_position)
   (alias test_infallible-shutdown)
   (alias test_infallible_stays_full)
@@ -4356,12 +4734,20 @@
   (alias test_mad_seek)
   (alias test_metadata-resolvers-metadata)
   (alias test_metadata_cache)
+  (alias test_mp3_file_form)
+  (alias test_mp3_id3v2_append)
+  (alias test_ogg_end_of_stream)
   (alias test_ogg_flac_chained)
+  (alias test_ogg_pages)
+  (alias test_ogg_theora_late_listener)
   (alias test_opus_pre_skip)
+  (alias test_output_current_metadata)
+  (alias test_output_file_reopen_metadata)
   (alias test_output_on_metadata)
   (alias test_output_on_track)
   (alias test_output_reopen_on_error_delay)
   (alias test_output_time_thread)
+  (alias test_output_url_destination)
   (alias test_playlist-id)
   (alias test_position_callbacks_order)
   (alias test_probes_change_nothing)
@@ -4369,6 +4755,7 @@
   (alias test_protocol_http_failed_download)
   (alias test_replaygain)
   (alias test_request_pool_concurrent)
+  (alias test_resampler_drain)
   (alias test_rotate_merge_rounds)
   (alias test_rotate_under_child_clock)
   (alias test_runtime_file_descriptors)
@@ -4383,6 +4770,7 @@
   (alias test_server.insert_metadata)
   (alias test_server_alias)
   (alias test_shared_source_one_frame_per_tick)
+  (alias test_shine_quality)
   (alias test_shoutcast-args)
   (alias test_skip_from_another_thread)
   (alias test_skip_from_track_callback)
@@ -4424,4 +4812,5 @@
   (alias test_utf8_invalid_sequences)
   (alias test_video-only)
   (alias test_video_fade)
-  (alias test_video_tile)))
+  (alias test_video_tile)
+  (alias test_wav_header)))

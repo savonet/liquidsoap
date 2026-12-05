@@ -61,7 +61,12 @@ Fifth subtitle line
 00:00:31,000 --> 00:00:33,000
 First subtitle line"
 
+# The output is stopped once its file is written: restarted, it would open
+# the file again, empty.
+stop_output = ref(fun () -> ())
+
 def on_close(encoded_fname) =
+  stop_output()
   srt_fname = file.temp("subtitle_concat_copy", ".srt")
   ignore(
     process.run(
@@ -85,15 +90,18 @@ def on_close(encoded_fname) =
   end
 end
 
-output.file(
-  fallible=true,
-  on_close=on_close,
-  reopen_on_error=fun (_) ->
-    begin
-      test.fail()
-      null
-    end,
-  %ffmpeg(format = "matroska", %video(codec = "libx264"), %subtitles.copy),
-  "subtitles_concat_copy.mkv",
-  s
-)
+o =
+  output.file(
+    fallible=true,
+    on_close=on_close,
+    reopen_on_error=fun (_) ->
+      begin
+        test.fail()
+        null
+      end,
+    %ffmpeg(format = "matroska", %video(codec = "libx264"), %subtitles.copy),
+    "subtitles_concat_copy.mkv",
+    s
+  )
+
+stop_output := o.stop

@@ -5,6 +5,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -33,6 +34,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -61,6 +63,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -89,6 +92,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -117,6 +121,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -145,6 +150,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -173,6 +179,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -201,6 +208,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -229,6 +237,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -257,6 +266,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -285,6 +295,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -313,6 +324,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -341,6 +353,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -369,6 +382,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -397,6 +411,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -425,6 +440,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -453,6 +469,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -481,6 +498,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -509,6 +527,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -537,6 +556,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -568,6 +588,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -596,6 +617,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -624,6 +646,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -652,6 +675,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -680,6 +704,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -708,6 +733,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -736,6 +762,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -765,6 +792,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -793,6 +821,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -821,6 +850,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -849,6 +879,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -877,6 +908,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -905,6 +937,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -927,12 +960,42 @@
   (run %{scheduler_test})))
 
 (executable
+ (name shared_stream_test)
+ (modules shared_stream_test)
+ (libraries
+  liquidsoap_core
+  liquidsoap_builtins
+  liquidsoap_optionals
+  liquidsoap_encoder_formats
+  liquidsoap_ffmpeg
+  ffmpeg-avutil
+  ffmpeg-avcodec
+  mm
+  mm.base
+  mm.audio
+  mm.video
+  mm.image
+  dtools
+  duppy.stdlib_utils
+  threads.posix
+  unix))
+
+(rule
+ (alias shared_stream_test)
+ (package liquidsoap)
+ (deps
+  (:shared_stream_test shared_stream_test.exe))
+ (action
+  (run %{shared_stream_test})))
+
+(executable
  (name source_sync_test)
  (modules source_sync_test)
  (libraries
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -961,6 +1024,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -989,6 +1053,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1021,6 +1086,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1049,6 +1115,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1077,6 +1144,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1105,6 +1173,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1133,6 +1202,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1161,6 +1231,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1189,6 +1260,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1217,6 +1289,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1245,6 +1318,7 @@
   liquidsoap_core
   liquidsoap_builtins
   liquidsoap_optionals
+  liquidsoap_encoder_formats
   liquidsoap_ffmpeg
   ffmpeg-avutil
   ffmpeg-avcodec
@@ -1302,6 +1376,7 @@
   (alias request_leak_test)
   (alias runtime_error_kinds_test)
   (alias scheduler_test)
+  (alias shared_stream_test)
   (alias source_sync_test)
   (alias start_stop_test)
   (alias stream_decoder_test)

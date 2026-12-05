@@ -16,7 +16,9 @@ def f() =
     "-- invalid wav samplesize"
   )
   try
-    enc = %wav(samplesize = 123456)
+    # A literal would fail type checking.
+    samplesize = int_of_string("123456")
+    enc = %wav(samplesize = samplesize)
   catch err do
     if
       err.kind != "encoder"

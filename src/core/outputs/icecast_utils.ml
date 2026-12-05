@@ -29,20 +29,6 @@ let avi_mime = "video/avi"
 let aac_mime = "audio/aac"
 let flac_mime = "audio/flac"
 
-(* A listener joining mid-stream must not receive an ID3v2 header or a Xing
-   frame: an mp3 %ffmpeg stream gets a copy of its format without them. *)
-let streaming_format = function
-  | Encoder.Ffmpeg
-      ({ Liquidsoap_ffmpeg_formats.Encoder_format.format = Some "mp3"; opts } as
-       m) ->
-      let default key opts =
-        if List.mem_assoc key opts then opts
-        else Liquidsoap_ffmpeg_formats.Encoder_format.set opts key (`Int 0)
-      in
-      Encoder.Ffmpeg
-        { m with opts = default "write_xing" (default "id3v2_version" opts) }
-  | format -> format
-
 let base_proto kind =
   [
     ( "format",
@@ -81,31 +67,21 @@ module Icecast_v (M : Icecast_t) = struct
   let aac = M.format_of_content aac_mime
   let flac = M.format_of_content flac_mime
 
+  (* The format helper's MIME type, the one table of every output. *)
   let format_of_encoder = function
-    | Encoder.MP3 _ -> Some mpeg
-    | Encoder.Shine _ -> Some mpeg
-    | Encoder.Ffmpeg
-        { Liquidsoap_ffmpeg_formats.Encoder_format.mime_type = Some m } ->
-        Some (M.format_of_content m)
-    | Encoder.Ffmpeg { format = Some f } ->
-        Option.map M.format_of_content (Utils.mime_of_container_format f)
-    | Encoder.Ffmpeg _ -> None
-    | Encoder.FdkAacEnc _ -> Some aac
-    | Encoder.External _ -> None
-    | Encoder.NDI _ -> None
-    | Encoder.Flac _ -> Some flac
-    | Encoder.WAV _ -> Some wav
-    | Encoder.AVI _ -> Some avi
-    | Encoder.Ogg _ -> Some ogg
+    | Encoder.External _ | Encoder.NDI _ -> None
+    | format -> (
+        match Encoder.mime format with
+          | "application/octet-stream" -> None
+          | mime -> Some (M.format_of_content mime))
 
-  let encoder_data p =
+  let encoder_data ?(capabilities = Encoder.live_stream) p =
     let v = Lang.assoc "" 1 p in
-    let enc = streaming_format (Lang.to_format v) in
+    let enc = Lang_encoder.output_format ~capabilities v in
     let info, format = (M.info_of_encoder enc, format_of_encoder enc) in
-    let encoder_factory =
-      try Encoder.get_factory enc
-      with Not_found ->
-        raise (Error.Invalid_value (v, "No encoder found for that format", []))
+    let factory name initial_metadata =
+      Encoder.buffered ?pos:(Value.pos v) ~name ~capabilities ~initial_metadata
+        enc
     in
     let format =
       let f = Lang.to_string (List.assoc "format" p) in
@@ -120,5 +96,5 @@ module Icecast_v (M : Icecast_t) = struct
                      "No format (mime) found, please specify one.",
                      [] )))
     in
-    { factory = encoder_factory ~pos:(Value.pos v); format; info }
+    { factory; format; info }
 end

@@ -18,12 +18,8 @@ let make ~format (encoder : Encoder.encoder) : Encoder.hls_encoder =
   in
   {
     init =
-      (fun ?id3 ?id3_version () ->
-        match id3 with
-          | Some false -> Error "packed audio requires ID3 (RFC 8216 §3.4)"
-          | _ ->
-              Option.iter (fun v -> version := v) id3_version;
-              Ok `Prepended);
+      (fun ~id3:_ ?id3_version () ->
+        Option.iter (fun v -> version := v) id3_version);
     init_encode =
       (fun ~boundary:_ frame ->
         held := Strings.append !held (encode frame);
@@ -64,6 +60,6 @@ let () =
             Some
               (fun ~pos ~segment_duration:_ name ->
                 make ~format
-                  ((Encoder.get_factory format)
-                     ~pos name Frame.Metadata.Export.empty))
+                  (Encoder.buffered ?pos ~name ~capabilities:Encoder.segmented
+                     ~initial_metadata:Frame.Metadata.Export.empty format))
         | _ -> None)

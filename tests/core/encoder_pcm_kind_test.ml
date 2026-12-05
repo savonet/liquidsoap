@@ -6,6 +6,8 @@ let typecheck encoder =
     ~check_top_level_override:false
     (Term.make (`Encoder encoder))
 
+(* Encoder formats are checked against the registered encoders. *)
+let () = Plug.mark_complete ()
 let () = typecheck ("mp3", [`Anonymous "mono"])
 
 let rejected encoder =

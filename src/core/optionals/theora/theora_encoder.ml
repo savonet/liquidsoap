@@ -29,10 +29,10 @@ let create_encoder ~theora ~metadata () =
       | Theora_format.Bitrate x -> (0, x)
       | Theora_format.Quality x -> (x, 0)
   in
-  let width = Lazy.Mutexed.force theora.Theora_format.width in
-  let height = Lazy.Mutexed.force theora.Theora_format.height in
-  let picture_width = Lazy.Mutexed.force theora.Theora_format.picture_width in
-  let picture_height = Lazy.Mutexed.force theora.Theora_format.picture_height in
+  let width = Deferred.force theora.Theora_format.width in
+  let height = Deferred.force theora.Theora_format.height in
+  let picture_width = Deferred.force theora.Theora_format.picture_width in
+  let picture_height = Deferred.force theora.Theora_format.picture_height in
   let picture_x = theora.Theora_format.picture_x in
   let picture_y = theora.Theora_format.picture_y in
   let aspect_numerator = theora.Theora_format.aspect_numerator in
@@ -80,7 +80,13 @@ let create_encoder ~theora ~metadata () =
       failwith "Invalid theora width/height (should be a multiple of 16).";
     Theora.Encoder.create info params metadata
   in
-  let started = ref false in
+  (* A Theora data packet has its top bit clear, and the next one clear on a
+     key frame. *)
+  let starts_with_keyframe ((_, body) as page) =
+    (not (Ogg.Page.continued page))
+    && String.length body > 0
+    && Char.code body.[0] land 0xc0 = 0
+  in
   let header_encoder os =
     Theora.Encoder.encode_header enc os;
     Ogg.Stream.flush_page os
@@ -90,31 +96,41 @@ let create_encoder ~theora ~metadata () =
     Some (Theora.Skeleton.fisbone ~serialno ~info ())
   in
   let stream_start os = Ogg_muxer.flush_pages os in
-  let yuv = Image.YUV420.create width height in
-  let data_encoder data os _ =
-    if not !started then started := true;
+  let theora_yuv img =
+    {
+      Theora.y_width = width;
+      Theora.y_height = height;
+      Theora.y_stride = Image.YUV420.y_stride img;
+      Theora.u_width = width / 2;
+      Theora.u_height = height / 2;
+      Theora.u_stride = Image.YUV420.uv_stride img;
+      Theora.v_width = width / 2;
+      Theora.v_height = height / 2;
+      Theora.v_stride = Image.YUV420.uv_stride img;
+      Theora.y = Image.YUV420.y img;
+      Theora.u = Image.YUV420.u img;
+      Theora.v = Image.YUV420.v img;
+    }
+  in
+  (* A key frame starts a page: the pages before it are flushed first. *)
+  let encode_image ?last os add_page img =
+    List.iter
+      (fun packet ->
+        if Theora.is_keyframe packet then
+          List.iter add_page (Ogg_muxer.flush_pages os);
+        Ogg.Stream.put_packet os packet)
+      (Theora.Encoder.encode_packets ?last enc (theora_yuv img))
+  in
+  (* The latest image is held back so that the stream's end can flag the
+     packet of its last image. *)
+  let held = ref None in
+  let data_encoder data os add_page =
     let b, ofs, len =
       (data.Ogg_muxer.data, data.Ogg_muxer.offset, data.Ogg_muxer.length)
     in
     for i = ofs to ofs + len - 1 do
-      let img = Video.get b i in
-      let theora_yuv =
-        {
-          Theora.y_width = width;
-          Theora.y_height = height;
-          Theora.y_stride = Image.YUV420.y_stride img;
-          Theora.u_width = width / 2;
-          Theora.u_height = height / 2;
-          Theora.u_stride = Image.YUV420.uv_stride img;
-          Theora.v_width = width / 2;
-          Theora.v_height = height / 2;
-          Theora.v_stride = Image.YUV420.uv_stride img;
-          Theora.y = Image.YUV420.y img;
-          Theora.u = Image.YUV420.u img;
-          Theora.v = Image.YUV420.v img;
-        }
-      in
-      Theora.Encoder.encode_buffer enc os theora_yuv
+      Option.iter (encode_image os add_page) !held;
+      held := Some (Image.YUV420.copy (Video.get b i))
     done
   in
   let end_of_page p =
@@ -128,33 +144,25 @@ let create_encoder ~theora ~metadata () =
     else Ogg_muxer.Time 0.
   in
   let end_of_stream os =
-    (* Encode at least some data.. *)
-    if not !started then (
-      let theora_yuv =
-        {
-          Theora.y_width = width;
-          Theora.y_height = height;
-          Theora.y_stride = width;
-          Theora.u_width = width / 2;
-          Theora.u_height = height / 2;
-          Theora.u_stride = width / 2;
-          Theora.v_width = width / 2;
-          Theora.v_height = height / 2;
-          Theora.v_stride = width / 2;
-          Theora.y = Image.Data.alloc width;
-          Theora.u = Image.Data.alloc (width / 2);
-          Theora.v = Image.Data.alloc (width / 2);
-        }
-      in
-      Image.YUV420.blank_all yuv;
-      Theora.Encoder.encode_buffer enc os theora_yuv);
-    Ogg.Stream.terminate os
+    let img =
+      match !held with
+        | Some img -> img
+        | None ->
+            let img = Image.YUV420.create width height in
+            Image.YUV420.blank_all img;
+            img
+    in
+    let pages = ref [] in
+    encode_image ~last:true os (fun page -> pages := page :: !pages) img;
+    List.rev_append !pages (Ogg_muxer.flush_pages os)
   in
   {
     Ogg_muxer.header_encoder;
     fisbone_packet;
     stream_start;
-    data_encoder = Ogg_muxer.Video_encoder data_encoder;
+    data_encoder =
+      Ogg_muxer.Video_encoder
+        { encode = data_encoder; starts_access_point = starts_with_keyframe };
     end_of_page;
     end_of_stream;
   }
@@ -167,6 +175,11 @@ let create_theora theora =
     let enc = create_encoder ~theora ~metadata () in
     Ogg_muxer.register_track ?fill:theora.Theora_format.fill ogg_enc enc
   in
-  { Ogg_encoder.encode = Ogg_encoder.encode_video; reset; id = None }
+  {
+    Ogg_encoder.encode = Ogg_encoder.encode_video;
+    reset;
+    drain = (fun _ _ -> ());
+    id = None;
+  }
 
 let () = Ogg_encoder.theora_encoder := Some create_theora

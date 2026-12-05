@@ -60,13 +60,8 @@ let static_branch ~env { static_cond; static_then; static_else } =
             | `Gt, v -> v > 0
             | `Lt, v -> v < 0
             | _ -> false)
-      | `Encoder (negative, name) -> (
-          try
-            let encoder = Hooks.get Hooks.make_encoder ~pos:None (name, []) in
-            Hooks.get Hooks.has_encoder encoder <> negative
-            (* An unknown encoder name is treated as "not available", i.e. the
-               else branch, for both %ifencoder and %ifnencoder. *)
-          with _ -> false)
+      | `Encoder (negative, name) ->
+          Hooks.get Hooks.encoder_available name <> negative
   in
   if taken then static_then.block_body
   else (match static_else with Some b -> b.block_body | None -> [])
@@ -85,6 +80,25 @@ let rec to_encoder_params ~env ~to_term l =
 
 and to_encoder ~env ~to_term (lbl, params) =
   (lbl, to_encoder_params ~env ~to_term params)
+
+(* Builders apply parameters in order, so a repeated one keeps its last value. *)
+let rec warn_repeated_params ~throw (_, params) =
+  ignore
+    (List.fold_left
+       (fun given -> function
+         | `Labelled (label, tm) ->
+             (match List.assoc_opt label given with
+               | Some previous when Term.to_string previous <> Term.to_string tm
+                 ->
+                   throw ~bt:(Printexc.get_callstack 0)
+                     (Term.Repeated_encoder_parameter (label, tm.Term.t.Type.pos))
+               | _ -> ());
+             (label, tm) :: given
+         | `Encoder e ->
+             warn_repeated_params ~throw e;
+             given
+         | `Anonymous _ -> given)
+       [] params)
 
 let rec to_ast ~throw ~env ~pos ~comments ast =
   let to_ast = to_ast ~throw in
@@ -140,7 +154,10 @@ let rec to_ast ~throw ~env ~pos ~comments ast =
     | `Time_interval (t, t') ->
         Term_reducer_time.(mk_time_pred ~pos (between ~pos t t'))
     | `Custom _ as ast -> ast
-    | `Encoder e -> `Encoder (to_encoder ~to_term ~env e)
+    | `Encoder e ->
+        let e = to_encoder ~to_term ~env e in
+        warn_repeated_params ~throw e;
+        `Encoder e
     | `List l -> list_reducer ~pos ~env ~to_term (List.rev l)
     | `Tuple l -> `Tuple (List.map (to_term ~env) l)
     | `Raw_string (_, s) -> `String s

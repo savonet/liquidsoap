@@ -71,7 +71,10 @@ type end_of_stream = Ogg.Stream.stream -> Ogg.Page.t list
 (** A data encoder is an encoder for either a audio or a video track. *)
 type data_encoder =
   | Audio_encoder of audio track_encoder
-  | Video_encoder of video track_encoder
+  | Video_encoder of {
+      encode : video track_encoder;
+      starts_access_point : Ogg.Page.t -> bool;
+    }
 
 (** The full stream encoder type. *)
 type stream_encoder = {
@@ -96,7 +99,7 @@ type state = Eos | Streaming | Bos
 
     Encoding:
 
-    - [create ~skeleton name] : create a new encoder
+    - [create name] : create a new encoder
     - [register_track encoder stream_encoder] : register a new track
     - ibid
     - (...)
@@ -120,8 +123,8 @@ type state = Eos | Streaming | Bos
     specifications of an ogg stream. This API reflects exactly what is
     recommended to do. *)
 
-(** Create a new encoder. Add an ogg skeleton if [skeleton] is [true]. *)
-val create : skeleton:bool -> string -> t
+(** Create a new encoder. *)
+val create : string -> t
 
 (** Get the state of an encoder. *)
 val state : t -> state
@@ -132,6 +135,10 @@ val get_data : t -> Strings.t
 (** Offset, in the data the latest [get_data] returned, of the first page of a
     new link; [None] when that data starts none. *)
 val last_link_start : t -> int option
+
+(** Offsets, in the data the latest [get_data] returned, of the video pages that
+    start an access point. *)
+val last_access_points : t -> int list
 
 (** Get header of a stream. *)
 val get_header : t -> Strings.t

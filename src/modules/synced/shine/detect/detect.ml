@@ -12,10 +12,18 @@ let write_bool file value =
 
 external is_big_endian : unit -> bool = "ocaml_shine_is_big_endian"
 
-let write_config_h () =
+let write_config_h ~has_shine_h =
   let oc = open_out "shine_config" in
   if is_big_endian () then output_string oc "#define IS_BIGENDIAN 1\n";
+  if has_shine_h then output_string oc "#define HAVE_SHINE_SHINE_H 1\n";
   close_out oc
+
+(* shine 4.0 moved its API to shine.h; 3.x only has layer3.h. *)
+let shine_h_test =
+  {|
+#include <shine/shine.h>
+int main(void) { return shine_encoder_delay(0) && SHINE_QUALITY_MAX; }
+|}
 
 let is_excluded name =
   match Sys.getenv_opt "LIQUIDSOAP_MINIMAL_EXCLUDE_DEPS" with
@@ -42,7 +50,6 @@ let () =
           | "--context" :: context_name :: _ ->
               set_pkg_config_for_context context_name
           | _ -> ()));
-  write_config_h ();
   let open Configurator.V1 in
   let c = create "shine-detect" in
   let available, cflags, libs =
@@ -55,6 +62,10 @@ let () =
               | None -> (false, [], [])
               | Some conf -> (true, conf.cflags, conf.libs)))
   in
+  let has_shine_h =
+    available && c_test c ~c_flags:cflags ~link_flags:libs shine_h_test
+  in
+  write_config_h ~has_shine_h;
   write_bool "shine_available" available;
   write_sexp "shine_c_flags.sexp" cflags;
   write_sexp "shine_c_library_flags.sexp" libs

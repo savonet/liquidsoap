@@ -1449,6 +1449,26 @@
   (diff expected_analysis/partial.expected analysis_partial.actual)))
 
 (rule
+ (target analysis_repeated_encoder_parameter.actual)
+ (deps
+  (:case cases_analysis/repeated_encoder_parameter.liq)
+  (glob_files cases/*.liq-inc)
+  (:env analysis_stdlib.types)
+  (:snapshot snapshot.exe))
+ (action
+  (with-stdout-to
+   %{target}
+   (run %{snapshot} --analysis %{env} %{case}))))
+
+(rule
+ (aliases lang_snapshot runtest)
+ (package liquidsoap)
+ (action
+  (diff
+   expected_analysis/repeated_encoder_parameter.expected
+   analysis_repeated_encoder_parameter.actual)))
+
+(rule
  (target analysis_scope.actual)
  (deps
   (:case cases_analysis/scope.liq)
