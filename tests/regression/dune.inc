@@ -2744,6 +2744,28 @@
   (run %{run_test} harbor_source_relay liquidsoap harbor_source_relay.liq)))
 
 (rule
+ (alias test_harbor_static_traversal)
+ (package liquidsoap)
+ (deps
+  harbor_static_traversal.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   harbor_static_traversal
+   liquidsoap
+   harbor_static_traversal.liq)))
+
+(rule
  (alias test_hls_ffmpeg_mp3_preamble)
  (package liquidsoap)
  (deps
@@ -4724,6 +4746,7 @@
   (alias test_flac_file_form)
   (alias test_flac_refused)
   (alias test_harbor_source_relay)
+  (alias test_harbor_static_traversal)
   (alias test_hls_ffmpeg_mp3_preamble)
   (alias test_image_annotate_position)
   (alias test_infallible-shutdown)
