@@ -2,32 +2,24 @@
 
 ## Supported Versions
 
-Currently, we provide active support for the following versions of liquidsoap:
+| Version          | Supported                              |
+| ---------------- | -------------------------------------- |
+| `2.5.x` (`main`) | :white_check_mark:                     |
+| `2.4.x`          | :white_check_mark: security fixes only |
+| `< 2.4`          | :x:                                    |
 
-| Version | Supported          |
-| ------- | ------------------ |
-| `2.2.x` | :white_check_mark: |
-| `2.1.x` | :x:                |
-| `2.0.x` | :x:                |
-| `1.4.x` | :x:                |
-| `< 1.4` | :x:                |
+Security fixes for `2.4.x` are released as new `2.4.x` versions. Releases older than `2.4.x`, including those shipped by distributions, are not patched: the fix is to update.
 
 If you find a vulnerability in an unsupported version, please tell us. We will assess the risk and guide you accordingly.
 
 ## Reporting Security Issues
 
-At Liquidsoap, we take security seriously. We appreciate your efforts to responsibly disclose your findings, and we are committed to working
-with you to resolve any security issues.
-
-To report a security issue, please use the ["Report a Vulnerability"](https://github.com/savonet/liquidsoap/security/advisories/new) in the
-GitHub Security Advisory tab.
+Please do not open a public issue. Use the ["Report a vulnerability"](https://github.com/savonet/liquidsoap/security/advisories/new) form of the GitHub Security Advisory tab instead: only the maintainers can see your report.
 
 ## Responsible Disclosure
 
-We kindly ask you not to disclose any vulnerabilities publicly until we have addressed them. We aim to promptly respond to your report and
-provide an estimated timeline for a fix.
+We kindly ask you not to disclose any vulnerability publicly until we have addressed it. We aim to respond promptly to your report and give you an estimated timeline for a fix.
 
-## Thank You
+## Security Advisories
 
-We appreciate your contributions to enhancing the security of our project. Your assistance in identifying and resolving vulnerabilities is
-priceless, and we are committed to maintaining a safe and secure environment for all our users.
+Fixed vulnerabilities are published at [www.liquidsoap.info/security](https://www.liquidsoap.info/security/), with the affected versions, how to check whether you are affected and where to get the fix.
