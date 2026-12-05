@@ -172,6 +172,22 @@ let _ =
       Lang.bool (Sys.file_exists f))
 
 let _ =
+  Lang.add_builtin ~base:file "realpath" ~category:`File
+    [("", Lang.string_t, None, None)]
+    Lang.string_t
+    ~descr:
+      "Absolute path of an existing file or directory, with symbolic links and \
+       `.` and `..` segments resolved. Raises `error.file` if it does not \
+       exist."
+    (fun p ->
+      let f = Lang.to_string (List.assoc "" p) in
+      let f = Lang_string.home_unrelate f in
+      try Lang.string (Unix.realpath f)
+      with exn ->
+        let bt = Printexc.get_raw_backtrace () in
+        Lang.raise_as_runtime ~bt ~kind:"file" exn)
+
+let _ =
   Lang.add_builtin ~base:file "is_directory" ~category:`File
     [("", Lang.string_t, None, None)]
     Lang.bool_t ~descr:"Returns true if the file exists and is a directory."
