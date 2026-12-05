@@ -102,6 +102,11 @@ is compiled with `libssl`, and `http.transport.tls` when it is compiled with
 
 The Icecast server must listen for TLS connections on that port.
 
+The server's certificate must be valid for `host`. Give an IP address in its
+canonical form, e.g. `192.0.2.1`, not `192.000.002.001`. Before 2.4.7,
+`http.transport.ssl` accepted any trusted certificate for any server, see
+[LSA-2026-001](https://www.liquidsoap.info/security/LSA-2026-001/).
+
 ## ICY metadata
 
 _ICY metadata_ is the name for the mechanism used to update
