@@ -147,7 +147,7 @@
     fileutils
     xml-light
     miniyaml)
-  (sites (share libs) (share bin) (share cache) (lib_root lib_root))
+  (sites (share libs) (share cache) (lib_root lib_root))
   (synopsis "Liquidsoap language library"))
 
 (package

@@ -88,7 +88,6 @@ body:
         * Configured paths
         - mode              : posix
         - standard library  : /usr/share/liquidsoap/libs
-        - scripted binaries : /usr/share/liquidsoap/bin
         - rundir            : /var/run/liquidsoap
         - logdir            : /var/log/liquidsoap
         - camomile files    : /usr/share/liquidsoap/camomile

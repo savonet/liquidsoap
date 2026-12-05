@@ -8,8 +8,6 @@ let logdir () = path "log"
 let logdir_descr = "./log"
 let liq_libs_dir () = path "libs"
 let liq_libs_dir_descr = "./libs"
-let bin_dir () = path "bin"
-let bin_dir_descr = "./bin"
 
 let user_cache_override () =
   let dir = Filename.dirname Sys.executable_name in

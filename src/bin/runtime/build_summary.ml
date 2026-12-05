@@ -39,7 +39,6 @@ let build_config =
  * Configured paths
    - mode              : %{path_mode}
    - standard library  : %{Liquidsoap_paths.liq_libs_dir_descr}
-   - scripted binaries : %{Liquidsoap_paths.bin_dir_descr}
    - rundir            : %{Liquidsoap_paths.rundir_descr}
    - logdir            : %{Liquidsoap_paths.logdir_descr}
    - user cache        : %{Liquidsoap_paths.user_cache_override_descr} (override with $LIQ_CACHE_USER_DIR)

@@ -22,7 +22,6 @@ def liquidsoap.chroot.make(chroot) =
   end
 
   cp(configure.libdir)
-  cp(configure.bindir)
   if file.exists(settings.default_font()) then cp(settings.default_font()) end
   mkdir(chroot(configure.logdir))
   mkdir(chroot(configure.rundir))

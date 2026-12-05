@@ -125,7 +125,6 @@ configuration:
     - `LIQUIDSOAP_RUN_DIR` (default: `/var/run/liquidsoap`): Runtime/PID file directory.
     - `LIQUIDSOAP_LOG_DIR` (default: `/var/log/liquidsoap`): Log file directory.
     - `LIQUIDSOAP_LIBS_DIR` (default: `/usr/share/liquidsoap/libs`): Liquidsoap standard library directory.
-    - `LIQUIDSOAP_BIN_DIR` (default: `/usr/share/liquidsoap/bin`): Liquidsoap binary scripts directory.
     - `LIQUIDSOAP_CACHE_DIR` (default: `/var/cache/liquidsoap`): System cache directory.
 - `LIQUIDSOAP_INSTALL_NO_OPTIONAL_FAIL`: Set to `true` to allow `dune build @install` to succeed even when optional C libraries are
   not available on the system. Useful when building in environments where not all optional dependencies are present.

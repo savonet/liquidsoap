@@ -33,7 +33,6 @@ let () =
            ~base:configure name (`String str) Lang.string_t))
     [
       ("libdir", "library directory", Configure.liq_libs_dir ());
-      ("bindir", "Internal script directory", Configure.bin_dir ());
       ("rundir", "PID file directory", Configure.rundir ());
       ("logdir", "logging directory", Configure.logdir ());
     ]
