@@ -8,7 +8,7 @@
 | `2.4.x`          | :white_check_mark: security fixes only, as new `2.4.x` releases |
 | `< 2.4`          | :x: see below for distribution packages                         |
 
-Releases older than `2.4.x` get no new release: the fix is to update. For older versions still shipped by maintained distributions (Debian, Ubuntu, NixOS, ...), we send a patch to the distribution's security team when the fix can be backported without rebuilding its dependencies. Whether and when it ships is up to the distribution.
+Releases older than `2.4.x` get no new release: the fix is to update. For older versions still shipped by maintained distributions (Debian, Ubuntu, NixOS, ...), we send a patch to the distribution's bug tracker when the advisory is published, if the fix can be backported without upgrading its dependencies. Whether and when it ships is up to the distribution.
 
 If you find a vulnerability in an unsupported version, please tell us. We will assess the risk and guide you accordingly.
 
@@ -24,9 +24,9 @@ We kindly ask you not to disclose any vulnerability publicly until we have addre
 
 Once a fix is ready:
 
-1. We agree on a disclosure date with the reporter, and send the details and patches to the security teams of the affected distributions a few days before it.
+1. We agree on a disclosure date with the reporter.
 2. On that date, we publish the fixed release, the advisory on [www.liquidsoap.info/security](https://www.liquidsoap.info/security/) and on GitHub, and announce it on the [oss-security](https://oss-security.openwall.org/wiki/mailing-lists/oss-security) mailing list and our usual channels.
-3. We then update the packages we maintain or contribute to: opam, NixOS, Homebrew.
+3. We send patches to the affected distributions, and update the packages we maintain or contribute to: opam, NixOS, Homebrew.
 
 Reporters are credited in the advisory, under the name they choose.
 
