@@ -111,8 +111,21 @@ def f() =
     port=9471,
     mount="h",
     dedicated_encoder=true,
-    %ffmpeg(format = "mp4", movflags = "+faststart", %audio(codec = "aac")),
+    %ffmpeg(format = "avi", %audio(codec = "pcm_s16le")),
     s
+  )
+  refused(
+    "faststart dedicated",
+    {
+      output.harbor(
+        start=false,
+        port=9471,
+        mount="h2",
+        dedicated_encoder=true,
+        %ffmpeg(format = "mp4", movflags = "+faststart", %audio(codec = "aac")),
+        s
+      )
+    }
   )
 %endif
 
