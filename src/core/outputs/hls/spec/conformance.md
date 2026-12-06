@@ -128,6 +128,10 @@ check here, cited by its number.
   timestamp equals the segment's start in 90 kHz units, also with 0.0232 s
   frames; the bytes of [encoder-packed-audio.md §7](encoder-packed-audio.md#7-insert_id3)
   are reproduced exactly.
+- Packed audio split times (KC18): with an encoder that writes whole frames
+  and holds back the rest of its input, every split's time is the duration
+  of the MPEG Layer III or ADTS frames written before it
+  ([encoder-packed-audio.md §2](encoder-packed-audio.md#2-calls-and-order)).
 - MPEG-TS timed ID3 (KC18): a title change appears as a timed ID3 packet at
   the media time of the change; in-stream tag times strictly increase, also
   when a cut lands before the change; with replay, every segment carries the

@@ -247,8 +247,9 @@ s.on_frame(
     end
 )
 
-# One codec frame (1152 samples at 44.1 kHz) plus EXTINF rounding.
-tolerance = 0.03
+# Split times count written codec frames, so a cut lands up to one HE-AAC
+# frame (2048 samples at 44.1 kHz) after its event, plus EXTINF rounding.
+tolerance = 2048. / 44100. + 0.01
 
 def check() =
   def recorded(r) =

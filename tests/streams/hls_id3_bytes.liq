@@ -1,7 +1,8 @@
 %include "../test.liq"
 
 # encoder-packed-audio.md §7, known-complexity.md KC18: the `%mp3` segment
-# starting at 184 s with `title = "T1"` starts with the example's bytes.
+# starting at 184 s with `title = "T1"` starts with the example's bytes, its
+# timestamp aside.
 dir = file.temp_dir("hls_id3_bytes")
 on_cleanup({file.rmdir(dir)})
 out = "#{dir}/out"
@@ -15,10 +16,13 @@ expected =
       "5052495600000035c000",
       "636f6d2e6170706c652e73747265616d",
       "696e672e7472616e73706f7274537472",
-      "65616d54696d657374616d7000",
-      "0000000000fcaf80"
+      "65616d54696d657374616d7000"
     ]
   )
+
+# The segment starts at the first MP3 frame written after 184 s.
+timestamp_wanted = 184 * 90000
+timestamp_tolerance = 2 * 1152 * 90000 / 44100
 
 s = sine()
 clock.assign_new(sync="none", [s])
@@ -64,6 +68,25 @@ def check(event) =
     then
       test.fail(
         "a_93.mp3 starts with #{head}, expected #{expected}"
+      )
+    end
+    timestamp =
+      string.binary.to_int(
+        little_endian=false,
+        string.sub(
+          encoding="ascii",
+          data,
+          start=string.length(expected) / 2,
+          length=8
+        )
+      )
+    if
+      abs(timestamp - timestamp_wanted) > timestamp_tolerance
+    then
+      test.fail(
+        "a_93.mp3 timestamp #{timestamp}, expected #{timestamp_wanted} ± #{
+          timestamp_tolerance
+        }"
       )
     end
     test.pass()

@@ -16,6 +16,20 @@
  (action
   (run ./id3_test.exe)))
 
+(executable
+ (name packed_split_test)
+ (modules packed_split_test)
+ (libraries
+  liquidsoap_core_encoder
+  liquidsoap_core_stream
+  liquidsoap_core_utils
+  liquidsoap_encoder_formats))
+
+(rule
+ (alias hls_conformance)
+ (action
+  (run ./packed_split_test.exe)))
+
 (rule
  (alias hls_conformance)
  (action

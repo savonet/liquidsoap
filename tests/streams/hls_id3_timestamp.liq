@@ -129,6 +129,7 @@ def priv_timestamp(name, data) =
 end
 
 checks = ref(0)
+finished = ref([])
 
 def check_segment(event) =
   name = path.basename(event.path)
@@ -169,7 +170,12 @@ def check_segment(event) =
     end
     checks := checks() + 1
     if
-      segment_position == segments_wanted and stream_name == "c"
+      segment_position == segments_wanted
+    then
+      finished := stream_name::finished()
+    end
+    if
+      list.length(finished()) == 3
     then
       if
         checks() < 3 * segments_wanted
