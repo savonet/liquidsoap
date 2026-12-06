@@ -93,7 +93,7 @@ jobs:
           cp -rf build/* /tmp/${{ github.run_number }}/html
       - name: Push doc content
         if: success() && inputs.publish && github.repository_owner == 'savonet'
-        uses: crazy-max/ghaction-github-pages@1d6ee9b181a81033a16bd707a1401afa978daab4 # v5.0.0
+        uses: crazy-max/ghaction-github-pages@80cf0dddcbee30a0e5f9da6af0402c3aef8d1856 # v5.1.0
         with:
           repo: savonet/savonet.github.io
           target_branch: master
@@ -103,7 +103,7 @@ jobs:
           GH_PAT: ${{ secrets.WEBSITE_TOKEN }}
       - name: Push odoc content
         if: success() && inputs.publish && github.repository_owner == 'savonet'
-        uses: crazy-max/ghaction-github-pages@1d6ee9b181a81033a16bd707a1401afa978daab4 # v5.0.0
+        uses: crazy-max/ghaction-github-pages@80cf0dddcbee30a0e5f9da6af0402c3aef8d1856 # v5.1.0
         with:
           repo: savonet/liquidsoap
           target_branch: gh_pages
