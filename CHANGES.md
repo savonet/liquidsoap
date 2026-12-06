@@ -1,3 +1,12 @@
+# 2.4.8 (unreleased)
+
+## Fixed:
+
+- Fixed multi-stream `output.file.hls` only incrementing
+  `EXT-X-DISCONTINUITY-SEQUENCE` on the first stream after resuming from saved
+  state (`persist_at`), causing variant playlists to drift out of sync across
+  restarts (backport of #5126).
+
 # 2.4.7 (2026-12-05)
 
 ## Fixed:
