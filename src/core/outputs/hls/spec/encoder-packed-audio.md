@@ -14,9 +14,15 @@ holding its timestamp. These writers build that tag.
 
 ## 2. Calls and order
 
-As the contract. The writer counts media time as the sum of the chunk
-lengths it has received. `initial_delay` answers 0. Its bytes are held
-until `set_offset`, which is added to every timestamp of §7.
+As the contract. The writer counts media time as the duration of the codec
+frames it has written, read from each frame's header: 1152 or 576 samples
+per MPEG Layer III frame, 1024 per raw data block of an ADTS frame at the
+header's rate. A split's time is that count before the call's bytes.
+Reason: the codec writes whole frames and holds back input, so the input's
+length and the output's drift apart by up to a frame per segment, and a
+player that places segments by their ID3 timestamp hears a click at every
+boundary. `initial_delay` answers 0. Its bytes are held until `set_offset`,
+which is added to every timestamp of §7.
 
 ## 3. ID3 mode
 
@@ -64,9 +70,8 @@ version, with these frames:
 with `time` the segment's start in ticks and `offset` the run's offset (§2). Reason: the value is a 33-bit MPEG-2
 timestamp; computing it from the tick count, not per frame, keeps it exact
 when a frame is not a whole number of 90 kHz units. What is not promised:
-the timestamp is the segment's start as the output counts it; an encoder's
-own delay (priming, buffering) offsets the first sample from it by up to
-that delay, which can differ from another variant's timestamps.
+the codec's priming samples count as media time, so a variant's timestamps
+are offset from another's by the difference of their priming, a constant.
 
 Example, the first bytes of a segment starting at 184 s, offset 0, `%mp3`, metadata
 `title = "T1"`, version 3:

@@ -5,7 +5,7 @@ let codecs format =
 let bitrate format = try Some (Encoder.bitrate format) with Not_found -> None
 
 let make ~format (encoder : Encoder.encoder) : Encoder.hls_encoder =
-  let time = ref 0 in
+  let clock = Packed_audio_clock.create () in
   (* Until the output's offset is set, the bytes are held: the first
      segment's tag carries it. *)
   let offset = ref None in
@@ -13,7 +13,7 @@ let make ~format (encoder : Encoder.encoder) : Encoder.hls_encoder =
   let version = ref 3 in
   let encode frame =
     let bytes = encoder.encode frame in
-    time := !time + Frame.position frame;
+    Packed_audio_clock.add clock bytes;
     bytes
   in
   {
@@ -31,7 +31,7 @@ let make ~format (encoder : Encoder.encoder) : Encoder.hls_encoder =
               Init { init = None; pieces = [Bytes bytes] });
     split_encode =
       (fun ~boundary:_ frame ->
-        let split = Encoder.Split { time = !time } in
+        let split = Encoder.Split { time = Packed_audio_clock.time clock } in
         [split; Bytes (encode frame)]);
     insert_id3 =
       (fun ~time m ->
