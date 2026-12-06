@@ -20,7 +20,7 @@ expected =
     ]
   )
 
-# The segment starts at the first MP3 frame written after 184 s.
+# The segment starts at the split nearest 184 s, counted in written MP3 frames.
 timestamp_wanted = 184 * 90000
 timestamp_tolerance = 2 * 1152 * 90000 / 44100
 

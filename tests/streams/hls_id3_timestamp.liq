@@ -171,6 +171,7 @@ def check_segment(event) =
     checks := checks() + 1
     if
       segment_position == segments_wanted
+      and not list.mem(stream_name, finished())
     then
       finished := stream_name::finished()
     end
