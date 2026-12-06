@@ -35,10 +35,18 @@ class muxer ~pos ~base tracks =
   let self_sync = Source_sync.of_sources sources in
   object (self)
     (* Pass duplicated list to operator to make sure caching is properly enabled. *)
-    inherit Source.operator ~name:"source" sources
+    inherit Source.operator ~name:"source" sources as super
     method private self_sync = self_sync ~source:self ()
     method fallible = fallible
-    method abort_track = List.iter (fun s -> s#abort_track) sources
+
+    (* Whether what we generated last, held or not, ends where the source our
+       track marks come from stated the end of its track. *)
+    val mutable generated_track_end = false
+
+    method abort_track =
+      generated_track_end <- false;
+      List.iter (fun s -> s#abort_track) sources
+
     method private sources_ready = List.for_all (fun s -> s#is_ready) sources
     method private can_generate_frame = self#sources_ready
 
@@ -128,12 +136,23 @@ class muxer ~pos ~base tracks =
             muxed_tracks <- Some tracks;
             tracks
 
+    method! private frame_end frame =
+      if generated_track_end then `Track_end else super#frame_end frame
+
     method generate_frame =
       let length = Lazy.Mutexed.force Frame.size in
+      let marks_track_end = ref None in
       let pos, frame =
         List.fold_left
           (fun (pos, frame) { fields; source } ->
             let buf = source#get_frame in
+            if
+              source#segment_end = `Track_end
+              && List.exists
+                   (fun { target_field } ->
+                     target_field = Frame.Fields.track_marks)
+                   fields
+            then marks_track_end := Some (Frame.position buf);
             ( min pos (Frame.position buf),
               List.fold_left
                 (fun frame { source_field; target_field } ->
@@ -143,6 +162,7 @@ class muxer ~pos ~base tracks =
           (length, Frame.create ~length Frame.Fields.empty)
           self#tracks
       in
+      generated_track_end <- !marks_track_end = Some pos;
       Frame.slice frame pos
   end
 

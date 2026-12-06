@@ -133,6 +133,14 @@ When a track ends exactly where the frame gets full, the reason is
   that its own reader has not requested from it. An operator's segment ends
   wherever a segment of the child it relays ends, with the same reason, unless
   the operator's own contract says otherwise.
+- An operator that combines the fields of several sources (the muxer) has
+  the track of the source its track marks come from: where that source's
+  segment ends `track end` at the end of the combined segment, the
+  operator's ends `track end`. Otherwise it ends `pause` when one of its
+  sources stopped.
+  Reason: a reader that buffers ahead finds the end of a track only where it
+  is stated; a `pause` on an empty segment leaves it with nothing to deliver
+  and no boundary to act on.
 - An operator that buffers its child, or reads it through a child clock, is
   that child's consumer: the child's commitments are made relative to what the
   operator takes, not to what the output plays.

@@ -227,6 +227,10 @@ The scenarios the maintainer set as binding. Each is a check.
 - **S.** An output in the child clock, reading a child whose last track ends
   exactly at a frame edge. Binding: the output stops when that track ends
   ([child-clock.md §4](../../../source/spec/child-clock.md#4-reading)).
+- **S.** A child that is a muxer (`metadata.map`) over a sequence whose
+  first file track is a whole number of frames, with a cross duration of
+  zero. Binding: the output does not stop at the seam
+  ([source-contract.md §1b](../../../source/spec/source-contract.md#1b-delivery)).
 
 ## 11. Other properties
 
