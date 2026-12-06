@@ -80,7 +80,7 @@ else
 fi
 
 FEDORA_VERSION=$(cat .github/fedora-version)
-BUILD_OS="[\"debian_trixie\", \"debian_forky\", \"ubuntu_plucky\", \"ubuntu_resolute\", \"fedora_${FEDORA_VERSION}\", \"alpine\"]"
+BUILD_OS="[\"debian_trixie\", \"debian_forky\", \"ubuntu_plucky\", \"ubuntu_resolute\", \"ubuntu_noble\", \"fedora_${FEDORA_VERSION}\", \"alpine\"]"
 BUILD_PLATFORM='["amd64", "arm64"]'
 BUILD_INCLUDE='[{"platform": "amd64", "runs-on": "ubuntu-24.04", "alpine-arch": "x86_64", "docker-debian-os": "trixie"}, {"platform": "arm64", "runs-on": "ubuntu-24.04-arm", "alpine-arch": "aarch64", "docker-debian-os": "trixie"}]'
 
