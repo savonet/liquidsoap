@@ -4,6 +4,7 @@
 
 (rule
  (alias runtest)
+ (package liquidsoap)
  (action
   (run ./test_log_flush.exe)))
 
