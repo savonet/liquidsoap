@@ -82,7 +82,9 @@ that moment.
 **Resolving** a value in seconds: converted to samples; a negative value
 resolves to zero and SHOULD be logged. Zero is a valid duration: the tracks
 do not overlap, and the transition function is still called
-([§6](#6-crossing)).
+([§6](#6-crossing)). No rule relies on a window holding data: a transition
+MAY use everything read of the track it fades in, which then delivers by
+reading the child ([§4](#4-reading-the-child)).
 
 A track's duration is, in order:
 
@@ -113,7 +115,10 @@ apart.
 it delivers anything for a request of room `n`, `cross` **tops up**:
 
 1. While the end of the current track is not found: read until the current
-   part holds `D + n`, in `track` and `idle`, or `D`, in `transition`.
+   part holds `D + n`, in `track` and `idle`, or `D`, in `transition`. A
+   request that passes the transition over
+   ([transition.md §4](transition.md#4-end-of-the-transition)) tops up
+   again, as in `track`, before it delivers from the track.
 2. Once it is found, while the end of the next track is not: read until the
    next part holds the **starting window**, `W = max(E, fade-in window)`,
    and at least one sample.
@@ -392,7 +397,9 @@ cycle, so that ready means delivering now:
   sources `cross` holds ([§6](#6-crossing), step 7), or from the track that
   follows when both are empty;
 - an available child delivers when read
-  ([source-contract.md §2](../../../source/spec/source-contract.md#2-probes));
+  ([source-contract.md §2](../../../source/spec/source-contract.md#2-probes)),
+  and is read for the request even when a transition is passed over in it
+  ([§4](#4-reading-the-child));
 - a transition source that has nothing while the track cannot go on leaves
   `cross` not ready and the transition in place: nothing is committed by a
   probe.
