@@ -915,18 +915,23 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       else if generating then self#cache
       else (
         generating <- true;
+        let fresh = Per_cycle.find cycle_produced = None in
         Fun.protect
           ~finally:(fun () -> generating <- false)
           (fun () -> self#produce ~position);
         if not (Queue.is_empty seek_requests) then self#carry_out_seeks;
         let served = self#serve ~position in
-        self#check_delivered served;
+        if fresh then self#check_delivered served;
         served)
 
     (* An empty segment that does not ask to be read again reads as the end of
-       the stream, while a ready source promised data. *)
+       the stream, while a ready source promised data. Under a sync source it
+       may be a fault of the device, which the contract allows. *)
     method private check_delivered served =
-      if Frame.position served = 0 && self#segment_end = `Late then (
+      if
+        Frame.position served = 0
+        && self#segment_end = `Late && self#sync_source = None
+      then (
         self#log#severe
           "Ready source delivered an empty segment ending late: this is a bug!";
         if conf_strict#get then Tutils.shutdown 1)

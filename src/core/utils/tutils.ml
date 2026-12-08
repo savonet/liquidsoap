@@ -224,6 +224,14 @@ let shutdown code =
     log#critical "Shutdown called while starting!";
     set_done ())
   else if Atomic.compare_and_set state `Running new_state then set_done ()
+  else if
+    code = 0
+    &&
+      match Atomic.get state with
+      | `Done (`Exit n) -> n <> 0
+      | `Done (`Error _) -> true
+      | _ -> false
+  then log#critical "Shutdown called after a failure: keeping its exit code."
   else (
     log#critical
       "Shutdown called twice with different exit conditions! Last call takes \
