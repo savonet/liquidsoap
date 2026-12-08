@@ -164,6 +164,10 @@ The scenarios the maintainer set as binding. Each is a check.
   available.
 - A transition source that stops being ready without declaring exhaustion
   is passed over when the track can go on.
+- **S.** A transition that fades in the next track, whose cross duration is
+  zero, after a track a whole number of frames long. Binding: the output
+  does not stop where the transition gives way to the track
+  ([cross.md §4](cross.md#4-reading-the-child)).
 - A transition function that raises a script error. Binding: the output
   goes on, both tracks are heard in full, the next crossing is unaffected.
 - **S.** A transition that never ends plays on; the child is read no
