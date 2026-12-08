@@ -27,9 +27,7 @@ happens meanwhile: a script callback, another thread, a reader that comes
 late.
 
 **Ready means delivering now.** A source that answers ready at the start of
-a cycle MUST deliver when it is read in that cycle, at once. Delivering is
-at least one sample, or an empty segment ending `track end` when the source
-finds a boundary only by producing ([§2](#2-probes)):
+a cycle MUST deliver when it is read in that cycle, at once:
 
 - it MUST NOT wait: not for I/O, not for another thread, not for time to
   pass, not for a source that is late. A source that has nothing now answers
@@ -46,9 +44,7 @@ Two cases are not exceptions but the rule applied:
   clock) waits inside its read for its data to arrive: that wait is its
   pacing ([pacing.md §2](../../clock/spec/pacing.md#2-sync-source)), not a
   delay of the stream. It is bounded by the source's own timeout, past which
-  it delivers what it has and states why its segment ended. When that is
-  nothing, its empty segment ends `late`: a fault of its device, on which a
-  fallible output stops.
+  it delivers what it has and states why its segment ended.
 - **An infallible source** answers ready on the strength of its promise. If
   it then has nothing to deliver, the promise is broken: it raises
   ([faults.md §3](../../../spec/faults.md#3-source-faults-reach-the-script)).
@@ -121,18 +117,8 @@ Each segment ends for one stated reason:
 When a track ends exactly where the frame gets full, the reason is
 `track end`.
 
-- A segment MUST hold at least one sample, except a segment ending
-  `track end`, which MAY be empty. An empty segment ending `late` is a
-  broken promise ([§1](#1-streaming-cycle)), outside a blocking sync source
-  past its timeout.
-  Reason: an empty segment that does not ask to be read again is, for the
-  output, the end of the stream. A fallible output stops there.
-- An operator that changes what it reads inside a request reads it for that
-  request: what it read before the change, for what it read then, does not
-  back its answer.
-  Reason: a transition that gives way to the track it fades in may have used
-  everything read of that track, and the track then delivers only by
-  reading its child now.
+- A segment MUST hold at least one sample, except a segment ending with `late`
+  or `track end`, which MAY be empty.
 - A source MUST end its segment wherever going on would make it decide
   something: choose a source, run script code, count a play, fire a track
   event. It MUST NOT make that decision before a reader requests the next
