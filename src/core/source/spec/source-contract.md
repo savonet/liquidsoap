@@ -361,9 +361,10 @@ Threads, atomic sections and shared state follow
 - A condition the seam cannot serve on a fallible stream ends the frame and
   is logged ([frame-assembly.md §7](frame-assembly.md#7-bounds)).
 - A ready source that delivers an empty segment ending `late`
-  ([§1b](#1b-delivery)) is logged at `severe` where it produced it. With
+  ([§1b](#1b-delivery)) is logged at `severe` where it produced it, unless
+  it reads a sync source, whose device may fail. With
   `settings.source.strict`, set by the test suite, the process exits with
-  an error instead.
+  an error instead, whatever exit a script asks for later.
 - **An infallible source that fails its contract is a failure, not a
   glitch.** A source declared infallible that leaves an output's frame short
   MUST fail the cycle, loudly, through the clock's source error rule: an
