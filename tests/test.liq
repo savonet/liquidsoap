@@ -1,5 +1,6 @@
 log.level := 4
 settings.init.force_start := true
+settings.source.strict := true
 
 test = ()
 let test.done = ref(false)
