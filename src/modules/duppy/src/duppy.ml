@@ -932,18 +932,15 @@ module Async = struct
     add scheduler task;
     { stop; fd = Some in_pipe; m = Mutex.create () }
 
+  (* A full socket already holds a wake-up. *)
+  let signal fd =
+    try ignore (Unix_utils.write fd (Bytes.of_string " ") 0 1)
+    with Unix.Unix_error ((Unix.EAGAIN | Unix.EWOULDBLOCK), _, _) -> ()
+
   let wake_up t =
     Mutex.lock t.m;
     try
-      begin match t.fd with
-        | Some t -> (
-            try ignore (Unix_utils.write t (Bytes.of_string " ") 0 1)
-            with
-            | Unix.Unix_error (Unix.EAGAIN, _, _)
-            | Unix.Unix_error (Unix.EWOULDBLOCK, _, _)
-            ->
-              ())
-        | None -> raise Stopped
+      begin match t.fd with Some fd -> signal fd | None -> raise Stopped
       end;
       Mutex.unlock t.m
     with e ->
@@ -956,7 +953,7 @@ module Async = struct
       begin match t.fd with
         | Some c ->
             Atomic.set t.stop true;
-            ignore (Unix_utils.write c (Bytes.of_string " ") 0 1)
+            signal c
         | None -> raise Stopped
       end;
       t.fd <- None;

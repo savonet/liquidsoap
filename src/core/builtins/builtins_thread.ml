@@ -131,8 +131,10 @@ let report_task_error ~on_error exn bt =
         let error = Lang.runtime_error_of_exception ~bt ~kind:"eval" exn in
         ignore (Lang.apply on_error [("", Lang.error error)])
     | None ->
+        let error = Lang.runtime_error_of_exception ~bt ~kind:"eval" exn in
         let bt = Printexc.raw_backtrace_to_string bt in
-        if not (Tutils.error_handler ~bt exn) then
+        if not (Tutils.error_handler ~bt (Runtime_error.Runtime_error error))
+        then
           Utils.log_exception ~log:task_log ~bt
             (Printf.sprintf "Task raised an error: %s" (Printexc.to_string exn))
 
@@ -187,7 +189,8 @@ let _ =
     ~descr:
       "Create a task that sleeps until woken up. Its function runs in a \
        separate thread, never twice at the same time, and not before the first \
-       call to `wake_up`. Use `thread.run.recurrent` to wake it up on a timer."
+       call to `wake_up`. Use `thread.run.recurrent` to wake it up on a timer. \
+       A task holds system resources until its `stop` method is called."
     (fun p ->
       let fn = List.assoc "" p in
       let on_error = Lang.to_option (List.assoc "on_error" p) in

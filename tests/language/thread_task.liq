@@ -200,6 +200,31 @@ def stops() =
   end
 end
 
+def stops_with_pending_wake_ups() =
+  started = ref(false)
+  release = ref(false)
+
+  def blocked() =
+    started := true
+    wait_for(
+      what="the release of a blocked run",
+      release
+    )
+  end
+
+  task = thread.task(blocked)
+  task.wake_up()
+  wait_for(
+    what="the blocked run to start",
+    started
+  )
+  for _ = 1 to 100000 do task.wake_up()  end
+  task.stop()
+  task.stop()
+  task.wake_up()
+  release := true
+end
+
 def f() =
   wakes_up()
   never_runs_twice_at_once()
@@ -207,6 +232,7 @@ def f() =
   survives_error_in_callback()
   survives_error_without_callback()
   stops()
+  stops_with_pending_wake_ups()
   test.pass()
 end
 
