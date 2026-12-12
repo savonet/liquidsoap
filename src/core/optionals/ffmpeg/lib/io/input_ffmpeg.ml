@@ -519,6 +519,11 @@ class input ~kind ~url ~options ~format ~poll_delay ~timeout ~max_buffer
           frame !kept
       else frame
 
+    (* A connected input is ready before it knows it has data: a read that
+       gets nothing found the end of its connection, which ends its track. *)
+    method! private frame_end frame =
+      if Frame.position frame = 0 then `Track_end else super#frame_end frame
+
     method private compute_remaining =
       match Atomic.get connection_state with
         | `Connected (_, _, connection) -> (
