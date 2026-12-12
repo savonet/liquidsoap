@@ -1070,6 +1070,20 @@
   (run %{run_test} thread.liq liquidsoap thread.liq)))
 
 (rule
+ (alias test_thread_task)
+ (package liquidsoap)
+ (deps
+  thread_task.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} thread_task.liq liquidsoap thread_task.liq)))
+
+(rule
  (alias test_time)
  (package liquidsoap)
  (deps
@@ -1271,6 +1285,7 @@
   (alias test_stdlib)
   (alias test_string)
   (alias test_thread)
+  (alias test_thread_task)
   (alias test_time)
   (alias test_type_errors)
   (alias test_typeof)
