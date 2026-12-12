@@ -199,14 +199,14 @@ let leak_warning () =
          (events_of clock))
   in
   let threshold = 50 in
-  let sources = List.init (threshold + 1) (fun _ -> source `Passive) in
-  List.iteri (fun i s -> if i < threshold - 1 then attach clock s) sources;
+  let sources = List.init threshold (fun _ -> source `Passive) in
+  let last = List.hd sources in
+  List.iter (attach clock) (List.tl sources);
   Clock.tick clock;
   let quiet = warnings () = 0 in
-  List.iter (attach clock) sources;
+  attach clock last;
   Clock.tick clock;
   Clock.tick clock;
-  let last = List.hd (List.rev sources) in
   detach clock last;
   Clock.tick clock;
   attach clock last;
