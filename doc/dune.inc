@@ -2652,6 +2652,20 @@
    content/liq/switch-show.liq)))
 
 (rule
+ (alias test-doc-thread-task)
+ (package liquidsoap)
+ (deps
+  (alias_rec ../install)
+  (source_tree ../src/libs)
+  (:test_liq content/liq/thread-task.liq))
+ (action
+  (run
+   %{bin:liquidsoap}
+   --check
+   --no-fallible-check
+   content/liq/thread-task.liq)))
+
+(rule
  (alias test-doc-transcoding)
  (package liquidsoap)
  (deps
@@ -3050,6 +3064,7 @@
   (alias test-doc-srt-receiver)
   (alias test-doc-srt-sender)
   (alias test-doc-switch-show)
+  (alias test-doc-thread-task)
   (alias test-doc-transcoding)
   (alias test-doc-video-anonymizer)
   (alias test-doc-video-bluescreen)

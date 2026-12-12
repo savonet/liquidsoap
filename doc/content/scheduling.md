@@ -6,11 +6,12 @@ This is useful for automating things like playing a file every hour, announcing 
 Scheduling in Liquidsoap works through **threads** — simple tasks that run in the background without interrupting your media streams.
 These threads are managed by the scheduler and executed as needed. They’re not operating system threads, just scheduled functions.
 
-There are four main APIs available for scheduling:
+There are five main APIs available for scheduling:
 
 - `thread.run` – run a task on a regular interval
 - `thread.when` – run a task when a time-based condition becomes true
 - `cron.add` / `cron.remove` – schedule tasks using familiar cron syntax
+- `thread.task` – run a task each time it is woken up
 - `thread.run.recurrent` – an advanced interface for custom scheduling
 
 This page walks you through the first three, with examples to get you started.
@@ -147,6 +148,22 @@ A few rules keep sections cheap and safe:
 - Keep sections short and never wait on another task inside one: the task you wait for may be waiting to enter a section. A section on a lock of its own only holds back the sections on that lock.
 - Do not call source methods inside a section.
 - `atomic(fast=true, f)` makes waiting tasks spin instead of sleeping. Use it for a section that only touches a few references. It is wasteful for anything longer.
+
+## `thread.task`: Work Done on Demand
+
+`thread.task` creates a task that sleeps until it is woken up. Calling its `wake_up` method runs the function in the background and returns at once.
+
+Use it for slow work triggered by the stream, such as publishing the current track over HTTP. The callback stays fast, and the task does the work:
+
+```{.liquidsoap include="thread-task.liq"}
+
+```
+
+- The function never runs twice at the same time. A `wake_up` received during a run makes it run once more when it returns, so the task always ends on the latest state.
+- Several `wake_up` received during a run count as one. Record what there is to do in a reference and have the function read it, rather than expecting one run per call.
+- An error goes to `on_error` when given, otherwise to the handlers registered with `thread.on_error`. Either way, the task keeps answering `wake_up`.
+- A task holds system resources until its `stop` method is called. Create it once at the top of the script, not inside a callback.
+- To also run it on a timer, call `wake_up` from `thread.run`.
 
 ## Advanced: `thread.run.recurrent`
 
