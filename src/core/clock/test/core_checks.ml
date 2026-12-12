@@ -199,17 +199,39 @@ let leak_warning () =
          (events_of clock))
   in
   let threshold = 50 in
-  for _ = 1 to threshold - 1 do
-    attach clock (source `Passive)
-  done;
+  let sources = List.init (threshold + 1) (fun _ -> source `Passive) in
+  List.iteri (fun i s -> if i < threshold - 1 then attach clock s) sources;
   Clock.tick clock;
   let quiet = warnings () = 0 in
-  attach clock (source `Passive);
-  attach clock (source `Passive);
+  List.iter (attach clock) sources;
   Clock.tick clock;
   Clock.tick clock;
-  check "crossing a multiple of the leak threshold logs one warning"
-    (quiet && warnings () = 1)
+  let last = List.hd (List.rev sources) in
+  detach clock last;
+  Clock.tick clock;
+  attach clock last;
+  Clock.tick clock;
+  check "reaching a multiple of the leak threshold logs one warning"
+    (quiet && warnings () = 1);
+  ignore (Sys.opaque_identity sources)
+
+let leak_warning_counts_live_sources () =
+  let clock = passive () in
+  let warnings () =
+    List.length
+      (List.filter
+         (function Clock.Event.Leak_warning _ -> true | _ -> false)
+         (events_of clock))
+  in
+  for _ = 1 to 120 do
+    let transient = source `Passive in
+    attach clock transient;
+    Clock.tick clock;
+    detach clock transient;
+    Clock.tick clock
+  done;
+  check "sources that came and went do not count towards the leak warning"
+    (warnings () = 0)
 
 let nested_ticks () =
   let parent = passive () in
@@ -355,6 +377,7 @@ let run () =
   output_stays_awake ();
   detach_during_tick ();
   leak_warning ();
+  leak_warning_counts_live_sources ();
   nested_ticks ();
   registration ();
   sleeping_output_deregisters ();

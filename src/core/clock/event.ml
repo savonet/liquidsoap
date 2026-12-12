@@ -114,11 +114,10 @@ let level_and_text = function
             | Some delay -> Printf.sprintf " for %.03fs" delay
             | None -> "")
           spent )
-  | Leak_warning { activated; status } ->
+  | Leak_warning { sources; status } ->
       ( 2,
-        Printf.sprintf
-          "%d sources were activated on this clock: sources may be leaking.\n%s"
-          activated (Status.report [status]) )
+        Printf.sprintf "This clock has %d sources: sources may be leaking.\n%s"
+          sources (Status.report [status]) )
   | Id_kept { kept; dropped } ->
       (4, Printf.sprintf "Keeping id %s over %s after unification" kept dropped)
   | Sync_source_ended { sync_source } ->

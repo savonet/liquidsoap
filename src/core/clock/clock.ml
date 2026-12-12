@@ -128,7 +128,6 @@ let request_segment t =
 let set_failure_policy = set_failure_policy
 let attach = Activation.attach
 let detach = Activation.detach
-let reattach = Activation.reattach
 let stop = stop
 let tick = tick
 let activate_pending = activate_pending
@@ -162,7 +161,7 @@ let create ?(stack = []) ?on_error ?id ?(sync = `Automatic) ?parent ?owner () =
       error_handlers = Atomic.make (Option.to_list on_error);
       ticking = Atomic.make false;
       start_candidate = Atomic.make false;
-      activated = Atomic.make 0;
+      leak_level = Atomic.make 0;
       self = Atomic.make None;
     }
   in

@@ -31,7 +31,7 @@ let conf_task =
 
 let conf_leak_warning =
   Dtools.Conf.int ~p:(conf#plug "leak_warning") ~d:50
-    "Number of activated sources at each multiple of which a leak warning is \
+    "Number of sources in a clock at each multiple of which a leak warning is \
      logged."
 
 let conf_time_box =

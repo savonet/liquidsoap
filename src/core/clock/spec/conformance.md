@@ -68,7 +68,9 @@ most checks free of animators and of real time.
   awake state.
 - A detach asked during a tick takes the detached source, and nothing else,
   out of what that tick animates. Binding: the sources animated in that tick.
-- Crossing a multiple of the leak threshold logs the leak warning once.
+- Reaching a multiple of the leak threshold logs the leak warning once.
+- Sources attached and detached, many more than the leak threshold in total
+  and few at a time, log no leak warning.
 
 ## Sub-clocks
 

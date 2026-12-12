@@ -123,7 +123,7 @@ module Event = struct
         delay : float option;
         spent : float;
       }
-    | Leak_warning of { activated : int; status : Status.t }
+    | Leak_warning of { sources : int; status : Status.t }
     | Id_kept of { kept : string; dropped : string }
     | Sync_source_ended of { sync_source : string }
     | Still_running of { activity : activity; slowest_source : string option }
@@ -347,8 +347,8 @@ module State = struct
     ticking : bool Atomic.t;
     (* Raised while the clock awaits the next start pass. *)
     start_candidate : bool Atomic.t;
-    (* Sources activated since creation, for the leak warning. *)
-    activated : int Atomic.t;
+    (* Highest multiple of the leak threshold warned about. *)
+    leak_level : int Atomic.t;
     self : t option Atomic.t;
   }
 

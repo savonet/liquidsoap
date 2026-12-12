@@ -32,23 +32,6 @@ let attach t source =
   if role source = `Output then Queues.Queue.push unactivated_outputs source;
   attach_pending t source
 
-(* Sources attached again after a detach, by object id: their next activation
-   is not counted towards the leak warning. *)
-let reattached : (int, unit) Hashtbl.t = Hashtbl.create 16
-let reattached_m = Mutex.create ()
-
-let reattach t source =
-  Mutex.protect reattached_m (fun () ->
-      Hashtbl.replace reattached (Oo.id source) ());
-  attach t source
-
-let counted_activation source =
-  Mutex.protect reattached_m (fun () ->
-      let id = Oo.id source in
-      let reattached_source = Hashtbl.mem reattached id in
-      Hashtbl.remove reattached id;
-      not reattached_source)
-
 let rec forget_pending c source =
   let pending = Atomic.get c.pending in
   if
@@ -175,23 +158,27 @@ let rec pop_pending c =
           Some source)
         else pop_pending c
 
-let crossed_multiple ~before ~after threshold =
-  threshold > 0 && before / threshold <> after / threshold
+let source_count st =
+  Queues.WeakQueue.length st.animated_sources
+  + Queues.WeakQueue.length st.passive
 
-(* Activates every pending source, and logs a leak warning at each threshold. *)
+(* Each multiple of the threshold warns once per clock: a count hovering around
+   one would otherwise warn at every crossing. *)
+let leak_check c st =
+  let threshold = conf_leak_warning#get in
+  let sources = source_count st in
+  if threshold > 0 && Atomic.get c.leak_level < sources / threshold then begin
+    Atomic.set c.leak_level (sources / threshold);
+    emit c (Leak_warning { sources; status = Inspect.clock_status c })
+  end
+
+(* Activates every pending source, then checks the clock for leaking sources. *)
 let activate c st =
-  let rec batch count =
+  let rec batch activated =
     match pop_pending c with
-      | None -> count
+      | None -> activated
       | Some source ->
           source_error c st source (fun () -> activate_source st source);
-          batch (if counted_activation source then count + 1 else count)
+          batch true
   in
-  let count = batch 0 in
-  if count > 0 then begin
-    let before = Atomic.fetch_and_add c.activated count in
-    let after = before + count in
-    if crossed_multiple ~before ~after conf_leak_warning#get then
-      emit c
-        (Leak_warning { activated = after; status = Inspect.clock_status c })
-  end
+  if batch false then leak_check c st
