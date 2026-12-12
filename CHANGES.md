@@ -17,9 +17,10 @@
   - Size or pixel format changes mid-stream play through raw content and filters.
   - Inputs take decoder options, e.g. for low-latency live video.
   - Copied tracks carry a `codec_tag`, e.g. `hvc1` for HEVC HLS on Apple players.
-- Script concurrency tools ([#5364](https://github.com/savonet/liquidsoap/pull/5364), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5683](https://github.com/savonet/liquidsoap/pull/5683)).
+- Script concurrency tools ([#5364](https://github.com/savonet/liquidsoap/pull/5364), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5683](https://github.com/savonet/liquidsoap/pull/5683), [#5785](https://github.com/savonet/liquidsoap/pull/5785)).
   - `atomic(f)`, `r.exchange(v)` and `atomic.lock()`.
   - `runtime.gc.finalise`, to release what a value holds when the script drops it.
+  - `thread.task`: a background task that runs its function each time it is woken up.
 - Type system:
   - `source(_)`: a source of unknown content, e.g. to hold different sources in one list ([#5337](https://github.com/savonet/liquidsoap/pull/5337)).
   - `getter(t)` type annotations ([#5078](https://github.com/savonet/liquidsoap/pull/5078)).
