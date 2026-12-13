@@ -457,7 +457,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       WeakQueue.push activations activation;
       if Atomic.compare_and_set is_up `False `True then (
         if Atomic.exchange detached_by_sleep false then
-          Clock.reattach self#clock (self :> Clock.source);
+          Clock.attach self#clock (self :> Clock.source);
         try
           self#content_type_computation_allowed;
           if log == source_log then self#create_log;

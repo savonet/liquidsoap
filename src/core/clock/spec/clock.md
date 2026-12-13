@@ -218,9 +218,11 @@ The clock is the one holder of an output's activation that MUST NOT let go
 while it runs: an output attached to a running clock stays awake for as long
 as the clock runs.
 
-After a batch, if the total number of activated sources crossed a multiple of
-the leak threshold because of this batch, a warning MUST be logged
-([observability.md §2](observability.md#2-log-events)).
+After a batch, if the number of sources the clock holds (outputs, active and
+passive) reached a multiple of the leak threshold it never reached before, a
+warning MUST be logged ([observability.md §2](observability.md#2-log-events)).
+Reason: transitions create and discard sources for as long as a stream runs, so
+the sources ever activated grow without any leak.
 
 **Detach** removes the source from the pending sources at once. If the clock
 has streaming state, the **removal** below is queued and applied by whoever

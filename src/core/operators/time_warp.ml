@@ -32,7 +32,7 @@ let attach_while_read ~(producer : Source.source) ~set_read
   detach ();
   producer#on_wake_up (fun () ->
       set_read true;
-      Clock.reattach consumer#clock (consumer :> Clock.source);
+      Clock.attach consumer#clock (consumer :> Clock.source);
       ignore (Clock.start_pass ()));
   producer#on_sleep (fun () ->
       detach ();
