@@ -533,6 +533,9 @@ class cross val_source ~override_duration ~duration_getter ~persist_override
         frame)
       else if source#exhausted || self#track_can_deliver then (
         ignore (self#leave_transition transition);
+        (* The top-up of this request was the transition's, which may have
+           used all we held of the track. *)
+        self#top_up ~reserve:(Lazy.Mutexed.force Frame.size);
         self#deliver)
       else (
         generated_end <- `Late;
