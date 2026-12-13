@@ -24,12 +24,32 @@ caller_output.on_output(
     end
 )
 
+# A latency reset restarts the listener output, which rejects a peer connecting
+# meanwhile: the peer exits with code 2 and connects again.
+def receive_from_listener(args) =
+  deadline = time() + 15.
+  def rec attempt() =
+    code =
+      run_peer(
+        "receive --port 19568 #{args}"
+      )
+    if
+      code == 2 and time() < deadline and not test.done()
+    then
+      attempt()
+    else
+      code
+    end
+  end
+  attempt()
+end
+
 def run() =
   thread.run(
     fun () ->
       ignore(
-        run_peer(
-          "receive --port 19568 --duration 30"
+        receive_from_listener(
+          "--duration 30"
         )
       )
   )
@@ -57,8 +77,8 @@ def run() =
     )
   end
   code =
-    run_peer(
-      "receive --port 19568 --sizes after-reset.txt --duration 2"
+    receive_from_listener(
+      "--sizes after-reset.txt --duration 2"
     )
   if
     code != 0
