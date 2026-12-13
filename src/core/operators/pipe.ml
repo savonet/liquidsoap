@@ -245,7 +245,7 @@ class pipe ~replay_delay ~data_len ~process ~bufferize ~max ~restart
                  ~on_stdout:self#on_stdout ~on_stdin:self#on_stdin
                  ~priority:`Threaded ~on_stderr:self#on_stderr ~log process));
       self#on_sleep (fun () ->
-          source#sleep (Option.get !a);
+          Option.iter source#sleep !a;
           a := None;
           Mutex.protect mutex (fun () ->
               try

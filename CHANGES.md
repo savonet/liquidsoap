@@ -105,10 +105,11 @@
   - `output.icecast` fragmented writes stalling the connection.
   - Slow `output.file` and `output.external` writes blocking the clock.
   - Empty `$(title)` in file names.
-- Sources ([#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391)):
+- Sources ([#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391)):
   - CPU cost exponential in the depth of nested operators.
   - Unused `buffer`s and replaced `source.dynamic` sources never released.
   - Sources switched back in not running.
+  - Retrying a source that failed to start returning a dead source instead of the error.
   - `blank.strip`, `delay`, `smooth_add`, `insert_metadata`.
 - Encoders and decoders ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#5322](https://github.com/savonet/liquidsoap/pull/5322), [#5701](https://github.com/savonet/liquidsoap/pull/5701), [#3010](https://github.com/savonet/liquidsoap/issues/3010), [#3584](https://github.com/savonet/liquidsoap/issues/3584), [#2013](https://github.com/savonet/liquidsoap/issues/2013), [#5732](https://github.com/savonet/liquidsoap/pull/5732)):
   - Streams losing their last samples.
