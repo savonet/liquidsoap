@@ -926,11 +926,13 @@ class virtual operator ?(stack = []) ?clock ~name sources =
 
     (* An empty segment that does not ask to be read again reads as the end of
        the stream, while a ready source promised data. Under a sync source it
-       may be a fault of the device, which the contract allows. *)
+       may be a fault of the device, which the contract allows. A clock that
+       stops mid-cycle leaves the inputs read after the stop not ready. *)
     method private check_delivered served =
       if
         Frame.position served = 0
         && self#segment_end = `Late && self#sync_source = None
+        && Clock.started self#clock
       then (
         self#log#severe
           "Ready source delivered an empty segment ending late: this is a bug!";

@@ -127,7 +127,8 @@ When a track ends exactly where the frame gets full, the reason is
   MAY be empty where an operator relays the stop of a source it reads, which
   it cannot read past. An empty segment ending `late` is a broken promise
   ([§1](#1-streaming-cycle)), outside a blocking sync source past its
-  timeout.
+  timeout and a cycle its clock stops in: what is read after the stop is not
+  ready.
   Reason: an empty segment that does not ask to be read again is, for the
   output, the end of the stream. A fallible output stops there.
 - An operator that changes what it reads inside a request reads it for that
