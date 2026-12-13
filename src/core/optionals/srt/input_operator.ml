@@ -140,6 +140,10 @@ class input ~params ~read_timeout ~max ~self_sync ~dump ~content_type ~autostart
         else Some (open_out_bin (Lang_string.home_unrelate dump))
       in
       let reader = { handle; dump; finished = None; paced = false } in
+      (* Less than a frame left by the previous peer is never produced: it
+         would otherwise open this peer's track. *)
+      if Generator.length self#buffer < self#frame_size then
+        Generator.clear self#buffer;
       Atomic.set starved true;
       let on_data () = Clock.Parker.unpark parker in
       reader.finished <-

@@ -492,6 +492,21 @@
   (run %{run_test} srt-socket-options.liq liquidsoap srt-socket-options.liq)))
 
 (rule
+ (alias test_srt-stale-tail)
+ (package liquidsoap)
+ (deps
+  srt-stale-tail.liq
+  ./srt_peer.exe
+  ./helpers.inc
+  ./tone.ts
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} srt-stale-tail.liq liquidsoap srt-stale-tail.liq)))
+
+(rule
  (alias test_srt-unreachable-callers)
  (package liquidsoap)
  (deps
@@ -559,5 +574,6 @@
   (alias test_srt-silent-peer)
   (alias test_srt-slow-peer)
   (alias test_srt-socket-options)
+  (alias test_srt-stale-tail)
   (alias test_srt-unreachable-callers)
   (alias test_srt-validation)))

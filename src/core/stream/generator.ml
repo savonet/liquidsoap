@@ -135,7 +135,9 @@ let _slice ?(peek = false) gen len =
 let slice ?peek gen len =
   Mutex.protect gen.lock (fun () -> _slice ?peek gen len)
 
-let clear gen = Atomic.set gen.content (make_content ~length:0 gen.content_type)
+let clear gen =
+  Mutex.protect gen.lock (fun () ->
+      Atomic.set gen.content (make_content ~length:0 gen.content_type))
 
 let _set_metadata gen =
   Content.Metadata.set_data

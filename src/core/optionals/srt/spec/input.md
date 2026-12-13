@@ -111,8 +111,9 @@ less than one frame:
   followed by an end of track. The input is then not ready until a frame is
   buffered again.
 
-A peer that ends leaves its decoded data in the buffer; it is produced, then
-the track ends.
+A peer that ends leaves its decoded data in the buffer; its full frames are
+produced, then the track ends. Less than a frame is never produced: the
+next peer drops it (§6).
 
 ## 6. Reactions to peers
 
@@ -120,8 +121,13 @@ The input's own reactions ([connection.md §5](connection.md#5-connected),
 [§8](connection.md#8-disconnect)):
 
 - on a new peer: if `dump` is set, open it for writing in binary, truncating
-  it; start the reader;
+  it; if the buffer holds less than a frame, empty it; start the reader;
 - on a peer ending: stop the reader, close the decoder, close the dump file.
+
+Reason for emptying a sub-frame buffer: §3 never makes it ready, so it is
+what an ended peer left after its last frame; kept, it would open the new
+peer's track with the previous peer's last samples (#5780). Full frames
+still waiting are the previous peer's track and are produced.
 
 They complete before the script callbacks of the same event, so a
 synchronous `on_connect` sees the dump file open.
