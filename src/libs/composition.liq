@@ -1,8 +1,3 @@
-let settings.source =
-  settings.make.void(
-    "Source settings"
-  )
-
 let settings.source.composition =
   settings.make.void(
     "Settings for source composition"

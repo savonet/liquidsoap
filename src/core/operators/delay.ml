@@ -38,7 +38,7 @@ class delay ~initial (source : source) delay =
     (initial_last_track, time, delay_ok)
   in
   object (self)
-    inherit operator ~name:"delay" [source]
+    inherit operator ~name:"delay" [source] as super
     val mutable last_track = initial_last_track
 
     (* Whether [source] is inside a track we are playing. A track mark at
@@ -78,11 +78,21 @@ class delay ~initial (source : source) delay =
       Generator.length self#buffer > 0
       || (self#delay_ok && (pending <> None || source#is_ready))
 
+    val mutable track_ended = false
+
     method private end_track =
       last_track <- time ();
-      in_track <- false
+      in_track <- false;
+      track_ended <- true
+
+    (* The track we end is ours: a reader that gets nothing of it must still
+       learn of the boundary, and read us again. *)
+    method! private frame_end frame =
+      if track_ended && Generator.length self#buffer = 0 then `Track_end
+      else super#frame_end frame
 
     method private generate_frame =
+      track_ended <- false;
       let size = Lazy.Mutexed.force Frame.size in
       let append frame =
         if Frame.position frame > 0 then in_track <- true;

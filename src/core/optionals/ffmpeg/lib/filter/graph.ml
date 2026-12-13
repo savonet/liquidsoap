@@ -978,7 +978,7 @@ class graph_input ~clock ~name ~take (source : Source.source) =
 (* §9.3. *)
 class graph_source t =
   object (self)
-    inherit Source.source ~name:"ffmpeg.filter" ()
+    inherit Source.source ~name:"ffmpeg.filter" () as super
     method fallible = true
     method private can_generate_frame = is_ready t
 
@@ -986,6 +986,13 @@ class graph_source t =
       let size = Lazy.Mutexed.force Frame.size in
       if List.exists (field_short t size) t.sinks then fill t;
       Generator.slice t.buffer size
+
+    (* A fill that leaves the buffer empty found the end of the generation,
+       or inputs that ran dry: the reader must ask again to learn of it. *)
+    method! private frame_end frame =
+      if Frame.position frame > 0 then super#frame_end frame
+      else if t.exhausted then `Track_end
+      else `Pause
 
     method private compute_remaining = Generator.remaining t.buffer
     method! seek _ = 0

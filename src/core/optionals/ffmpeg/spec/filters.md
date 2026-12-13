@@ -721,7 +721,11 @@ output clock.
    limits of §12.3. Other graph outputs are read to need. Go to 2.
 
 Then the graph source takes up to one frame's worth from its buffer. A
-shorter result is a partial frame, as for any source.
+shorter result is a partial frame, as for any source. When it is empty, the
+segment ends `track end` when the fill left the graph exhausted (§11.4), and
+`pause` otherwise: the inputs ran dry or the graph failed, which the reader
+learns by asking again
+([source-contract.md §1b](../../../source/spec/source-contract.md#1b-delivery)).
 
 Reason for the two reading modes: reading only to need keeps a graph output fed by a
 generator with no end (`sine` with no duration) from being read forever.

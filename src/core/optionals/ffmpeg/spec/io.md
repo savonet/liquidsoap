@@ -503,6 +503,11 @@ While the source is between connections it is not ready, once the data of
 the ended connection is consumed. `on_disconnect` and `on_error` carry the
 source fault to the script.
 
+A read that delivers nothing ends `track end`, whatever ended the connection
+([source-contract.md §1b](../../../source/spec/source-contract.md#1b-delivery)).
+Reason: a `Connected` source is ready before it knows it has data, and finds
+the end of its connection only by reading.
+
 `decode` never raises: it returns data, an end of input, an abort or a
 source fault ([decoder.md §8.2](decoder.md#82-one-decode-step)). An abort
 means a stop or a shutdown already owns the connection, so the streaming

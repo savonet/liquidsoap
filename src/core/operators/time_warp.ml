@@ -124,10 +124,7 @@ module Buffer = struct
                 (Lazy.Mutexed.force c.generator)
                 (Lazy.Mutexed.force Frame.size)
             in
-            if
-              Frame.is_partial frame
-              && Generator.length (Lazy.Mutexed.force c.generator) = 0
-            then (
+            if Generator.length (Lazy.Mutexed.force c.generator) = 0 then (
               self#log#important "Buffer emptied, start buffering...";
               c.buffering <- true);
             let frame =

@@ -1378,6 +1378,23 @@
    %{target})))
 
 (rule
+ (alias test_ffmpeg_input_end_on_empty_buffer)
+ (package liquidsoap)
+ (deps
+  test_ffmpeg_input_end_on_empty_buffer.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   "FFmpeg input ends its track when its input ends on an empty buffer"
+   liquidsoap
+   test_ffmpeg_input_end_on_empty_buffer.liq)))
+
+(rule
  (alias test_ffmpeg_input_reconnect_sync)
  (package liquidsoap)
  (deps
@@ -1450,6 +1467,7 @@
   (alias test_ffmpeg_filter_array_args)
   (alias test_ffmpeg_raw_detect_dimensions)
   (alias test_ffmpeg_raw_source_frame_rate)
+  (alias test_ffmpeg_input_end_on_empty_buffer)
   (alias test_ffmpeg_input_reconnect_sync)
   (alias test_ffmpeg_filter_reconnect_sync)
   (alias test_ffmpeg_filter_audio_gap)
