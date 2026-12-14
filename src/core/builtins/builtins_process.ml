@@ -292,13 +292,28 @@ let _ =
 let process_quote =
   Lang.add_builtin ~base:process "quote" ~category:`System
     ~descr:
-      "Return a quoted copy of the given string, suitable for use as one \
-       argument in a command line, escaping all meta-characters. Warning: \
-       under Windows, the output is only suitable for use with programs that \
-       follow the standard Windows quoting conventions."
+      "Return a quoted copy of the given string, suitable for use as exactly \
+       one literal argument in a command line run by `process.run`, \
+       `process.read` or the `process:` protocol, escaping all \
+       meta-characters.\n\n\
+       On POSIX systems, the result is one argument for `/bin/sh`, outside of \
+       any quotes.\n\n\
+       On Windows, commands run through `cmd.exe /c`: the result escapes \
+       `cmd.exe` operators and `%` with `^` on top of the standard Windows \
+       quoting, and is one argument for programs that follow the standard \
+       Windows quoting conventions. It holds for a command line that `cmd.exe` \
+       parses once, outside of any quotes: a pipe `|` in the command makes \
+       `cmd.exe` parse each side again, which undoes the escaping, and the \
+       escape of `!` does not hold if delayed expansion is enabled in the \
+       registry. A string containing a NUL, carriage return or newline \
+       character cannot be quoted and raises an `error.invalid` error."
     [("", Lang.string_t, None, Some "String to escape")]
     Lang.string_t
-    (fun p -> Lang.string (Filename.quote (Lang.to_string (List.assoc "" p))))
+    (fun p ->
+      let s = List.assoc "" p in
+      try Lang.string (Shell_quote.argument (Lang.to_string s))
+      with Shell_quote.Unquotable reason ->
+        raise (Error.Invalid_value (s, reason, [])))
 
 let _ =
   Lang.add_builtin ~base:process_quote "command" ~category:`System
