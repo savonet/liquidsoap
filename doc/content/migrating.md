@@ -188,7 +188,6 @@ o.on_disconnect(fun (listener) -> log("#{listener.ip} disconnected"))
 
 - `%audio.raw` and `%video.raw` take the parameters they do not set from the first frame: a mono input stays mono unless `channels=2` is given.
 - Unused or unknown `%ffmpeg` and inline encoder options are errors, raised when the script is evaluated.
-- `input.http`, `input.ffmpeg` and `output.url` verify the TLS server's certificate and host on every FFmpeg version. A server with a self-signed certificate needs it passed as `string_args=[("ca_file", path)]` (`ca_file="path"` in `%ffmpeg`), or verification turned off with `int_args=[("tls_verify", 0)]` (`tls_verify=0`). With FFmpeg 7.1 built with OpenSSL, and with mbedTLS builds, FFmpeg loads no system certificate authority, so every HTTPS URL needs `ca_file`, for instance the system bundle such as `/etc/ssl/certs/ca-certificates.crt`.
 
 ### Crossfade simplification
 
