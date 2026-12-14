@@ -292,26 +292,14 @@ let _ =
 let process_quote =
   Lang.add_builtin ~base:process "quote" ~category:`System
     ~descr:
-      "Return a quoted copy of the given string, suitable for use as exactly \
-       one literal argument in a command line run by `process.run`, \
-       `process.read` or the `process:` protocol, escaping all \
-       meta-characters.\n\n\
-       On POSIX systems, the result is one argument for `/bin/sh`, outside of \
-       any quotes.\n\n\
-       On Windows, commands run through `cmd.exe /c`: the result escapes \
-       `cmd.exe` operators and `%` with `^` on top of the standard Windows \
-       quoting, and is one argument for programs that follow the standard \
-       Windows quoting conventions. It holds for a command line that `cmd.exe` \
-       parses once, outside of any quotes: a pipe `|` in the command makes \
-       `cmd.exe` parse each side again, which undoes the escaping. If delayed \
-       expansion is enabled in the registry, the escape of `!` does not hold \
-       and, in an argument that contains a `!`, `cmd.exe` also strips `^` \
-       characters. A `.bat` or `.cmd` target, and a program that reads its \
-       command line in the ANSI code page, where best-fit mapping turns \
-       characters such as U+FF02 into `\"`, parse their arguments in their own \
-       way, outside of this guarantee. A string containing a NUL, carriage \
-       return or newline character cannot be quoted and raises an \
-       `error.invalid` error."
+      "Return a quoted copy of the given string, to be used as exactly one \
+       argument in a command run by `process.run`, `process.read` or the \
+       `process:` protocol.\n\n\
+       On Windows, commands run through `cmd.exe`: the quoting holds for a \
+       command without pipe (`|`), run by a program that follows the standard \
+       Windows argument conventions (not a `.bat` or `.cmd` file). A string \
+       containing a NUL, carriage return or newline character raises \
+       `error.invalid`."
     [("", Lang.string_t, None, Some "String to escape")]
     Lang.string_t
     (fun p ->
