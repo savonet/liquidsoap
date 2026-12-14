@@ -67,6 +67,7 @@ If you are migrating from a previous version, you might want to check out
 - [Harbor input and output](./harbor.md): receive streams from icecast and shoutcast source clients, serve them, and relay remote streams.
 - [Interaction with the Harbor](./harbor_http.md): interact with a running Liquidsoap using the Harbor server.
 - [Interaction with the server](./server.md): interact with a running Liquidsoap instance using the telnet server.
+- [Security model](./security.md): what Liquidsoap guarantees and what your script is responsible for.
 - [Loudness Normalization](./loudness_normalization.md): normalize audio data using LUFS or ReplayGain.
 - [Performance and monitoring](./performance.md): latency, profiling and Prometheus metrics.
 - [Scheduling tasks](./scheduling.md): run functions at given times or intervals.
