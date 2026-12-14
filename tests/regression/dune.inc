@@ -3628,6 +3628,42 @@
    runtime_file_descriptors.liq)))
 
 (rule
+ (alias test_sandbox_quoting)
+ (package liquidsoap)
+ (deps
+  sandbox_quoting.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} sandbox_quoting liquidsoap sandbox_quoting.liq)))
+
+(rule
+ (alias test_sandbox_refusal)
+ (package liquidsoap)
+ (deps
+  sandbox_refusal.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} sandbox_refusal liquidsoap sandbox_refusal.liq)))
+
+(rule
  (alias test_scheduler_legacy)
  (package liquidsoap)
  (deps
@@ -4972,6 +5008,8 @@
   (alias test_rotate_merge_rounds)
   (alias test_rotate_under_child_clock)
   (alias test_runtime_file_descriptors)
+  (alias test_sandbox_quoting)
+  (alias test_sandbox_refusal)
   (alias test_scheduler_legacy)
   (alias test_scheduler_parallel)
   (alias test_seek_before_produced)

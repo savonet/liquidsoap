@@ -26,6 +26,15 @@ let conf_sandbox =
   Dtools.Conf.bool
     ~p:(Configure.conf#plug "sandbox")
     ~d:false "Sandboxing for external processes."
+    ~comments:
+      [
+        "Only applies to `process.run`. When enabled, processes that cannot be";
+        "sandboxed are never run: Liquidsoap refuses to start, and later";
+        "calls raise an error of kind `\"sandbox\"`.";
+        "With `settings.sandbox.shell := false`, the command is still parsed";
+        "by the outer `/bin/sh`: unquoted `$(...)` written in it runs outside";
+        "the sandbox. Quote data with `process.quote`.";
+      ]
 
 let tmpdir = Filename.get_temp_dir_name ()
 
@@ -72,6 +81,12 @@ let conf_shell =
   Dtools.Conf.bool
     ~p:(conf_sandbox#plug "shell")
     ~d:true "Run command inside shell."
+    ~comments:
+      [
+        "When disabled, the command is still parsed by the outer `/bin/sh`:";
+        "unquoted `$(...)` written in it runs outside the sandbox. Quote data";
+        "with `process.quote`.";
+      ]
 
 let conf_shell_path =
   let d =
@@ -81,98 +96,88 @@ let conf_shell_path =
     "Patch to shell binary. Defaults to `$SHELL` if set and \"/bin/sh\" \
      otherwise."
 
-let has_binary =
-  Lazy.Mutexed.from_fun (fun () ->
-      Utils.which_opt ~path:(Configure.path ()) conf_binary#get <> None)
+let find_binary () =
+  if not Sys.unix then Error "sandboxing is only available on Linux"
+  else (
+    match Utils.which_opt ~path:(Configure.path ()) conf_binary#get with
+      | Some binary -> Ok binary
+      | None ->
+          Error
+            (Printf.sprintf "sandbox binary %S was not found" conf_binary#get))
+
+let unavailable_message reason =
+  Printf.sprintf
+    "Sandboxing is enabled but %s. Install bubblewrap, set \
+     `settings.sandbox.binary` to its path, or disable sandboxing explicitly \
+     with `settings.sandbox := false`."
+    reason
+
+let binary ~pos () =
+  match find_binary () with
+    | Ok binary -> binary
+    | Error reason ->
+        Runtime_error.raise ~pos ~message:(unavailable_message reason) "sandbox"
+
+let log_settings binary =
+  log#important "Sandboxing external processes using bubblewrap at %s" binary;
+  log#important "Set environment variables: %s"
+    (String.concat ", "
+       (List.map (fun (lbl, v) -> Printf.sprintf "%s=%S" lbl v) (get_setenv ())));
+  log#important "Unset environment variables: %s"
+    (String.concat ", " conf_unsetenv#get);
+  log#important "Network allowed: %b" conf_network#get;
+  log#important "Read-only directories: %s" (String.concat ", " conf_ro#get);
+  log#important "Read/write directories: %s" (String.concat ", " conf_rw#get)
 
 let () =
   Lifecycle.before_start ~name:"sandbox start" (fun () ->
-      if Lazy.Mutexed.force Utils.is_docker then (
-        log#important "Running inside a docker container, disabling sandboxing.";
-        conf_sandbox#set false)
-      else if not (Lazy.Mutexed.force has_binary) then (
-        log#important "Could not find binary %s, disabling sandboxing."
-          conf_binary#get;
-        conf_sandbox#set false)
-      else if not conf_sandbox#get then log#important "Sandboxing disabled"
+      if not conf_sandbox#get then log#important "Sandboxing disabled"
       else (
-        log#important "Sandboxing external processes using bubblewrap at %s"
-          (Utils.which ~path:(Configure.path ()) conf_binary#get);
-        log#important "Set environment variables: %s"
-          (String.concat ", "
-             (List.map
-                (fun (lbl, v) -> Printf.sprintf "%s=%S" lbl v)
-                (get_setenv ())));
-        log#important "Unset environment variables: %s"
-          (String.concat ", " conf_unsetenv#get);
-        log#important "Network allowed: %b" conf_network#get;
-        log#important "Read-only directories: %s"
-          (String.concat ", " conf_ro#get);
-        log#important "Read/write directories: %s"
-          (String.concat ", " conf_rw#get)))
+        match find_binary () with
+          | Ok binary -> log_settings binary
+          | Error reason ->
+              Printf.eprintf "FATAL ERROR: %s\n" (unavailable_message reason);
+              flush_all ();
+              exit 1))
 
-type t = string
-
-type sandboxer = {
-  init : network:bool -> t;
-  mount : t -> flag:[ `Rw | `Ro ] -> string -> t;
-  setenv : t -> string -> string -> t;
-  unsetenv : t -> string -> t;
-  cmd : t -> string -> string;
-}
-
-let disabled =
-  {
-    init = (fun ~network:_ -> "");
-    mount = (fun t ~flag:_ _ -> t);
-    setenv = (fun t _ _ -> t);
-    unsetenv = (fun t _ -> t);
-    cmd = (fun _ cmd -> cmd);
-  }
-
-let bwrap =
-  {
-    init =
-      (fun ~network ->
-        Printf.sprintf "--new-session %s"
-          (if network then "" else "--unshare-net"));
-    mount =
-      (fun t ~flag path ->
-        match flag with
-          | `Ro -> Printf.sprintf "%s --ro-bind %S %S" t path path
-          | `Rw -> Printf.sprintf "%s --bind %S %S" t path path);
-    setenv = Printf.sprintf "%s --setenv %S %S";
-    unsetenv = Printf.sprintf "%s --unsetenv %S";
-    cmd =
-      (fun opts cmd ->
-        let binary = Utils.which ~path:(Configure.path ()) conf_binary#get in
-        let cmd =
-          if conf_shell#get then
-            Printf.sprintf "%s -c %S" conf_shell_path#get cmd
-          else cmd
-        in
-        Printf.sprintf "%s %s --proc /proc --dev /dev %s" binary opts cmd);
-  }
-
-let cmd ?rw ?ro ?network cmd =
-  let sandboxer = if conf_sandbox#get then bwrap else disabled in
-  let f d v = match v with None -> d | Some v -> v in
-  let rw = f conf_rw#get rw in
-  let ro = f conf_ro#get ro in
-  let network = f conf_network#get network in
-  let t = sandboxer.init ~network in
-  let t =
-    List.fold_left
-      (fun t (lbl, v) -> sandboxer.setenv t lbl v)
-      t (get_setenv ())
+let bwrap_args ~rw ~ro ~network () =
+  let setenv =
+    List.concat_map (fun (lbl, v) -> ["--setenv"; lbl; v]) (get_setenv ())
   in
-  let t = List.fold_left sandboxer.unsetenv t conf_unsetenv#get in
-  let t =
-    List.fold_left (fun t path -> sandboxer.mount t ~flag:`Ro path) t ro
+  let unsetenv =
+    List.concat_map (fun lbl -> ["--unsetenv"; lbl]) conf_unsetenv#get
   in
-  let t =
-    List.fold_left (fun t path -> sandboxer.mount t ~flag:`Rw path) t rw
-  in
-  let cmd = sandboxer.cmd t cmd in
-  log#debug "Command: %s" cmd;
-  cmd
+  let ro = List.concat_map (fun path -> ["--ro-bind"; path; path]) ro in
+  let rw = List.concat_map (fun path -> ["--bind"; path; path]) rw in
+  let network = if network then [] else ["--unshare-net"] in
+  List.concat
+    [
+      ["--new-session"];
+      network;
+      setenv;
+      unsetenv;
+      ro;
+      rw;
+      ["--proc"; "/proc"; "--dev"; "/dev"];
+    ]
+
+(* Callers run the result with [/bin/sh -c]: only POSIX single quotes keep that
+   outer shell from expanding a sandbox argument before bwrap starts.
+
+   Without [settings.sandbox.shell], the command stays a command line parsed by
+   that outer shell. *)
+let bwrap_cmd ~pos ~rw ~ro ~network cmd =
+  let args = binary ~pos () :: bwrap_args ~rw ~ro ~network () in
+  let args = String.concat " " (List.map Filename.quote args) in
+  if conf_shell#get then
+    String.concat " "
+      [args; Filename.quote conf_shell_path#get; "-c"; Filename.quote cmd]
+  else Printf.sprintf "%s %s" args cmd
+
+let cmd ~pos ?(rw = conf_rw#get) ?(ro = conf_ro#get)
+    ?(network = conf_network#get) cmd =
+  if not conf_sandbox#get then cmd
+  else (
+    let cmd = bwrap_cmd ~pos ~rw ~ro ~network cmd in
+    log#debug "Command: %s" cmd;
+    cmd)
