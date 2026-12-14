@@ -123,15 +123,37 @@ let is_secret_name name =
 let redact_field (name, value) =
   if is_secret_name name then (name, redact_secret value) else (name, value)
 
-let secret_arg_rex =
-  Re.Pcre.regexp ~flags:[`CASELESS] "([?&](?:pass|password)=)[^& \\t]*"
+(* Keys are url-decoded as [Liq_http.args_split] does, since an encoded
+   [pa%73s] authenticates too. *)
+let is_secret_arg key =
+  try is_secret_name (Lang_string.url_decode key) with _ -> false
+
+(* An argument can be followed by the rest of a request line, which starts at
+   the first blank. *)
+let redact_arg arg =
+  match String.index_opt arg '=' with
+    | Some equal when is_secret_arg (String.sub arg 0 equal) ->
+        let is_blank c = c = ' ' || c = '\t' in
+        let rec value_end i =
+          if i = String.length arg || is_blank arg.[i] then i
+          else value_end (i + 1)
+        in
+        let value_end = value_end equal in
+        String.sub arg 0 (equal + 1)
+        ^ redacted
+        ^ String.sub arg value_end (String.length arg - value_end)
+    | _ -> arg
 
 let redact_uri uri =
-  if conf_pass_verbose#get then uri
-  else
-    Re.replace secret_arg_rex
-      ~f:(fun group -> Re.Group.get group 1 ^ redacted)
-      uri
+  match String.index_opt uri '?' with
+    | Some question when not conf_pass_verbose#get ->
+        let query =
+          String.sub uri (question + 1) (String.length uri - question - 1)
+        in
+        String.sub uri 0 (question + 1)
+        ^ String.concat "&"
+            (List.map redact_arg (String.split_on_char '&' query))
+    | _ -> uri
 
 (* A request line that failed to parse can be an X-audiocast one, whose
    second word is the password. *)
@@ -888,7 +910,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       | e ->
           let bt = Printexc.get_backtrace () in
           Utils.log_exception ~log ~bt
-            (Printf.sprintf "Returned 500 for '%s': %s" uri
+            (Printf.sprintf "Returned 500 for '%s': %s" (redact_uri uri)
                (Printexc.to_string e));
           simple_reply
             (http_error_page 500 "Internal Server Error"
@@ -965,7 +987,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
         try
           match websocket_read s with
             | `Text s -> (
-                log#debug "Hello packet: %s" (redact_json_string s);
+                if log#active 5 then
+                  log#debug "Hello packet: %s" (redact_json_string s);
                 match extract_packet s with
                   | "hello", data -> Some data
                   | _ -> None)
@@ -1193,7 +1216,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       | _ -> ans_500 uri
 
   let handle_http_request ~hmethod ~hprotocol ~port ~request h uri headers =
-    let rex = Re.Pcre.regexp "^(.+)\\?(.+)$" in
+    let rex = Re.Pcre.regexp "^([^?]+)\\?(.+)$" in
     let base_uri, query_string =
       try
         let sub = Re.Pcre.exec ~rex uri in
@@ -1202,7 +1225,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     in
     let protocol_name = protocol_name h in
     let smethod = string_of_verb hmethod in
-    log#info "%s request on %s (protocol: %s)." smethod base_uri protocol_name;
+    log#info "%s request on %s (protocol: %s)." smethod (redact_uri base_uri)
+      protocol_name;
     let args = Http.args_split query_string in
     Hashtbl.iter
       (fun key value ->
