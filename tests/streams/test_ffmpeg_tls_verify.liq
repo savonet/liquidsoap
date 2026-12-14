@@ -116,6 +116,9 @@ def expect_refused(name, ~server_up, refusals, s) =
   output.dummy(fallible=true, s)
 end
 
+# The ca_file and other host cases assume a TLS backend that honours ca_file
+# and checks hosts, as CI's FFmpeg 9 with OpenSSL does: Schannel and FFmpeg 7.1
+# with OpenSSL do not, and the bindings do not say which backend is linked.
 expect_connect(
   "ca_file",
   trusted,

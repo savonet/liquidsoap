@@ -225,7 +225,8 @@ let tls_description =
   "Over TLS, the server's certificate must be valid for the host named: pass \
    `string_args=[(\"ca_file\", path)]` to trust an authority FFmpeg's TLS \
    library does not, or `int_args=[(\"tls_verify\", 0)]` to accept any \
-   certificate."
+   certificate. FFmpeg 7.1 with OpenSSL and mbedTLS builds trust no system \
+   authority: every HTTPS URL then needs `ca_file`."
 
 let self_sync_description =
   "This source paces its clock while connected when `self_sync` is true."
