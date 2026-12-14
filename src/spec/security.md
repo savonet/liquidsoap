@@ -219,8 +219,8 @@ component without a specification yet is owned here until it has one.
 | Metadata and playlist parsers    | Implied        | Malformed input fails the request, bounded in memory and time                           | this document                                                   |
 | Secret redaction                 | Implied        | Passwords stay out of logs, help and status pages unless `harbor.verbose`               | this document                                                   |
 | Bind addresses                   | Explicit       | Listeners bind only where the settings say                                              | this document                                                   |
-| `harbor.max_connections`         | Implied        | Bounds the connections a port holds                                                     | this document                                                   |
-| `harbor.timeout`                 | Implied        | Bounds a peer's whole exchange                                                          | this document                                                   |
+| `harbor.max_connections`         | Explicit       | Bounds the requests a port reads at once                                                | this document                                                   |
+| `harbor.header_timeout`          | Explicit       | Bounds the time a client takes to send its request                                      | this document                                                   |
 | Request resolution               | None by design | A request URI can use any protocol (§2, U4)                                             | this document                                                   |
 | Telnet server                    | None by design | No authentication; bound to `127.0.0.1`, off by default                                 | this document                                                   |
 | `process.run`, `eval`            | None by design | Run what the script gives them (§2, U1)                                                 | this document                                                   |
