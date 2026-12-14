@@ -94,6 +94,42 @@ def protocol.process.parse(~default_timeout, arg) =
   args.{uri = uri, cmd = string.concat(separator=",", args.cmd)}
 end
 
+# Run a protocol command with the environment set by `settings.protocol.process`
+# and return `true` if it exits with code 0.
+# @flag hidden
+def protocol.process.run(~timeout, cmd) =
+  log.info(
+    "Executing #{cmd}"
+  )
+  env_vars = settings.protocol.process.env()
+  env = environment()
+
+  def get_env(k) =
+    (k, env[k])
+  end
+
+  env = list.map(get_env, env_vars)
+  inherit_env = settings.protocol.process.inherit_env()
+  p = process.run(timeout=timeout, env=env, inherit_env=inherit_env, cmd)
+
+  if
+    p.status == "exit" and p.status.code == 0
+  then
+    true
+  else
+    log.important(
+      "Failed to execute #{cmd}: #{p.status} (#{p.status.code})"
+    )
+    log.info(
+      "Standard output:\n#{p.stdout}"
+    )
+    log.info(
+      "Error output:\n#{p.stderr}"
+    )
+    false
+  end
+end
+
 # Register the process protocol. Syntax:
 # process:[timeout=<seconds>],<output ext>,<cmd>:uri where `timeout` argument is optional and
 # cannot exceed the underlying time and <cmd> is interpolated with:
@@ -118,33 +154,11 @@ def replaces protocol.process(~rlog:_, ~maxtime, arg) =
           ("colon", ":")
         ]
 
-    log.info(
-      "Executing #{cmd}"
-    )
-    env_vars = settings.protocol.process.env()
-    env = environment()
-
-    def get_env(k) =
-      (k, env[k])
-    end
-
-    env = list.map(get_env, env_vars)
-    inherit_env = settings.protocol.process.inherit_env()
-    p = process.run(timeout=timeout, env=env, inherit_env=inherit_env, cmd)
     if
-      p.status == "exit" and p.status.code == 0
+      protocol.process.run(timeout=timeout, cmd)
     then
       output
     else
-      log.important(
-        "Failed to execute #{cmd}: #{p.status} (#{p.status.code})"
-      )
-      log.info(
-        "Standard output:\n#{p.stdout}"
-      )
-      log.info(
-        "Error output:\n#{p.stderr}"
-      )
       log.info(
         "Removing #{output}."
       )
@@ -473,17 +487,31 @@ def protocol.ffmpeg(~rlog, ~maxtime, arg) =
     if string.bytes.length(m) > 0 then "annotate:#{m}:" else "" end
   end
 
+  # The command has no pipe: on Windows, `cmd.exe` parses each side of a pipe
+  # again, which undoes the escaping of `process.quote`.
   def parse_metadata(file) =
     cmd =
-      "#{ffmpeg} -i #{process.quote(file)} -f ffmetadata - 2>/dev/null | grep -v \
-       '^;'"
-
+      "#{ffmpeg} -i #{process.quote(file)} -f ffmetadata -"
     delay = maxtime - time()
     log(
       level=4,
       "Executing #{cmd}"
     )
-    lines = process.read.lines(timeout=delay, cmd)
+    p = process.run(timeout=delay, cmd)
+    if
+      p.status != "exit" or p.status.code != 0
+    then
+      log(
+        level=3,
+        "Failed to read metadata with #{cmd}: #{p.status} (#{p.status.code})"
+      )
+    end
+
+    lines =
+      list.filter(
+        fun (line) -> not string.contains(prefix=";", line),
+        r/\r?\n/.split(p.stdout)
+      )
 
     def f(cur, line) =
       m = r/=/.split(line)
@@ -736,12 +764,32 @@ let settings.protocol.text2wave.path =
 
 # Register the text2wave: protocol using text2wave
 # @flag hidden
-def protocol.text2wave(~rlog:_, ~maxtime:_, arg) =
+def protocol.text2wave(~rlog:_, ~maxtime, arg) =
   binary = settings.protocol.text2wave.path()
-  process.uri(
-    extname="wav",
-    "echo #{process.quote(arg)} | #{binary} -scale 1.9 > $(output)"
-  )
+  output = file.temp("liq-process", ".wav")
+
+  # The text goes through a file rather than `echo ... |`: on Windows, `cmd.exe`
+  # parses each side of a pipe again, which undoes `process.quote`.
+  text = file.temp("liq-text2wave", ".txt")
+  file.write(data="#{arg}\n", text)
+  cmd =
+    "#{binary} -scale 1.9 -o #{process.quote(output)} #{process.quote(text)}"
+
+  done =
+    try
+      protocol.process.run(timeout=maxtime - time(), cmd)
+    finally
+      file.remove(text)
+    end
+
+  if
+    done
+  then
+    "tmp:#{output}"
+  else
+    file.remove(output)
+    null
+  end
 end
 
 protocol.add(

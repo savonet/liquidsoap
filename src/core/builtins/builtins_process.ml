@@ -303,10 +303,15 @@ let process_quote =
        quoting, and is one argument for programs that follow the standard \
        Windows quoting conventions. It holds for a command line that `cmd.exe` \
        parses once, outside of any quotes: a pipe `|` in the command makes \
-       `cmd.exe` parse each side again, which undoes the escaping, and the \
-       escape of `!` does not hold if delayed expansion is enabled in the \
-       registry. A string containing a NUL, carriage return or newline \
-       character cannot be quoted and raises an `error.invalid` error."
+       `cmd.exe` parse each side again, which undoes the escaping. If delayed \
+       expansion is enabled in the registry, the escape of `!` does not hold \
+       and, in an argument that contains a `!`, `cmd.exe` also strips `^` \
+       characters. A `.bat` or `.cmd` target, and a program that reads its \
+       command line in the ANSI code page, where best-fit mapping turns \
+       characters such as U+FF02 into `\"`, parse their arguments in their own \
+       way, outside of this guarantee. A string containing a NUL, carriage \
+       return or newline character cannot be quoted and raises an \
+       `error.invalid` error."
     [("", Lang.string_t, None, Some "String to escape")]
     Lang.string_t
     (fun p ->

@@ -3682,6 +3682,28 @@
    protocol_http_failed_download.liq)))
 
 (rule
+ (alias test_protocol_process_quote)
+ (package liquidsoap)
+ (deps
+  protocol_process_quote.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   protocol_process_quote
+   liquidsoap
+   protocol_process_quote.liq)))
+
+(rule
  (alias test_replaygain)
  (package liquidsoap)
  (deps
@@ -5238,6 +5260,7 @@
   (alias test_probes_change_nothing)
   (alias test_process_run_timeout_while_starting)
   (alias test_protocol_http_failed_download)
+  (alias test_protocol_process_quote)
   (alias test_replaygain)
   (alias test_request_pool_concurrent)
   (alias test_resampler_drain)
