@@ -2806,6 +2806,24 @@
    harbor_admin_body_limit.liq)))
 
 (rule
+ (alias test_harbor_icy_slow_auth)
+ (package liquidsoap)
+ (deps
+  harbor_icy_slow_auth.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} harbor_icy_slow_auth liquidsoap harbor_icy_slow_auth.liq)))
+
+(rule
  (alias test_harbor_pending_connections_limit)
  (package liquidsoap)
  (deps
@@ -4913,6 +4931,7 @@
   (alias test_flac_file_form)
   (alias test_flac_refused)
   (alias test_harbor_admin_body_limit)
+  (alias test_harbor_icy_slow_auth)
   (alias test_harbor_pending_connections_limit)
   (alias test_harbor_request_deadline)
   (alias test_harbor_request_header_limit)

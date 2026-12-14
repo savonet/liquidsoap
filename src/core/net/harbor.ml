@@ -34,9 +34,9 @@ let conf_harbor_max_conn =
   Dtools.Conf.int
     ~p:(conf_harbor#plug "max_connections")
     ~d:128
-    "Maximum number of connections per port whose request is still being read. \
-     Further connections are closed until one of them is done. Also the \
-     backlog of connections waiting to be accepted."
+    "Maximum number of connections whose request is still being read, per \
+     port. Further connections on that port are closed until one of them is \
+     done. Also the backlog of connections waiting to be accepted."
 
 let conf_pass_verbose =
   Dtools.Conf.bool
@@ -344,6 +344,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
 
       [release_slot] gives back the port slot the client holds meanwhile. *)
   type request = { deadline : float; release_slot : unit -> unit }
+
+  type refusals = { mutable last_logged : float; mutable count : int }
 
   type verb =
     [ `Get | `Post | `Put | `Delete | `Head | `Options | `Source | `Shout ]
@@ -1364,7 +1366,14 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
             Io.write ?timeout:(Some conf_timeout#get) ~priority:`Non_blocking h
               (Bytes.of_string "OK2\r\nicy-caps:11\r\n\r\n")
           in
-          (* Now parsing headers *)
+          (* The ICY password line was authenticated, which may have taken
+             most of the first deadline. *)
+          let request =
+            {
+              request with
+              deadline = Unix.gettimeofday () +. conf_header_timeout#get;
+            }
+          in
           let s = read_head ~request h (Io.Split "[\r]?\n[\r]?\n") in
           let lines = Re.Pcre.split ~rex:(Re.Pcre.regexp "[\r]?\n") s in
           let headers = parse_headers lines in
@@ -1496,9 +1505,23 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       Atomic.decr reading;
       None)
 
+  (* Logs connections refused at a port's cap at most once a second, with how
+     many were refused since. Only the port's accept task calls it. *)
+  let log_refusal ~refusals ~port =
+    let now = Unix.gettimeofday () in
+    refusals.count <- refusals.count + 1;
+    if now -. refusals.last_logged >= 1. then (
+      log#important
+        "Port %i is saturated: %d requests already being read \
+         (settings.harbor.max_connections); %d new connection(s) closed."
+        port conf_harbor_max_conn#get refusals.count;
+      refusals.last_logged <- now;
+      refusals.count <- 0)
+
   let accept_clients ~transport ~handler ~base_port listening =
     let server = transport#server in
     let reading = Atomic.make 0 in
+    let refusals = { last_logged = neg_infinity; count = 0 } in
     let process_client { socket = sock; port; icy } =
       try
         let socket, caller =
@@ -1512,10 +1535,9 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
                 release_slot ();
                 raise exn)
           | None ->
-              log#info
-                "Closing new client on port %i (%s): %d requests already being \
-                 read."
-                port ip conf_harbor_max_conn#get;
+              log#info "Closing new client on port %i (%s): port saturated."
+                port ip;
+              log_refusal ~refusals ~port;
               close socket
       with e ->
         let bt = Printexc.get_backtrace () in
