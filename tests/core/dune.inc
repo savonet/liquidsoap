@@ -492,6 +492,35 @@
   (run %{harbor_store_test})))
 
 (executable
+ (name http_redirect_downgrade_test)
+ (modules http_redirect_downgrade_test)
+ (libraries
+  liquidsoap_core
+  liquidsoap_builtins
+  liquidsoap_optionals
+  liquidsoap_encoder_formats
+  liquidsoap_ffmpeg
+  ffmpeg-avutil
+  ffmpeg-avcodec
+  mm
+  mm.base
+  mm.audio
+  mm.video
+  mm.image
+  dtools
+  duppy.stdlib_utils
+  threads.posix
+  unix))
+
+(rule
+ (alias http_redirect_downgrade_test)
+ (package liquidsoap)
+ (deps
+  (:http_redirect_downgrade_test http_redirect_downgrade_test.exe))
+ (action
+  (run %{http_redirect_downgrade_test})))
+
+(executable
  (name http_test)
  (modules http_test)
  (libraries
@@ -1360,6 +1389,7 @@
   (alias harbor_group_test)
   (alias harbor_icy_test)
   (alias harbor_store_test)
+  (alias http_redirect_downgrade_test)
   (alias http_test)
   (alias is_url)
   (alias json_test)
