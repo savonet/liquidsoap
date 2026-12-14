@@ -91,7 +91,7 @@ let add_http_request ~base ~stream_body ~descr ~request name =
             (Printf.sprintf
                "Follow redirections, up to %d and only to `http` or `https` \
                 URLs, never from `https` to `http` unless \
-                `settings.http.allow_unsecure_https_redirect` is set. When a \
+                `settings.http.allow_insecure_https_redirect` is set. When a \
                 redirection leaves the requested scheme, host and port, the \
                 `Authorization` and `Cookie` headers are dropped. All other \
                 headers are sent to every redirection."
