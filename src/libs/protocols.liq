@@ -100,7 +100,7 @@ end
 # @flag hidden
 def protocol.process.run(~timeout, ~args=null, cmd) =
   description =
-    null.case(args, {cmd}, fun (args) -> process.quote.command(args=args, cmd))
+    null.case(args, {cmd}, fun (args) -> process.quote.command(cmd, args=args))
   log.info(
     "Executing #{description}"
   )
@@ -115,11 +115,11 @@ def protocol.process.run(~timeout, ~args=null, cmd) =
   inherit_env = settings.protocol.process.inherit_env()
   p =
     process.run(
+      cmd,
+      args=args,
       timeout=timeout,
       env=env,
-      inherit_env=inherit_env,
-      args=args,
-      cmd
+      inherit_env=inherit_env
     )
 
   if
@@ -145,7 +145,7 @@ end
 # @flag hidden
 def protocol.process.output(~maxtime, ~args, ~output, binary) =
   if
-    protocol.process.run(timeout=maxtime - time(), args=args, binary)
+    protocol.process.run(binary, args=args, timeout=maxtime - time())
   then
     "tmp:#{output}"
   else
@@ -367,9 +367,9 @@ def protocol.youtube_dl(~rlog, ~maxtime, arg) =
   args = ["--get-title", "--get-filename", "--", arg]
   log(
     level=4,
-    "Executing #{process.quote.command(args=args, binary)}"
+    "Executing #{process.quote.command(binary, args=args)}"
   )
-  x = process.read.lines(timeout=delay, args=args, binary)
+  x = process.read.lines(binary, args=args, timeout=delay)
   x = if list.length(x) >= 2 then x else ["", ".osb"] end
   title = list.hd(default="", x)
   ext = file.extension(leading_dot=false, list.nth(default="", x, 1))
@@ -417,9 +417,9 @@ def protocol.youtube_pl(~rlog:_, ~maxtime, arg) =
   args = ["-i", "-s", "--get-id", "--flat-playlist", "--", arg]
   log(
     level=4,
-    "Executing #{process.quote.command(args=args, binary)}"
+    "Executing #{process.quote.command(binary, args=args)}"
   )
-  l = process.read.lines(timeout=delay, args=args, binary)
+  l = process.read.lines(binary, args=args, timeout=delay)
   l = list.map(fun (s) -> "youtube-dl:https://www.youtube.com/watch?v=" ^ s, l)
   l = string.concat(separator="\n", l) ^ "\n"
   tmp = file.temp("youtube-pl", "")
@@ -524,13 +524,13 @@ def protocol.ffmpeg(~rlog, ~maxtime, arg) =
 
   def parse_metadata(file) =
     args = ["-i", file, "-f", "ffmetadata", "-"]
-    cmd = process.quote.command(args=args, ffmpeg)
+    cmd = process.quote.command(ffmpeg, args=args)
     delay = maxtime - time()
     log(
       level=4,
       "Executing #{cmd}"
     )
-    p = process.run(timeout=delay, args=args, ffmpeg)
+    p = process.run(ffmpeg, args=args, timeout=delay)
     if
       p.status != "exit" or p.status.code != 0
     then

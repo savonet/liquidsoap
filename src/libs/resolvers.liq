@@ -16,7 +16,7 @@ def youtube_playlist_parser(~pwd="", url) =
     uri = list.nth(default="", r/:/.split(url), 1)
     list.map(
       parse_line,
-      process.read.lines(args=["-j", "--flat-playlist", "--", uri], binary)
+      process.read.lines(binary, args=["-j", "--flat-playlist", "--", uri])
     )
   else
     []

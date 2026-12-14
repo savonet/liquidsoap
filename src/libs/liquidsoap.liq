@@ -9,12 +9,12 @@ def liquidsoap.chroot.make(chroot) =
   end
 
   def mkdir(p) =
-    process.run(args=["-p", p], "mkdir")
+    process.run("mkdir", args=["-p", p])
   end
 
   def cp(source) =
     mkdir(chroot(path.dirname(source)))
-    process.run(args=["-rf", source, chroot(source)], "cp")
+    process.run("cp", args=["-rf", source, chroot(source)])
   end
 
   cp(configure.libdir)

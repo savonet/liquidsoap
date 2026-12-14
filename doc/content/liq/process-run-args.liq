@@ -3,9 +3,9 @@ def normalize_protocol(~rlog:_, ~maxtime, arg) =
   normalized = file.temp("normalize", ".wav")
   p =
     process.run(
-      timeout=maxtime - time(),
+      "normalize-audio",
       args=["-o", normalized, arg],
-      "normalize-audio"
+      timeout=maxtime - time()
     )
 
   p.status == "exit" and p.status.code == 0 ? "tmp:#{normalized}" : null

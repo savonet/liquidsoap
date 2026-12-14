@@ -82,7 +82,7 @@ def cross.plot(~png=null, ~dir=null, ~font=null, ~font_size=10, s) =
           null.defined(png) and not plotted()
         then
           ignore(
-            process.run(args=["-e", gnuplot_cmd(null.get(png))], "gnuplot")
+            process.run("gnuplot", args=["-e", gnuplot_cmd(null.get(png))])
           )
         end
         plotted := true
@@ -179,7 +179,7 @@ def autocue.plot(
     wav = file.temp(cleanup=true, "autocue", ".wav")
     sine = "sine=frequency=#{frequency}:duration=10"
     if
-      not process.test(args=["-f", "lavfi", "-i", sine, "-y", wav], "ffmpeg")
+      not process.test("ffmpeg", args=["-f", "lavfi", "-i", sine, "-y", wav])
     then
       error.raise(
         error.failure,
@@ -286,7 +286,7 @@ def autocue.plot(
     if
       null.defined(png)
     then
-      ignore(process.run(args=["-e", gnuplot_cmd(null.get(png))], "gnuplot"))
+      ignore(process.run("gnuplot", args=["-e", gnuplot_cmd(null.get(png))]))
     end
     on_stop()
     clock(s.clock).stop()

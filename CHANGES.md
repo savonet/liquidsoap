@@ -21,7 +21,7 @@
   - `atomic(f)`, `r.exchange(v)` and `atomic.lock()`.
   - `runtime.gc.finalise`, to release what a value holds when the script drops it.
   - `thread.task`: a background task that runs its function each time it is woken up.
-- `process.run(args=[...], program)` runs a program with no shell, so its arguments need no quoting. `process.read`, `process.read.lines` and `process.test` take `args` too, and the standard library runs its external commands this way.
+- `process.run(program, args=[...])` runs a program with no shell, so its arguments need no quoting. `process.read`, `process.read.lines` and `process.test` take `args` too, and the standard library runs its external commands this way.
 - Type system:
   - `source(_)`: a source of unknown content, e.g. to hold different sources in one list ([#5337](https://github.com/savonet/liquidsoap/pull/5337)).
   - `getter(t)` type annotations ([#5078](https://github.com/savonet/liquidsoap/pull/5078)).

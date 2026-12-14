@@ -280,7 +280,7 @@ def file.mime.cli(fname) =
   mime =
     list.hd(
       default="",
-      process.read.lines(args=["-b", "--mime-type", fname], "file")
+      process.read.lines("file", args=["-b", "--mime-type", fname])
     )
 
   mime == "" ? null : mime

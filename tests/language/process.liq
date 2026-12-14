@@ -34,11 +34,11 @@ thread.run.recurrent(
         test.equal(p.status, "timeout")
         test.equal(
           process.quote.command(
+            "foo",
+            args=["gni", 'gno"gna'],
             stdin="bla",
             stdout="blo",
-            stderr="blo",
-            "foo",
-            args=["gni", 'gno"gna']
+            stderr="blo"
           ),
           "'foo' 'gni' 'gno\"gna' <'bla' >'blo' 2>&1"
         )

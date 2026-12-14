@@ -120,7 +120,7 @@ let _ =
        With `args`, the command is the program, run directly with these \
        arguments: no shell is involved and nothing needs quoting. Prefer it \
        whenever an argument comes from untrusted data, e.g. \
-       `process.run(args=[\"-i\", file], \"ffprobe\")`.\n\n\
+       `process.run(\"ffprobe\", args=[\"-i\", file])`.\n\n\
        Without `args`, the command is a command line run by the shell \
        (`/bin/sh`, `cmd.exe` on Windows): any untrusted value in it must go \
        through `process.quote`."

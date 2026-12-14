@@ -29,7 +29,7 @@ def check() =
   settings.sandbox := true
   p =
     try
-      process.run(args=args, "liq-program")
+      process.run("liq-program", args=args)
     finally
       settings.sandbox := false
     end

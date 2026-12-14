@@ -7,7 +7,7 @@ def run_sandboxed(~binary, program, args) =
   settings.sandbox.binary := binary
   settings.sandbox := true
   try
-    ignore(process.run(args=args, program))
+    ignore(process.run(program, args=args))
     "none"
   catch err do
     err.kind

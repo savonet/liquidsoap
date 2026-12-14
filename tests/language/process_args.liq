@@ -27,7 +27,7 @@ hostile =
 expected = string.concat(list.map(fun (arg) -> "#{arg}\000", hostile))
 
 def check_argv(context) =
-  p = process.run(args=["%s\\0", ...hostile], "printf")
+  p = process.run("printf", args=["%s\\0", ...hostile])
   if
     p.status != "exit" or p.status.code != 0
   then
@@ -52,15 +52,15 @@ end
 def check_env(context) =
   p =
     process.run(
+      "printenv",
+      args=["LIQ_PROBE"],
       env=[
         (
           "LIQ_PROBE",
           "a b $(touch #{marker})"
         )
       ],
-      inherit_env=false,
-      args=["LIQ_PROBE"],
-      "printenv"
+      inherit_env=false
     )
 
   if
@@ -76,7 +76,7 @@ end
 # Where the system reports a failed exec to the parent, the status is
 # `exception`, otherwise the child exits with 127 as a shell would.
 def check_missing(context) =
-  p = process.run(args=[], "liq-no-such-program")
+  p = process.run("liq-no-such-program", args=[])
   if
     p.status != "exception" and (p.status != "exit" or p.status.code != 127)
   then
@@ -102,7 +102,7 @@ synchronous_errors = check_all("synchronous")
 
 def check() =
   errors = [...synchronous_errors, ...check_all("asynchronous")]
-  p = process.run(timeout=0.5, args=["30"], "sleep")
+  p = process.run("sleep", args=["30"], timeout=0.5)
   errors =
     p.status == "timeout"
       ? errors

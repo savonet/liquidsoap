@@ -16,11 +16,11 @@ def process.read(
 ) =
   p =
     process.run(
+      command,
+      args=args,
       timeout=timeout,
       env=env,
-      inherit_env=inherit_env,
-      args=args,
-      command
+      inherit_env=inherit_env
     )
 
   if
@@ -30,7 +30,7 @@ def process.read(
       null.case(
         args,
         {command},
-        fun (args) -> process.quote.command(args=args, command)
+        fun (args) -> process.quote.command(command, args=args)
       )
 
     log.important(
@@ -61,12 +61,12 @@ def process.read.lines(
 ) =
   s =
     process.read(
+      command,
+      args=args,
       timeout=timeout,
       env=env,
       inherit_env=inherit_env,
-      log_errors=log_errors,
-      args=args,
-      command
+      log_errors=log_errors
     )
 
   r/\r?\n/.split(s)
@@ -88,11 +88,11 @@ def process.test(
 ) =
   p =
     process.run(
+      command,
+      args=args,
       timeout=timeout,
       env=env,
-      inherit_env=inherit_env,
-      args=args,
-      command
+      inherit_env=inherit_env
     )
 
   p.status == "exit" and p.status.code == 0
