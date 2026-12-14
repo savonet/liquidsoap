@@ -84,9 +84,9 @@ let conf_header_timeout =
   Dtools.Conf.float
     ~p:(conf_harbor#plug "header_timeout")
     ~d:15.
-    "Maximum time from the connection for a client to send its request (head, \
-     websocket hello, admin body) before it is handed off or authenticated (in \
-     seconds)."
+    "Maximum time from the connection for a client to complete its TLS \
+     handshake, if any, and send its request (head, websocket hello, admin \
+     body) before it is handed off or authenticated (in seconds)."
 
 let conf_max_header_size =
   Dtools.Conf.int
@@ -1473,7 +1473,58 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       ignore (on_error ~ip e);
       close ()
 
-  let serve_client ~port ~icy ~ip ~release_slot socket =
+  (* The transport's handshake parks whenever [fd] is not ready, until the
+     request's deadline, and resumes as threaded work: its cryptography is too
+     long for the server's fast class and must not rank above clocks.
+
+     On failure, the transport has closed [fd]. *)
+  let handshake ~server ~ip ~request fd =
+    let wait direction =
+      let ready =
+        match direction with `Read -> `Read fd | `Write -> `Write fd
+      in
+      let timeout =
+        `Delay (Float.max 0. (request.deadline -. Unix.gettimeofday ()))
+      in
+      let fired =
+        Duppy.await ~priority:`Threaded Scheduler.raw [ready; timeout]
+      in
+      if List.mem timeout fired then raise (Io.Error Io.Timeout)
+    in
+    match Unix.setsockopt fd Unix.TCP_NODELAY true with
+      | exception exn ->
+          log#info "Client %s disconnected: %s" ip (Printexc.to_string exn);
+          Unix.close fd;
+          None
+      | () -> (
+          try Some (server#handshake ~wait fd) with
+            | Io.Error Io.Timeout ->
+                log#info "Timeout during the handshake with client %s." ip;
+                None
+            | exn ->
+                log#info "Handshake with client %s failed: %s" ip
+                  (Printexc.to_string exn);
+                None)
+
+  (* A misbehaving peer ends in [Reply] or [Io.Error]: anything else raised
+     while serving a client is a bug, contained to its connection.
+
+     Script error handlers get it first, as for any scheduler task. *)
+  let contained ~ip fn =
+    try Some (fn ()) with
+      | Out_of_memory as exn ->
+          Printexc.raise_with_backtrace exn (Printexc.get_raw_backtrace ())
+      | exn ->
+          let bt =
+            Printexc.raw_backtrace_to_string (Printexc.get_raw_backtrace ())
+          in
+          if not (Tutils.error_handler ~bt exn) then
+            Utils.log_exception ~log ~bt
+              (Printf.sprintf "Unexpected error while serving client %s: %s" ip
+                 (Printexc.to_string exn));
+          None
+
+  let serve_client ~server ~port ~icy ~ip ~release_slot fd =
     log#info "New client on port %i: %s" port ip;
     let request =
       {
@@ -1481,17 +1532,28 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
         release_slot;
       }
     in
-    let unix_socket = T.file_descr_of_socket socket in
-    Unix.setsockopt unix_socket Unix.TCP_NODELAY true;
-    let h = Io.handle Scheduler.raw socket in
     Scheduler.run (fun () ->
-        let reply =
-          Fun.protect ~finally:release_slot (fun () ->
-              try handle_client ~port ~icy ~request h with
-                | Reply r -> r
-                | Io.Error e -> on_error ~ip e)
-        in
-        send_reply ~ip h reply)
+        match handshake ~server ~ip ~request fd with
+          | None -> release_slot ()
+          | Some socket -> (
+              let h = Io.handle Scheduler.raw socket in
+              let close () = try close socket with _ -> () in
+              let reply =
+                contained ~ip (fun () ->
+                    Fun.protect ~finally:release_slot (fun () ->
+                        try handle_client ~port ~icy ~request h with
+                          | Reply r -> r
+                          | Io.Error e -> on_error ~ip e))
+              in
+              match reply with
+                | None -> close ()
+                | Some reply -> (
+                    (* A relayed or custom reply has handed the socket over. *)
+                      match
+                        (contained ~ip (fun () -> send_reply ~ip h reply), reply)
+                      with
+                      | None, Close _ -> close ()
+                      | _ -> ())))
 
   (* Takes one of the [reading] slots of a port, if one is free, and returns
      the function that gives it back once. *)
@@ -1524,13 +1586,11 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     let refusals = { last_logged = neg_infinity; count = 0 } in
     let process_client { socket = sock; port; icy } =
       try
-        let socket, caller =
-          server#accept ?timeout:(Some conf_accept_timeout#get) sock
-        in
+        let fd, caller = Http.accept ~timeout:conf_accept_timeout#get sock in
         let ip = Utils.name_of_sockaddr ~rev_dns:conf_revdns#get caller in
         match take_slot reading with
           | Some release_slot -> (
-              try serve_client ~port ~icy ~ip ~release_slot socket
+              try serve_client ~server ~port ~icy ~ip ~release_slot fd
               with exn ->
                 release_slot ();
                 raise exn)
@@ -1538,7 +1598,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
               log#info "Closing new client on port %i (%s): port saturated."
                 port ip;
               log_refusal ~refusals ~port;
-              close socket
+              Unix.close fd
       with e ->
         let bt = Printexc.get_backtrace () in
         Utils.log_exception ~log ~bt
