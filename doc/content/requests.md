@@ -269,8 +269,15 @@ normalized copy of it, which Liquidsoap plays.
   rlog("Downloading from S3: #{arg}")
   ```
 
-- Quote or validate `arg` before putting it into a shell command, for instance
-  with `process.quote`.
+- Pass `arg` to a program with `process.run(args=...)`: the program runs with
+  no shell, so `arg` needs no quoting.
+
+  ```{.liquidsoap include="process-run-args.liq" from="BEGIN" to="END"}
+
+  ```
+
+  In a shell command line, quote it with `process.quote`.
+
 - Test each protocol on its own before chaining it with others.
 
 ## Cue points

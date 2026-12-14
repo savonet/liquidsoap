@@ -82,9 +82,7 @@ def cross.plot(~png=null, ~dir=null, ~font=null, ~font_size=10, s) =
           null.defined(png) and not plotted()
         then
           ignore(
-            process.run(
-              "gnuplot -e #{process.quote(gnuplot_cmd(null.get(png)))}"
-            )
+            process.run(args=["-e", gnuplot_cmd(null.get(png))], "gnuplot")
           )
         end
         plotted := true
@@ -179,11 +177,9 @@ def autocue.plot(
   # background would race the unsynced clock.
   def sine_track(frequency, autocue) =
     wav = file.temp(cleanup=true, "autocue", ".wav")
-    sine = process.quote("sine=frequency=#{frequency}:duration=10")
+    sine = "sine=frequency=#{frequency}:duration=10"
     if
-      not process.test(
-        "ffmpeg -f lavfi -i #{sine} -y #{process.quote(wav)} < /dev/null"
-      )
+      not process.test(args=["-f", "lavfi", "-i", sine, "-y", wav], "ffmpeg")
     then
       error.raise(
         error.failure,
@@ -290,11 +286,7 @@ def autocue.plot(
     if
       null.defined(png)
     then
-      ignore(
-        process.run(
-          "gnuplot -e #{process.quote(gnuplot_cmd(null.get(png)))}"
-        )
-      )
+      ignore(process.run(args=["-e", gnuplot_cmd(null.get(png))], "gnuplot"))
     end
     on_stop()
     clock(s.clock).stop()

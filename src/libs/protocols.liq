@@ -95,11 +95,14 @@ def protocol.process.parse(~default_timeout, arg) =
 end
 
 # Run a protocol command with the environment set by `settings.protocol.process`
-# and return `true` if it exits with code 0.
+# and return `true` if it exits with code 0. With `args`, `cmd` is the program,
+# run with no shell.
 # @flag hidden
-def protocol.process.run(~timeout, cmd) =
+def protocol.process.run(~timeout, ~args=null, cmd) =
+  description =
+    null.case(args, {cmd}, fun (args) -> process.quote.command(args=args, cmd))
   log.info(
-    "Executing #{cmd}"
+    "Executing #{description}"
   )
   env_vars = settings.protocol.process.env()
   env = environment()
@@ -110,7 +113,14 @@ def protocol.process.run(~timeout, cmd) =
 
   env = list.map(get_env, env_vars)
   inherit_env = settings.protocol.process.inherit_env()
-  p = process.run(timeout=timeout, env=env, inherit_env=inherit_env, cmd)
+  p =
+    process.run(
+      timeout=timeout,
+      env=env,
+      inherit_env=inherit_env,
+      args=args,
+      cmd
+    )
 
   if
     p.status == "exit" and p.status.code == 0
@@ -118,7 +128,7 @@ def protocol.process.run(~timeout, cmd) =
     true
   else
     log.important(
-      "Failed to execute #{cmd}: #{p.status} (#{p.status.code})"
+      "Failed to execute #{description}: #{p.status} (#{p.status.code})"
     )
     log.info(
       "Standard output:\n#{p.stdout}"
@@ -127,6 +137,20 @@ def protocol.process.run(~timeout, cmd) =
       "Error output:\n#{p.stderr}"
     )
     false
+  end
+end
+
+# Run `binary` with `args`, with no shell, and return `tmp:<output>`. On
+# failure, remove `output` and return `null`.
+# @flag hidden
+def protocol.process.output(~maxtime, ~args, ~output, binary) =
+  if
+    protocol.process.run(timeout=maxtime - time(), args=args, binary)
+  then
+    "tmp:#{output}"
+  else
+    file.remove(output)
+    null
   end
 end
 
@@ -340,28 +364,40 @@ def protocol.youtube_dl(~rlog, ~maxtime, arg) =
   end
 
   delay = maxtime - time()
-  cmd =
-    "#{binary} --get-title --get-filename -- #{process.quote(arg)}"
+  args = ["--get-title", "--get-filename", "--", arg]
   log(
     level=4,
-    "Executing #{cmd}"
+    "Executing #{process.quote.command(args=args, binary)}"
   )
-  x = process.read.lines(timeout=delay, cmd)
+  x = process.read.lines(timeout=delay, args=args, binary)
   x = if list.length(x) >= 2 then x else ["", ".osb"] end
   title = list.hd(default="", x)
   ext = file.extension(leading_dot=false, list.nth(default="", x, 1))
-  cmd =
-    "#{binary} -q -f best --no-continue --no-playlist -o $(output) -- #{
-      process.quote(arg)
-    }"
+  output = file.temp("liq-process", ".#{ext}")
+  uri =
+    protocol.process.output(
+      maxtime=min(maxtime, time() + timeout),
+      args=[
+        "-q",
+        "-f",
+        "best",
+        "--no-continue",
+        "--no-playlist",
+        "-o",
+        output,
+        "--",
+        arg
+      ],
+      output=output,
+      binary
+    )
 
-  cmd = process.uri(timeout=timeout, extname=ext, cmd)
   if
-    title != ""
+    title != "" and null.defined(uri)
   then
-    "annotate:title=#{string.quote(title)}:#{cmd}"
+    "annotate:title=#{string.quote(title)}:#{null.get(uri)}"
   else
-    cmd
+    uri
   end
 end
 
@@ -378,13 +414,12 @@ protocol.add(
 def protocol.youtube_pl(~rlog:_, ~maxtime, arg) =
   binary = settings.protocol.youtube_dl.path()
   delay = maxtime - time()
-  cmd =
-    "#{binary} -i -s --get-id --flat-playlist -- #{process.quote(arg)}"
+  args = ["-i", "-s", "--get-id", "--flat-playlist", "--", arg]
   log(
     level=4,
-    "Executing #{cmd}"
+    "Executing #{process.quote.command(args=args, binary)}"
   )
-  l = process.read.lines(timeout=delay, cmd)
+  l = process.read.lines(timeout=delay, args=args, binary)
   l = list.map(fun (s) -> "youtube-dl:https://www.youtube.com/watch?v=" ^ s, l)
   l = string.concat(separator="\n", l) ^ "\n"
   tmp = file.temp("youtube-pl", "")
@@ -487,17 +522,15 @@ def protocol.ffmpeg(~rlog, ~maxtime, arg) =
     if string.bytes.length(m) > 0 then "annotate:#{m}:" else "" end
   end
 
-  # The command has no pipe: on Windows, `cmd.exe` parses each side of a pipe
-  # again, which undoes the escaping of `process.quote`.
   def parse_metadata(file) =
-    cmd =
-      "#{ffmpeg} -i #{process.quote(file)} -f ffmetadata -"
+    args = ["-i", file, "-f", "ffmetadata", "-"]
+    cmd = process.quote.command(args=args, ffmpeg)
     delay = maxtime - time()
     log(
       level=4,
       "Executing #{cmd}"
     )
-    p = process.run(timeout=delay, cmd)
+    p = process.run(timeout=delay, args=args, ffmpeg)
     if
       p.status != "exit" or p.status.code != 0
     then
@@ -537,12 +570,15 @@ def protocol.ffmpeg(~rlog, ~maxtime, arg) =
       if
         null.defined(gain)
       then
-        "-af \"volume=#{null.get(gain)} dB\""
+        [
+          "-af",
+          "volume=#{null.get(gain)} dB"
+        ]
       else
-        ""
+        []
       end
     else
-      ""
+      []
     end
   end
 
@@ -553,18 +589,11 @@ def protocol.ffmpeg(~rlog, ~maxtime, arg) =
     cue_out =
       float_of_string(default=0., list.assoc(default="", "liq_cue_out", m))
 
-    args =
-      if
-        cue_in > 0.
-      then
-        "-ss #{cue_in}"
-      else
-        ""
-      end
+    args = if cue_in > 0. then ["-ss", "#{cue_in}"] else [] end
     if
       cue_out > cue_in
     then
-      "#{args} -t #{cue_out - cue_in}"
+      [...args, "-t", "#{cue_out - cue_in}"]
     else
       args
     end
@@ -648,10 +677,9 @@ def protocol.ffmpeg(~rlog, ~maxtime, arg) =
     if
       list.length(args) > 0
     then
-      args = string.concat(separator=",", args)
-      "-af #{args}"
+      ["-af", string.concat(separator=",", args)]
     else
-      ""
+      []
     end
   end
 
@@ -671,23 +699,20 @@ def protocol.ffmpeg(~rlog, ~maxtime, arg) =
     cue_points = cue_points(request.metadata(r))
     fades = fades(r)
     replaygain_filter = replaygain_filter(filename)
-    cmd =
-      "#{ffmpeg} -y -i $(input) #{cue_points} #{fades} #{replaygain_filter} #{
-        process.quote(wav)
-      }"
+    args =
+      ["-y", "-i", filename, ...cue_points, ...fades, ...replaygain_filter, wav]
 
-    uri = process.uri(extname="wav", uri=filename, cmd)
-    wav_r = request.create(uri)
-    delay = maxtime - time()
+    uri =
+      protocol.process.output(maxtime=maxtime, args=args, output=wav, ffmpeg)
+
     if
-      request.resolve(timeout=delay, wav_r)
+      null.defined(uri)
     then
-      request.destroy(wav_r)
-      "#{annotate}tmp:#{wav}"
+      "#{annotate}#{null.get(uri)}"
     else
       log(
         level=3,
-        "Failed to resolve #{uri}"
+        "Failed to decode #{filename}"
       )
       null
     end
@@ -768,27 +793,17 @@ def protocol.text2wave(~rlog:_, ~maxtime, arg) =
   binary = settings.protocol.text2wave.path()
   output = file.temp("liq-process", ".wav")
 
-  # The text goes through a file rather than `echo ... |`: on Windows, `cmd.exe`
-  # parses each side of a pipe again, which undoes `process.quote`.
   text = file.temp("liq-text2wave", ".txt")
   file.write(data="#{arg}\n", text)
-  cmd =
-    "#{binary} -scale 1.9 -o #{process.quote(output)} #{process.quote(text)}"
-
-  done =
-    try
-      protocol.process.run(timeout=maxtime - time(), cmd)
-    finally
-      file.remove(text)
-    end
-
-  if
-    done
-  then
-    "tmp:#{output}"
-  else
-    file.remove(output)
-    null
+  try
+    protocol.process.output(
+      maxtime=maxtime,
+      args=["-scale", "1.9", "-o", output, text],
+      output=output,
+      binary
+    )
+  finally
+    file.remove(text)
   end
 end
 
@@ -817,12 +832,15 @@ let settings.protocol.pico2wave.lang =
   )
 
 # @flag hidden
-def protocol.pico2wave(~rlog:_, ~maxtime:_, arg) =
+def protocol.pico2wave(~rlog:_, ~maxtime, arg) =
   binary = settings.protocol.pico2wave.path()
   lang = settings.protocol.pico2wave.lang()
-  process.uri(
-    extname="wav",
-    "#{binary} -l #{lang} -w $(output) #{process.quote(arg)}"
+  output = file.temp("liq-process", ".wav")
+  protocol.process.output(
+    maxtime=maxtime,
+    args=["-l", lang, "-w", output, arg],
+    output=output,
+    binary
   )
 end
 
@@ -979,48 +997,30 @@ let settings.protocol.aws.polly.extra_args =
     ([] : [string])
   )
 
-# Build a aws base call
+# The aws CLI arguments common to all calls.
 # @flag hidden
-def aws_base() =
-  aws = settings.protocol.aws.path()
-  region = settings.protocol.aws.region()
-  aws =
-    if
-      null.defined(region)
-    then
-      "#{aws} --region #{null.get(region)}"
-    else
-      aws
-    end
-
-  endpoint = settings.protocol.aws.endpoint()
-  aws =
-    if
-      null.defined(endpoint)
-    then
-      "#{aws} --endpoint-url #{process.quote(null.get(endpoint))}"
-    else
-      aws
-    end
-
-  profile = settings.protocol.aws.profile()
-  if
-    null.defined(profile)
-  then
-    "#{aws} --profile #{process.quote(null.get(profile))}"
-  else
-    aws
+def aws_base_args() =
+  def option(name, value) =
+    null.case(value, {[]}, fun (value) -> [name, value])
   end
+
+  [
+    ...option("--region", settings.protocol.aws.region()),
+    ...option("--endpoint-url", settings.protocol.aws.endpoint()),
+    ...option("--profile", settings.protocol.aws.profile())
+  ]
 end
 
 # Register the s3:// protocol
 # @flag hidden
-def s3_protocol(~rlog:_, ~maxtime:_, arg) =
+def s3_protocol(~rlog:_, ~maxtime, arg) =
   extname = file.extension(leading_dot=false, dir_sep="/", arg)
-  arg = process.quote("s3:#{arg}")
-  process.uri(
-    extname=extname,
-    "#{aws_base()} s3 cp #{arg} $(output)"
+  output = file.temp("liq-process", ".#{extname}")
+  protocol.process.output(
+    maxtime=maxtime,
+    args=[...aws_base_args(), "s3", "cp", "s3:#{arg}", output],
+    output=output,
+    settings.protocol.aws.path()
   )
 end
 
@@ -1034,8 +1034,7 @@ protocol.add(
 # Register the polly: protocol using AWS Polly
 # speech synthesis services. Syntax: polly:<text>
 # @flag hidden
-def polly_protocol(~rlog:_, ~maxtime:_, text) =
-  aws = aws_base()
+def polly_protocol(~rlog:_, ~maxtime, text) =
   format = settings.protocol.aws.polly.format()
   extname =
     if
@@ -1050,20 +1049,28 @@ def polly_protocol(~rlog:_, ~maxtime:_, text) =
       "wav"
     end
 
-  aws =
-    "#{aws} polly synthesize-speech --output-format #{format}"
-  voice_id = settings.protocol.aws.polly.voice()
-  extra_args =
-    string.concat(
-      separator=" ",
-      settings.protocol.aws.polly.extra_args()
-    )
-  cmd =
-    "#{aws} --text #{process.quote(text)} --voice-id #{
-      process.quote(voice_id)
-    } #{extra_args} $(output)"
+  output = file.temp("liq-process", ".#{extname}")
+  args =
+    [
+      ...aws_base_args(),
+      "polly",
+      "synthesize-speech",
+      "--output-format",
+      format,
+      "--text",
+      text,
+      "--voice-id",
+      settings.protocol.aws.polly.voice(),
+      ...settings.protocol.aws.polly.extra_args(),
+      output
+    ]
 
-  process.uri(extname=extname, cmd)
+  protocol.process.output(
+    maxtime=maxtime,
+    args=args,
+    output=output,
+    settings.protocol.aws.path()
+  )
 end
 
 protocol.add(

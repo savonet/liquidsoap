@@ -46,7 +46,7 @@ vulnerability, and we handle it as one.
   do not control.
 - **Strings you build.** When you put a value in a command, a query, a path
   or a header, escape it for that language: `process.quote` for shell
-  arguments, `sqlite.escape` for SQL, `url.encode` for URLs,
+  arguments (or no shell at all, with `process.run(args=...)`), `sqlite.escape` for SQL, `url.encode` for URLs,
   `string.escape.html` for HTML. String interpolation `"#{x}"` does not
   escape anything. Raw strings `{|...|}` keep a literal verbatim, with no
   interpolation, and do not escape values either.

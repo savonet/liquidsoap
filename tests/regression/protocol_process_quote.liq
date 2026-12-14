@@ -62,13 +62,13 @@ def check_text2wave() =
   recorded = path.concat(dir, "text2wave.txt")
   script = path.concat(dir, "text2wave.sh")
   file.write(
-    data="cp \"$5\" #{process.quote(recorded)}\nffmpeg -nostdin -y -f lavfi -i \
-     sine=duration=0.2 \"$4\"\n",
+    perms=0o755,
+    data="#!/bin/sh\ncp \"$5\" #{process.quote(recorded)}\nffmpeg -nostdin -y -f \
+     lavfi -i sine=duration=0.2 \"$4\"\n",
     script
   )
 
-  settings.protocol.text2wave.path :=
-    "sh #{process.quote(script)}"
+  settings.protocol.text2wave.path := script
   r = request.create("text2wave:#{hostile}")
   if
     not request.resolve(r)

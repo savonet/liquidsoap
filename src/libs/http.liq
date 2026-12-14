@@ -654,12 +654,7 @@ end
 # @flag hidden
 def get_mime_process(file) =
   mime =
-    list.hd(
-      default="",
-      process.read.lines(
-        "file -b -I #{process.quote(file)}"
-      )
-    )
+    list.hd(default="", process.read.lines(args=["-b", "-I", file], "file"))
 
   if mime == "" then null else mime end
 end

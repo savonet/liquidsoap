@@ -102,7 +102,7 @@ let encoder id ext =
   in
   let process =
     Process_handler.run ~on_start ~on_stop ~on_stdout ~on_stderr ~log
-      ext.process
+      (`Shell ext.process)
   in
   let encode_metadata _ =
     Mutex.protect mutex (fun () ->

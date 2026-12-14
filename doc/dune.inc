@@ -2206,6 +2206,20 @@
    content/liq/playlists.liq)))
 
 (rule
+ (alias test-doc-process-run-args)
+ (package liquidsoap)
+ (deps
+  (alias_rec ../install)
+  (source_tree ../src/libs)
+  (:test_liq content/liq/process-run-args.liq))
+ (action
+  (run
+   %{bin:liquidsoap}
+   --check
+   --no-fallible-check
+   content/liq/process-run-args.liq)))
+
+(rule
  (alias test-doc-prometheus-callback)
  (package liquidsoap)
  (deps
@@ -3031,6 +3045,7 @@
   (alias test-doc-multitrack-default-video-track)
   (alias test-doc-multitrack2)
   (alias test-doc-playlists)
+  (alias test-doc-process-run-args)
   (alias test-doc-prometheus-callback)
   (alias test-doc-prometheus-settings)
   (alias test-doc-raw-string)

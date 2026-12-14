@@ -63,7 +63,7 @@ let () =
   ignore
     (Process_handler.run ~on_stdout ~on_stop
        ~log:(fun msg -> Printf.eprintf "Process: %s\n%!" msg)
-       command);
+       (`Shell command));
   Mutex.lock m;
   while not !test_finished do
     Condition.wait finished m

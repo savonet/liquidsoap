@@ -46,9 +46,20 @@ type continuation =
 type 'a callback = 'a -> continuation
 type pull = Bytes.t -> int -> int -> int
 type push = Bytes.t -> int -> int -> int
+type command = [ `Shell of string | `Program of string * string list ]
 
-let open_process cmd env =
-  let stdout, stdin, stderr = Unix.open_process_full cmd env in
+let open_full ~env = function
+  | `Shell cmd -> Unix.open_process_full cmd env
+  | `Program (program, args) ->
+      Unix.open_process_args_full program (Array.of_list (program :: args)) env
+
+let describe = function
+  | `Shell cmd -> cmd
+  | `Program (program, args) ->
+      String.concat " " (List.map Filename.quote (program :: args))
+
+let open_process command env =
+  let stdout, stdin, stderr = open_full ~env command in
   { stdin; stdout; stderr }
 
 let close_process { stdout; stdin; stderr } =
@@ -111,8 +122,8 @@ let send_stop ~log t =
 
 let kill_grace_period = 5.
 
-(* Only the shell's pid is signaled: a command the shell does not exec into
-   keeps running. Windows only supports SIGKILL. *)
+(* Only the direct child's pid is signaled: a command the shell does not exec
+   into keeps running. Windows only supports SIGKILL. *)
 let terminate { p = { stdout; stdin; stderr }; reaped; terminated } =
   let pid = Unix.process_full_pid (stdout, stdin, stderr) in
   let signal s = if not (Atomic.get reaped) then Unix.kill pid s in
