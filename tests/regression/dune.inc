@@ -3628,6 +3628,42 @@
    runtime_file_descriptors.liq)))
 
 (rule
+ (alias test_sandbox_bind_order)
+ (package liquidsoap)
+ (deps
+  sandbox_bind_order.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} sandbox_bind_order liquidsoap sandbox_bind_order.liq)))
+
+(rule
+ (alias test_sandbox_cwd_binary)
+ (package liquidsoap)
+ (deps
+  sandbox_cwd_binary.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} sandbox_cwd_binary liquidsoap sandbox_cwd_binary.liq)))
+
+(rule
  (alias test_sandbox_quoting)
  (package liquidsoap)
  (deps
@@ -3662,6 +3698,24 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} sandbox_refusal liquidsoap sandbox_refusal.liq)))
+
+(rule
+ (alias test_sandbox_trial_stderr)
+ (package liquidsoap)
+ (deps
+  sandbox_trial_stderr.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} sandbox_trial_stderr liquidsoap sandbox_trial_stderr.liq)))
 
 (rule
  (alias test_scheduler_legacy)
@@ -5008,8 +5062,11 @@
   (alias test_rotate_merge_rounds)
   (alias test_rotate_under_child_clock)
   (alias test_runtime_file_descriptors)
+  (alias test_sandbox_bind_order)
+  (alias test_sandbox_cwd_binary)
   (alias test_sandbox_quoting)
   (alias test_sandbox_refusal)
+  (alias test_sandbox_trial_stderr)
   (alias test_scheduler_legacy)
   (alias test_scheduler_parallel)
   (alias test_seek_before_produced)

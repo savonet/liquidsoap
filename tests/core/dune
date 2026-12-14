@@ -252,6 +252,38 @@
   (alias sandbox_missing_binary_test)))
 
 (rule
+ (alias sandbox_trial_failure_test)
+ (package liquidsoap)
+ (deps sandbox_trial_failure.liq)
+ (action
+  (with-stderr-to
+   sandbox_trial_failure.actual
+   (with-accepted-exit-codes
+    1
+    (run %{bin:liquidsoap} --no-cache sandbox_trial_failure.liq)))))
+
+(rule
+ (alias sandbox_trial_failure_test)
+ (package liquidsoap)
+ (action
+  (with-stdout-to
+   sandbox_trial_failure.fatal
+   (run grep "^FATAL ERROR" %{dep:sandbox_trial_failure.actual}))))
+
+(rule
+ (alias sandbox_trial_failure_test)
+ (package liquidsoap)
+ (action
+  (diff fixtures/sandbox_trial_failure.expected sandbox_trial_failure.fatal)))
+
+(rule
+ (alias citest)
+ (package liquidsoap)
+ (action (progn))
+ (deps
+  (alias sandbox_trial_failure_test)))
+
+(rule
  (alias doc_docof_test)
  (package liquidsoap)
  (deps doc_docof.liq)

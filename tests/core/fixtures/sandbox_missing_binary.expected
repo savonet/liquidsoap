@@ -1,1 +1,1 @@
-FATAL ERROR: Sandboxing is enabled but sandbox binary "/nonexistent/bwrap" was not found. Install bubblewrap, set `settings.sandbox.binary` to its path, or disable sandboxing explicitly with `settings.sandbox := false`.
+FATAL ERROR: Sandboxing is enabled but sandbox binary "/nonexistent/bwrap" was not found. Check that bubblewrap is installed and can create namespaces, set `settings.sandbox.binary` to its path, or disable sandboxing explicitly with `settings.sandbox := false`.
