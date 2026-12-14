@@ -91,9 +91,9 @@ let add_http_request ~base ~stream_body ~descr ~request name =
           Some
             (Printf.sprintf
                "Follow redirections, up to %d and only to `http` or `https` \
-                URLs. `Authorization`, `Cookie` and `Proxy-Authorization` \
-                headers are dropped when a redirection leaves the requested \
-                scheme, host and port."
+                URLs. When a redirection leaves the requested scheme, host and \
+                port, the `Authorization` and `Cookie` headers are dropped. \
+                All other headers are sent to every redirection."
                Liqcurl.max_redirects) );
         ( "timeout",
           Lang.nullable_t Lang.float_t,

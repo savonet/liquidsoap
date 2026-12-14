@@ -139,7 +139,7 @@ let parse_http_answer ~pos s =
 
 let should_stop _ _ _ _ = Atomic.get interrupt
 let max_redirects = 10
-let credential_headers = ["authorization"; "cookie"; "proxy-authorization"]
+let credential_headers = ["authorization"; "cookie"]
 let log = Log.make ["http"]
 
 type origin = {
@@ -166,11 +166,15 @@ let origin url =
   in
   { scheme; host = Option.map String.lowercase_ascii (Uri.host uri); port }
 
+let without_userinfo url =
+  Uri.to_string (Uri.with_userinfo (Uri.of_string url) None)
+
 let is_credential_header (name, _) =
   List.mem (String.lowercase_ascii name) credential_headers
 
 (* Credentials meant for one origin never reach another, whatever host,
-   scheme or port the redirect names. *)
+   scheme or port the redirect names. The proxy is the same for every hop, so
+   [Proxy-Authorization] is kept. *)
 let redirect_headers ~from ~url headers =
   if origin from = origin url then headers
   else List.filter (fun header -> not (is_credential_header header)) headers
@@ -179,15 +183,17 @@ let check_redirect ~pos ~redirects ~from url =
   if redirects >= max_redirects then
     fail ~pos
       (Printf.sprintf "Too many redirects: more than %d, last one to %s"
-         max_redirects url);
+         max_redirects (without_userinfo url));
   match (scheme from, scheme url) with
     | Some "https", Some "http" ->
-        log#important "Following redirect from https to plain http: %s" url
+        log#important "Following redirect from https to plain http: %s"
+          (without_userinfo url)
     | _, Some ("http" | "https") -> ()
     | _ ->
         fail ~pos
           (Printf.sprintf
-             "Refused redirect to %s: only http and https are allowed" url)
+             "Refused redirect to %s: only http and https are allowed"
+             (without_userinfo url))
 
 let rec perform_request ?headers ?http_version ~redirects ~follow_redirect
     ~timeout ~url ~request ~on_body_data ~pos () =
@@ -245,11 +251,13 @@ let rec perform_request ?headers ?http_version ~redirects ~follow_redirect
     connection#perform;
     match connection#get_redirecturl with
       | location when location <> "" && follow_redirect ->
-          check_redirect ~pos ~redirects ~from:url location;
+          (* curl reads a URL without scheme as http: its effective URL is the
+             one that names the origin. *)
+          let from = connection#get_effectiveurl in
+          check_redirect ~pos ~redirects ~from location;
           connection#cleanup;
           perform_request
-            ?headers:
-              (Option.map (redirect_headers ~from:url ~url:location) headers)
+            ?headers:(Option.map (redirect_headers ~from ~url:location) headers)
             ?http_version ~redirects:(redirects + 1) ~follow_redirect ~timeout
             ~url:location ~request ~on_body_data ~pos ()
       | _ ->

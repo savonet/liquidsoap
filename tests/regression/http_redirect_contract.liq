@@ -68,16 +68,18 @@ harbor.http.register(
   redirect_to("file://#{secret_file}")
 )
 harbor.http.register(port=origin_port, "/loop", loop)
+harbor.http.register(
+  port=origin_port,
+  "/ftp",
+  redirect_to("ftp://user:refused-password@localhost/file")
+)
 
-def get(route) =
-  http.get(
-    headers=[("Authorization", token)],
-    "http://localhost:#{origin_port}#{route}"
-  )
+def get(url) =
+  http.get(headers=[("Authorization", token)], url)
 end
 
 # The stream variant sees body data delivered before an error is raised.
-def check_refused(route, ~leak, ~reason) =
+def check_refused(~userinfo="", route, ~leak, ~reason) =
   received = ref("")
   def on_body_data(data) =
     received := received() ^ (data ?? "")
@@ -88,7 +90,7 @@ def check_refused(route, ~leak, ~reason) =
       http.get.stream(
         headers=[("Authorization", token)],
         on_body_data=on_body_data,
-        "http://localhost:#{origin_port}#{route}"
+        "http://#{userinfo}localhost:#{origin_port}#{route}"
       )
       null
     catch err : [error.http] do
@@ -107,6 +109,14 @@ def check_refused(route, ~leak, ~reason) =
   then
     test.fail(
       "redirect #{route} not refused with #{reason}: #{error_message}"
+    )
+  end
+  if
+    userinfo != ""
+    and string.contains(substring="password", error_message ?? "")
+  then
+    test.fail(
+      "redirect #{route} error shows URL credentials: #{error_message}"
     )
   end
 end
@@ -137,7 +147,7 @@ def check() =
     wait_for_handler(origin_port)
     wait_for_handler(other_port)
 
-    cross_answer = get("/cross")
+    cross_answer = get("http://localhost:#{origin_port}/cross")
     if
       cross_answer.status_code != 200
     then
@@ -153,12 +163,24 @@ def check() =
       )
     end
 
-    same_answer = get("/same")
+    same_answer = get("http://localhost:#{origin_port}/same")
     if
       same_answer != token
     then
       test.fail(
         "same-origin redirect dropped Authorization: #{same_answer}"
+      )
+    end
+
+    # curl reads a URL without scheme as http.
+    schemeless_answer = get("localhost:#{origin_port}/same")
+    if
+      schemeless_answer != token
+    then
+      test.fail(
+        "same-origin redirect without scheme dropped Authorization: #{
+          schemeless_answer
+        }"
       )
     end
 
@@ -179,6 +201,20 @@ def check() =
         "redirect loop followed #{loop_hits()} times"
       )
     end
+
+    loop_hits := 0
+    check_refused(
+      userinfo="user:loop-password@",
+      "/loop",
+      leak="loop escaped",
+      reason="Too many redirects"
+    )
+    check_refused(
+      userinfo="user:origin-password@",
+      "/ftp",
+      leak="refused-password",
+      reason="only http and https"
+    )
 
     test.pass()
   finally
