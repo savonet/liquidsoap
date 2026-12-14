@@ -346,6 +346,7 @@ module type Io_t = sig
     | Unix of (Unix.error * string * string * Printexc.raw_backtrace)
     | Unknown of exn * Printexc.raw_backtrace
     | Timeout
+    | Too_large
 
   (** Raised by [read] and [write]. On a read, whatever had been read before the
       failure is left in the handle's [data]. *)
@@ -361,11 +362,29 @@ module type Io_t = sig
 
   val handle : 'a scheduler -> socket -> 'a handle
 
-  (** [read ?timeout ~priority h marker] returns the data up to [marker],
-      parking the computation until enough of it has arrived.
+  (** [read ?timeout ?deadline ?max_size ~priority h marker] returns the data up
+      to [marker], skipping markers at its start, parking the computation until
+      enough of it has arrived.
+
+      A [Split] pattern must match within 17 bytes, as line endings do: a search
+      after new data only looks that far back.
+
       @param timeout
-        applies to each wait rather than to the call. Default: wait forever. *)
-  val read : ?timeout:float -> priority:'a -> 'a handle -> marker -> string
+        applies to each wait rather than to the call. Default: wait forever.
+      @param deadline
+        a [Unix.gettimeofday] time past which the call fails with [Timeout].
+        Default: none.
+      @param max_size
+        the most bytes held without the marker before the call fails with
+        [Too_large]. Default: no limit. *)
+  val read :
+    ?timeout:float ->
+    ?deadline:float ->
+    ?max_size:int ->
+    priority:'a ->
+    'a handle ->
+    marker ->
+    string
 
   (** [write ?timeout ~priority h data] writes all of [data], parking until the
       socket accepts it.

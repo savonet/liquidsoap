@@ -68,6 +68,10 @@ most relevant ones are:
 
 - `settings.harbor.bind_addrs`: List of IP addresses the server listens on. Defaults to `["0.0.0.0"]` (all interfaces). Set it to `["127.0.0.1"]` to accept local connections only.
 - `settings.harbor.timeout`: Timeout for network operations, in seconds. Defaults to `120.`. Each `input.harbor` also has its own `timeout` parameter, `30.` by default.
+- `settings.harbor.header_timeout`: Maximum time from the connection for a client to send its request (head, websocket hello, admin body) before it is handed off or authenticated, in seconds. Defaults to `15.`. A client past it is answered `408` and closed.
+- `settings.harbor.max_header_size`: Maximum size of a request's line and headers, and of a websocket hello, in bytes. Defaults to `65536`. A larger request is answered `431` and closed.
+- `settings.harbor.max_admin_body_size`: Maximum size of the body of an `/admin` request, such as a metadata update, in bytes. Defaults to `65536`. A larger request is answered `413`.
+- `settings.harbor.max_connections`: Maximum number of connections per port whose request is still being read, before it is authenticated or handed to a registered handler. Defaults to `128`. Past it, new connections are closed at once until one is done. Streaming source clients and listeners do not count.
 - `settings.harbor.verbose`: Log passwords used by source clients. Useful for debugging. Defaults to `false`.
 - `settings.harbor.reverse_dns`: Resolve client IP addresses to hostnames. Defaults to `false`.
 - `settings.harbor.icy_formats`: MIME types for which ICY metadata updates are allowed. Defaults to common audio formats.

@@ -285,7 +285,7 @@ let exec s =
 
 let handle_client ~tcp socket ip =
   let log_failure = function
-    | Duppy.Io.Io_error -> ()
+    | Duppy.Io.Io_error | Duppy.Io.Too_large -> ()
     | Duppy.Io.Timeout ->
         log#f (conf_log_level#get + 1)
           "Timeout reached while communicating to client %s." ip
