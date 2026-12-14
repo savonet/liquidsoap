@@ -43,6 +43,14 @@ let conf_pass_verbose =
     ~p:(conf_harbor#plug "verbose")
     ~d:false "Display passwords, for debugging."
 
+let conf_redacted_keys =
+  Dtools.Conf.list
+    ~p:(conf_harbor#plug "redacted_keys")
+    ~d:["pass"; "password"; "authorization"; "proxy-authorization"]
+    "Query arguments, headers and JSON fields whose value is logged as \
+     `<redacted>` unless `settings.harbor.verbose` is set. Names are \
+     case-insensitive."
+
 let conf_revdns =
   Dtools.Conf.bool
     ~p:(conf_harbor#plug "reverse_dns")
@@ -116,9 +124,10 @@ let redacted = "<redacted>"
 let redact_secret secret = if conf_pass_verbose#get then secret else redacted
 
 let is_secret_name name =
-  List.mem
-    (String.lowercase_ascii name)
-    ["pass"; "password"; "authorization"; "proxy-authorization"]
+  let name = String.lowercase_ascii name in
+  List.exists
+    (fun key -> String.lowercase_ascii key = name)
+    conf_redacted_keys#get
 
 let redact_field (name, value) =
   if is_secret_name name then (name, redact_secret value) else (name, value)

@@ -36,6 +36,37 @@ let conf_encoding =
 
 let recode = ref (fun s -> s)
 
+let conf_secrets =
+  Dtools.Conf.list
+    ~p:(Dtools.Log.conf#plug "secrets")
+    ~d:[]
+    "Values replaced by `<redacted>` in every log line, like the secrets of a \
+     CI workflow. A value set after it was logged is only redacted from then \
+     on."
+
+(* Longest values first, so that a value containing another one is redacted
+   whole. *)
+let redaction =
+  let compile values =
+    match List.filter (fun v -> v <> "") values with
+      | [] -> None
+      | values ->
+          let values =
+            List.sort
+              (fun a b -> compare (String.length b) (String.length a))
+              values
+          in
+          Some (Re.compile (Re.alt (List.map Re.str values)))
+  in
+  let redaction = Atomic.make None in
+  conf_secrets#on_change (fun values -> Atomic.set redaction (compile values));
+  redaction
+
+let redact s =
+  match Atomic.get redaction with
+    | None -> s
+    | Some re -> Re.replace_string re ~by:"<redacted>" s
+
 type t =
   < active : int -> bool
   ; f : 'a. int -> ('a, unit, string, unit) format4 -> 'a
@@ -58,6 +89,11 @@ let make path : t =
     }
   in
   let log = Dtools.Log.make path in
+  let emit ?colorize level fmt =
+    if log#active level then
+      Printf.ksprintf (fun s -> log#g ?colorize level "%s" (redact s)) fmt
+    else Printf.ifprintf () fmt
+  in
   object (self)
     (** Is that level active (i.e. will it print logs) *)
     method active lvl = log#active lvl
@@ -70,27 +106,27 @@ let make path : t =
       | 3 -> self#important
       | 4 -> self#info
       | 5 -> self#debug
-      | v -> log#f v
+      | v -> emit v
 
     (** The program will not function after that. *)
     method critical : 'a. ('a, unit, string, unit) format4 -> 'a =
-      log#g ~colorize:(colorize [`red]) 1
+      emit ~colorize:(colorize [`red]) 1
 
     (** The behavior of the program will be strongly affected. *)
     method severe : 'a. ('a, unit, string, unit) format4 -> 'a =
-      log#g ~colorize:(colorize [`yellow]) 2
+      emit ~colorize:(colorize [`yellow]) 2
 
     (** The user should now about this. *)
     method important : 'a. ('a, unit, string, unit) format4 -> 'a =
-      log#g ~colorize:(colorize []) 3
+      emit ~colorize:(colorize []) 3
 
     (** The advanced user should be interested in this. *)
     method info : 'a. ('a, unit, string, unit) format4 -> 'a =
-      log#g ~colorize:(colorize [`blue]) 4
+      emit ~colorize:(colorize [`blue]) 4
 
     (** If you are debugging. *)
     method debug : 'a. ('a, unit, string, unit) format4 -> 'a =
-      log#g ~colorize:(colorize [`cyan]) 5
+      emit ~colorize:(colorize [`cyan]) 5
 
     method level = log#level
     method set_level lvl = log#set_level lvl

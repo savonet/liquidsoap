@@ -646,6 +646,20 @@
   (run %{run_test} list.liq liquidsoap list.liq)))
 
 (rule
+ (alias test_log_secrets)
+ (package liquidsoap)
+ (deps
+  log_secrets.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} log_secrets.liq liquidsoap log_secrets.liq)))
+
+(rule
  (alias test_loop)
  (package liquidsoap)
  (deps
@@ -1255,6 +1269,7 @@
   (alias test_interactive)
   (alias test_json)
   (alias test_list)
+  (alias test_log_secrets)
   (alias test_loop)
   (alias test_math)
   (alias test_mem_usage)
