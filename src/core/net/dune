@@ -24,5 +24,6 @@
   re
   duppy.stdlib_utils
   threads.posix
+  uri
   liquidsoap_core_lang
   unix))

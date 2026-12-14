@@ -88,7 +88,13 @@ let add_http_request ~base ~stream_body ~descr ~request name =
         ( "redirect",
           Lang.bool_t,
           Some (Lang.bool true),
-          Some "Perform redirections if needed." );
+          Some
+            (Printf.sprintf
+               "Follow redirections, up to %d and only to `http` or `https` \
+                URLs. `Authorization`, `Cookie` and `Proxy-Authorization` \
+                headers are dropped when a redirection leaves the requested \
+                scheme, host and port."
+               Liqcurl.max_redirects) );
         ( "timeout",
           Lang.nullable_t Lang.float_t,
           Some (Lang.float 10.),
