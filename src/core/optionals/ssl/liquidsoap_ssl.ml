@@ -39,23 +39,32 @@ let protocol_of_value protocol_val =
     | _ ->
         raise (Error.Invalid_value (protocol_val, "Invalid SSL protocol", []))
 
+(* A peer closing without a close_notify ends the stream, as with plain
+   sockets: OpenSSL 3 queues this SSL-library reason, older versions report a
+   syscall error with nothing queued. *)
+let ssl_library = 20
+let unexpected_eof_reason = 294
+
+let rec clear_errors () =
+  let { Ssl.Error.library_number; reason_code; _ } = Ssl.Error.get_error () in
+  if library_number <> 0 || reason_code <> 0 then clear_errors ()
+
+let peer_closed error =
+  let { Ssl.Error.library_number; reason_code; _ } =
+    Ssl.Error.peek_last_error ()
+  in
+  match error with
+    | (Ssl.Error_ssl | Ssl.Error_syscall)
+      when library_number = ssl_library && reason_code = unexpected_eof_reason
+      ->
+        clear_errors ();
+        true
+    | Ssl.Error_syscall -> library_number = 0 && reason_code = 0
+    | _ -> false
+
 (* Translate SSL would-block conditions into the Unix errors raised by plain
    sockets, so callers handling non-blocking I/O (e.g. the output.harbor write
    loop) work identically on both transports. *)
-(* A peer closing without a close_notify ends the stream, as with plain
-   sockets: OpenSSL 3 reports it with this reason, older versions as a syscall
-   error with nothing queued. *)
-let unexpected_eof_reason = 294
-
-let peer_closed error =
-  match (error, (Ssl.Error.peek_last_error ()).Ssl.Error.reason_code) with
-    | (Ssl.Error_ssl | Ssl.Error_syscall), reason
-      when reason = unexpected_eof_reason ->
-        ignore (Ssl.Error.get_error ());
-        true
-    | Ssl.Error_syscall, 0 -> true
-    | _ -> false
-
 let read_wrapper ssl buf ofs len =
   try Ssl.read ssl buf ofs len with
     | Ssl.Read_error (Ssl.Error_want_read | Ssl.Error_want_write) ->

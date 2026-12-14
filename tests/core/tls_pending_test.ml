@@ -39,7 +39,9 @@ let with_connection (transport : Liq_http.transport) f =
   let fd, _ = Liq_http.accept ~timeout:5. listening in
   let wait event =
     let read, write = if event = `Read then ([fd], []) else ([], [fd]) in
-    ignore (Unix.select read write [] 5.)
+    match Unix.select read write [] 5. with
+      | [], [], _ -> fail "handshake: socket not ready after 5s"
+      | _ -> ()
   in
   let socket = transport#server#handshake ~wait fd in
   Fun.protect

@@ -125,6 +125,7 @@
   - `video.tile` scaling its first track.
   - Image requests ignoring their `x`/`y` metadata.
   - Video-only generators crashing with an audio output.
+- `input.harbor`: X-audiocast source clients (`SOURCE password /mount`) were refused on lowercase mounts and answered with a server error on others.
 - Requests, files and processes ([#5639](https://github.com/savonet/liquidsoap/pull/5639), [#5637](https://github.com/savonet/liquidsoap/pull/5637), [#5630](https://github.com/savonet/liquidsoap/issues/5630), [#5708](https://github.com/savonet/liquidsoap/issues/5708), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5533](https://github.com/savonet/liquidsoap/pull/5533)):
   - Race on the request pool.
   - `playlist` watch reloads deleting queued `tmp:` files.

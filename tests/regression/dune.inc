@@ -2930,6 +2930,30 @@
    harbor_static_traversal.liq)))
 
 (rule
+ (alias test_harbor_tls_handshake_busy_scheduler)
+ (package liquidsoap)
+ (deps
+  harbor_tls_handshake_busy_scheduler.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  ../streams/ssl.cert
+  ../streams/ssl.key
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   harbor_tls_handshake_busy_scheduler
+   liquidsoap
+   harbor_tls_handshake_busy_scheduler.liq)))
+
+(rule
  (alias test_harbor_tls_handshake_timeout)
  (package liquidsoap)
  (deps
@@ -2972,6 +2996,28 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} harbor_tls_peer_eof liquidsoap harbor_tls_peer_eof.liq)))
+
+(rule
+ (alias test_harbor_xaudiocast_source)
+ (package liquidsoap)
+ (deps
+  harbor_xaudiocast_source.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   harbor_xaudiocast_source
+   liquidsoap
+   harbor_xaudiocast_source.liq)))
 
 (rule
  (alias test_hls_ffmpeg_mp3_preamble)
@@ -5071,8 +5117,10 @@
   (alias test_harbor_request_header_limit)
   (alias test_harbor_source_relay)
   (alias test_harbor_static_traversal)
+  (alias test_harbor_tls_handshake_busy_scheduler)
   (alias test_harbor_tls_handshake_timeout)
   (alias test_harbor_tls_peer_eof)
+  (alias test_harbor_xaudiocast_source)
   (alias test_hls_ffmpeg_mp3_preamble)
   (alias test_image_annotate_position)
   (alias test_infallible-shutdown)

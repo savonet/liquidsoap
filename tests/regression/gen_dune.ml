@@ -23,6 +23,10 @@ let extra_deps =
   autodj_music.mp3
   autodj_jingles.m3u|}
     );
+    ( "harbor_tls_handshake_busy_scheduler",
+      {|
+  ../streams/ssl.cert
+  ../streams/ssl.key|} );
     ( "harbor_tls_handshake_timeout",
       {|
   ../streams/ssl.cert

@@ -52,12 +52,10 @@ end
 # `-quiet` keeps `openssl s_client` connected past the end of its input, until
 # it is killed, which closes the socket without a close_notify.
 def abandoned_request(port) =
-  ignore(
-    process.run(
-      timeout=30.,
-      "printf 'GET /ping HTTP/1.0\\r\\n' | timeout -s KILL 3 openssl s_client \
-       -quiet -connect 127.0.0.1:#{port} 2>/dev/null"
-    )
+  process.read(
+    timeout=30.,
+    "printf 'GET /ping HTTP/1.0\\r\\n' | timeout -s KILL 8 openssl s_client \
+     -quiet -brief -connect 127.0.0.1:#{port} 2>&1; echo \" exit=$?\""
   )
 end
 
@@ -85,7 +83,25 @@ def run() =
     fun (t) ->
       begin
         let (name, port, _) = t
-        abandoned_request(port)
+        abandoned = abandoned_request(port)
+        check(
+          "#{name}: the abandoned client completed its handshake and was killed: \
+           #{string.quote(abandoned)}",
+          string.contains(
+            substring="CONNECTION ESTABLISHED",
+            abandoned
+          )
+          and (
+            string.contains(
+              substring=" exit=137",
+              abandoned
+            )
+            or string.contains(
+              substring=" exit=124",
+              abandoned
+            )
+          )
+        )
         answered = answered_after(port)
         check(
           "#{name}: a client is answered after another closed its TLS connection \
@@ -96,7 +112,7 @@ def run() =
     transports
   )
   if
-    checks() != 2
+    checks() != 4
   then
     test.fail(
       "only #{checks()} checks ran"
