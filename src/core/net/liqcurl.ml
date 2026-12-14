@@ -145,9 +145,9 @@ let log = Log.make ["http"]
 let conf_http =
   Dtools.Conf.void ~p:(Configure.conf#plug "http") "Settings for HTTP requests"
 
-let conf_allow_redirect_to_http =
+let conf_allow_unsecure_https_redirect =
   Dtools.Conf.bool ~d:false
-    ~p:(conf_http#plug "allow_redirect_to_http")
+    ~p:(conf_http#plug "allow_unsecure_https_redirect")
     "Follow redirects from an `https` URL to a plain `http` one. The \
      redirected request and its response then travel unencrypted."
 
@@ -194,11 +194,13 @@ let check_redirect ~pos ~redirects ~from url =
       (Printf.sprintf "Too many redirects: more than %d, last one to %s"
          max_redirects (without_userinfo url));
   match (scheme from, scheme url) with
-    | Some "https", Some "http" when not conf_allow_redirect_to_http#get ->
+    | Some "https", Some "http" when not conf_allow_unsecure_https_redirect#get
+      ->
         let message =
           Printf.sprintf
             "Refused redirect from https to plain http: %s. Set \
-             `settings.http.allow_redirect_to_http := true` to follow it."
+             `settings.http.allow_unsecure_https_redirect := true` to follow \
+             it."
             (without_userinfo url)
         in
         log#important "%s" message;
