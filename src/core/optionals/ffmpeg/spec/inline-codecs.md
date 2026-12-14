@@ -278,7 +278,11 @@ To produce a frame:
    which the other readers of the child clock (§3.1) observe the end of the
    input, as they would on a clock of their own: an output reading the same
    input ends its track and, when fallible, stops.
-3. Take up to one frame from the buffer.
+3. Take up to one frame from the buffer. When it is empty and carries no
+   track mark, the segment ends `pause`
+   ([source-contract.md §1b](../../../source/spec/source-contract.md#1b-delivery)).
+   Reason: another reader of the child clock can take the input down after
+   this producer's last frame ended its track, so a drain may bring nothing.
 
 When the input stops being ready the producer delivers what it has, then
 ends its track.

@@ -197,6 +197,13 @@ class producer ~name ~field ~passthrough ~check ~builder ~child_frame_type
         self#child_tick);
       Generator.slice self#child_buffer size
 
+    (* A reader sharing the child clock can take the child down after our last
+       frame ended its track: the drain that follows may bring nothing. *)
+    method! private frame_end frame =
+      match super#frame_end frame with
+        | `Late when Frame.position frame = 0 -> `Pause
+        | segment_end -> segment_end
+
     method! seek len =
       let buffered = min (Generator.length self#child_buffer) len in
       let moved = super#seek len in
