@@ -221,6 +221,12 @@ let create ~kind p =
 
 let return_t () = Lang.frame_t (Lang.univ_t ()) Frame.Fields.empty
 
+let tls_description =
+  "Over TLS, the server's certificate must be valid for the host named: pass \
+   `string_args=[(\"ca_file\", path)]` to trust an authority FFmpeg's TLS \
+   library does not, or `int_args=[(\"tls_verify\", 0)]` to accept any \
+   certificate."
+
 let self_sync_description =
   "This source paces its clock while connected when `self_sync` is true."
 
@@ -230,7 +236,8 @@ let _ =
     ~meth:(meth () @ Start_stop.meth ())
     ~callbacks:(callbacks ~connect_arg_t:[] ~connect_value:(fun _ -> []))
     ~self_sync_description
-    ~descr:"Read a stream from a URL or a device with FFmpeg."
+    ~descr:
+      ("Read a stream from a URL or a device with FFmpeg. " ^ tls_description)
     (proto
        ~self_sync:
          ( "self_sync",
@@ -252,7 +259,8 @@ let _ =
       (callbacks
          ~connect_arg_t:[(false, "", Lang.metadata_t)]
          ~connect_value:(fun headers -> [("", Lang.metadata_list headers)]))
-    ~self_sync_description ~descr:"Read an HTTP stream with FFmpeg."
+    ~self_sync_description
+    ~descr:("Read an HTTP stream with FFmpeg. " ^ tls_description)
     (proto
        ~self_sync:
          ( "self_sync",
