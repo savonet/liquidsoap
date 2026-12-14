@@ -7,6 +7,13 @@ security contracts and their inventory, and the rating of security issues
 for every part of Liquidsoap. It relies on [faults.md](faults.md) for what
 a contained fault is, and on [testing.md](testing.md) for what a check is.
 
+The guiding rule extends Liquidsoap's motto, "simple things should be
+simple, complex things should be possible": simple things are secure by
+default, and complex things are as secure as the script makes them. The
+safe way to do a common task MUST be the simplest one, and the standard
+library MUST use it. A less safe form stays available for what the safe
+one cannot express, documented with the primitive that makes it safe.
+
 Supported versions and the disclosure process are in
 [SECURITY.md](../../SECURITY.md).
 
