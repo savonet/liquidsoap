@@ -495,7 +495,7 @@ class output p =
         Listener.create
           ?deadline:
             (Option.map
-               (fun limit -> Listener.now () +. limit)
+               (fun limit -> Duppy.Time.(now () + of_seconds limit))
                admission.time_limit)
           ~log:self#log
           ~wake:(fun () -> Group.wake group)

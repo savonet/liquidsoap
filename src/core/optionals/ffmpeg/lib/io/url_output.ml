@@ -16,12 +16,8 @@ type state =
   [ `Stopped
   | `Connecting of attempt
   | `Connected of attempt * Encoder.encoder
-  | `Waiting of float
+  | `Waiting of Duppy.Time.t
   | `Fatal of exn * Printexc.raw_backtrace ]
-
-let now () =
-  let module T = (val Clock.time_implementation () : Liq_time.T) in
-  T.to_float (T.time ())
 
 (* io.md §11.3: only failures deterministic by construction fail the script,
    and only before the output ever connected. *)
@@ -55,7 +51,7 @@ class url_output ~url ~format ~format_val ~restart_delay ~timeout ~self_sync p =
     val built_metadata = Atomic.make Frame.Metadata.Export.empty
     val on_error = Callbacks.create ()
     val tls_hint = Opts.tls_hint `Options
-    val mutable last_fault_log = neg_infinity
+    val mutable last_fault_log = None
 
     (* A failure with no restart stops the output; a failed connect runs on a
        scheduler task, so the streaming thread enacts the stop. *)
@@ -130,13 +126,19 @@ class url_output ~url ~format ~format_val ~restart_delay ~timeout ~self_sync p =
       else (
         let next =
           match restart_delay with
-            | Some delay -> `Waiting (now () +. delay)
+            | Some delay -> `Waiting Duppy.Time.(now () + of_seconds delay)
             | None -> `Stopped
         in
         if Atomic.compare_and_set connection from next then (
-          let now = now () in
-          if now -. last_fault_log >= Faults.fault_log_interval then (
-            last_fault_log <- now;
+          let at = Duppy.Time.now () in
+          let logged_long_ago =
+            match last_fault_log with
+              | None -> true
+              | Some last ->
+                  Duppy.Time.(at - last >= of_seconds Faults.fault_log_interval)
+          in
+          if logged_long_ago then (
+            last_fault_log <- Some at;
             self#log#severe "Error while connecting: %s\n%s"
               (Printexc.to_string exn)
               (Printexc.raw_backtrace_to_string bt);
@@ -192,7 +194,7 @@ class url_output ~url ~format ~format_val ~restart_delay ~timeout ~self_sync p =
               if Atomic.get connection == current then
                 self#encode_with ~from:current attempt encoder frame
           | `Connecting _ -> self#hold frame
-          | `Waiting t as current when now () >= t ->
+          | `Waiting t as current when Duppy.Time.(now () >= t) ->
               self#start_attempt ~from:current;
               self#hold frame
           | `Waiting _ -> dropped <- dropped + Frame.position frame

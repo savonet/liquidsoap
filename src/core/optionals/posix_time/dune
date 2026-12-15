@@ -1,4 +1,0 @@
-(library
- (name liquidsoap_posix_time)
- (libraries liquidsoap_core posix-time2 unix)
- (optional))

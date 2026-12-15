@@ -57,11 +57,6 @@ static struct custom_operations core_operations = {
     custom_serialize_default,   custom_deserialize_default,
     custom_compare_ext_default, custom_fixed_length_default};
 
-CAMLprim value duppy_stub_now(value _unit) {
-  (void)_unit;
-  return caml_copy_double(duppy_core_now());
-}
-
 CAMLprim value duppy_stub_create(value _wake_read, value _wake_write,
                                  value _force_fallback) {
   CAMLparam0();

@@ -14,9 +14,9 @@ type t = {
   log : Log.t;
   socket : Harbor.socket;
   wake : unit -> unit;
-  deadline : float option;
+  deadline : Duppy.Time.t option;
   bytes_sent : int Atomic.t;
-  mutable last_progress : float;
+  mutable last_progress : Duppy.Time.t;
   mutable owed_nothing : bool;
   closed_at : float option Atomic.t;
   socket_users : int Atomic.t;
@@ -30,7 +30,7 @@ let create ?deadline ~log ~wake info socket =
     wake;
     deadline;
     bytes_sent = Atomic.make 0;
-    last_progress = 0.;
+    last_progress = Duppy.Time.zero;
     owed_nothing = false;
     closed_at = Atomic.make None;
     socket_users = Atomic.make 1;
@@ -39,11 +39,6 @@ let create ?deadline ~log ~wake info socket =
 let info t = t.info
 let log t = t.log
 let socket t = t.socket
-
-let now () =
-  let module Time = (val Clock.time_implementation ()) in
-  Time.to_float (Time.time ())
-
 let bytes_sent t = Atomic.get t.bytes_sent
 
 let write t data offset length =

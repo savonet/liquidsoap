@@ -3,22 +3,25 @@
     wait in progress check it again. *)
 type blocking_wait = {
   until :
-    interrupted:(unit -> bool) -> float -> [ `Due | `Ended | `Interrupted ];
+    interrupted:(unit -> bool) ->
+    Duppy.Time.t ->
+    [ `Due | `Ended | `Interrupted ];
   interrupt : unit -> unit;
 }
 
 (** [`Timer delay]: [delay target] is the real time after which [now] will have
     reached [target]. *)
-type wait = [ `Timer of float -> float | `Blocking of blocking_wait ]
+type wait =
+  [ `Timer of Duppy.Time.t -> Duppy.Time.t | `Blocking of blocking_wait ]
 
 (** [now] never goes backwards and advances. *)
-type time_source = { label : string; now : unit -> float; wait : wait }
+type time_source = { now : unit -> Duppy.Time.t; wait : wait }
 
 (** A field is given only where it differs from the clock's default. *)
 type timed = {
   time_source : time_source option;
-  latency : float option;
-  max_latency : float option;
+  latency : Duppy.Time.t option;
+  max_latency : Duppy.Time.t option;
 }
 
 type pacing = [ `Self_paced | `Timed of timed ]
@@ -37,11 +40,9 @@ val same : t option -> t option -> bool
 val blocks : t -> bool
 val string_of_pacing : pacing -> string
 
-(** Monotonic, with a [`Timer] wait. Registered as ["ocaml"]. *)
+(** Monotonic, with a [`Timer] wait. *)
 val builtin : time_source
 
-(** Time sources by the name [clock.preferred] selects. *)
-val time_sources : (string, time_source) Hashtbl.t
-
-(** Looks into [time_sources], then into [Liq_time.implementations]. *)
-val find_time_source : string -> time_source option
+(** The time source of a clock whose sync source brings none, read when the
+    clock starts: [builtin], which tests replace. *)
+val default : time_source Atomic.t

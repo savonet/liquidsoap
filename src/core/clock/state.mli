@@ -20,7 +20,7 @@ end
 
 val global_stop : bool Atomic.t
 val application_started : bool Atomic.t
-val window_length : float
+val window_length : Duppy.Time.t
 
 (** The handle a clock made for itself: it follows merges like any other. *)
 val handle : clock -> t
@@ -36,7 +36,7 @@ val streaming : clock -> streaming option
 
 val clock_id : clock -> string option
 val running : clock -> bool
-val stream_time : streaming -> float
+val stream_time : streaming -> Duppy.Time.t
 
 module Registry : sig
   val identities : int Atomic.t
@@ -67,10 +67,14 @@ val entry : source -> Status.entry
 val members : streaming -> (source * member) list
 val active_members : streaming -> (source * member) list
 val measures : clock -> streaming -> bool
-val now : streaming -> float
-val lateness : clock -> streaming -> float option
+val now : streaming -> Duppy.Time.t
+val lateness : clock -> streaming -> Duppy.Time.t option
+
+(** Whether [span] has passed at [at] since [since]; always after [None]. *)
+val elapsed : at:Duppy.Time.t -> Duppy.Time.t option -> Duppy.Time.t -> bool
+
 val span_figures : span -> Status.figures -> Status.figures
-val restart_span : span -> mark:Status.figures -> since:float -> unit
+val restart_span : span -> mark:Status.figures -> since:Duppy.Time.t -> unit
 val recent_figures : streaming -> Status.figures
 val stop_check : unit -> unit
 val not_running : clock -> 'a
@@ -80,11 +84,11 @@ val started_streaming : clock -> streaming
 val running_streaming : clock -> streaming
 
 val quietly : clock -> string -> (unit -> unit) -> unit
-val latency : streaming -> float
-val max_latency : streaming -> float
+val latency : streaming -> Duppy.Time.t
+val max_latency : streaming -> Duppy.Time.t
 
 (** How much of the clock's thread lease is left: spec/pacing.md §8. *)
-val lease_left : streaming -> float
+val lease_left : streaming -> Duppy.Time.t
 
 val update_figures : streaming -> (Status.figures -> Status.figures) -> unit
 

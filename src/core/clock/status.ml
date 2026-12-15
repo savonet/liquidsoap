@@ -1,18 +1,21 @@
 include Types.Status
+module Time = Duppy.Time
+
+let seconds = Time.to_seconds
 
 let no_figures =
   {
     ticks = 0;
-    producing = 0.;
-    resting = 0.;
+    producing = Time.zero;
+    resting = Time.zero;
     rests = 0;
-    released = 0.;
+    released = Time.zero;
     releases = 0;
-    no_worker = 0.;
+    no_worker = Time.zero;
     resets = 0;
     switches = 0;
     animator_changes = 0;
-    longest_tick = 0.;
+    longest_tick = Time.zero;
     slowest_source = None;
   }
 
@@ -21,12 +24,12 @@ let no_figures =
 let figures_since ~slowest (mark : figures) (figures : figures) =
   {
     ticks = figures.ticks - mark.ticks;
-    producing = figures.producing -. mark.producing;
-    resting = figures.resting -. mark.resting;
+    producing = Time.(figures.producing - mark.producing);
+    resting = Time.(figures.resting - mark.resting);
     rests = figures.rests - mark.rests;
-    released = figures.released -. mark.released;
+    released = Time.(figures.released - mark.released);
     releases = figures.releases - mark.releases;
-    no_worker = figures.no_worker -. mark.no_worker;
+    no_worker = Time.(figures.no_worker - mark.no_worker);
     resets = figures.resets - mark.resets;
     switches = figures.switches - mark.switches;
     animator_changes = figures.animator_changes - mark.animator_changes;
@@ -135,19 +138,20 @@ let streaming_lines status =
           | None -> [])
         @ [
             Printf.sprintf "ticks: %d  time: %.02fs  lateness: %s" ticks
-              stream_time
+              (seconds stream_time)
               (match lateness with
-                | Some lateness -> Printf.sprintf "%.03fs" lateness
+                | Some lateness -> Printf.sprintf "%.03fs" (seconds lateness)
                 | None -> none);
             Printf.sprintf "tick: mean %.01fms max %.01fms (slowest: %s)"
               (if life.ticks = 0 then 0.
-               else 1000. *. life.producing /. float life.ticks)
-              (1000. *. life.longest_tick)
+               else 1000. *. seconds life.producing /. float life.ticks)
+              (1000. *. seconds life.longest_tick)
               (or_none life.slowest_source);
             Printf.sprintf
               "held: producing %.01fs  resting %.01fs  released %.01fs  no \
                worker %.01fs"
-              life.producing life.resting life.released life.no_worker;
+              (seconds life.producing) (seconds life.resting)
+              (seconds life.released) (seconds life.no_worker);
           ]
     | None -> []
 

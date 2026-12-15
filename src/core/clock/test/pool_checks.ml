@@ -19,7 +19,8 @@ let resting_clocks () =
   for _ = 1 to 100 do
     Thread.delay 0.02;
     List.iter
-      (fun clock -> late := Float.max !late (Option.get (lateness clock)))
+      (fun clock ->
+        late := Float.max !late (Time.to_seconds (Option.get (lateness clock))))
       clocks
   done;
   check
@@ -36,13 +37,13 @@ let late_clock id =
   let picks = ref [] in
   let output = source `Output in
   output#set_on_animate (fun () ->
-      picks := Duppy.time () :: !picks;
+      picks := Time.now () :: !picks;
       Thread.delay tick_time);
   (started ~id ~sync:`Cpu [output], picks, output)
 
 let rec longest_gap = function
   | later :: (earlier :: _ as rest) ->
-      Float.max (later -. earlier) (longest_gap rest)
+      Float.max Time.(to_seconds (later - earlier)) (longest_gap rest)
   | _ -> 0.
 
 let late_clocks_take_turns () =
@@ -86,11 +87,11 @@ let clocks_before_other_work () =
 let work_time = 0.05
 
 let wait_in_tick () =
-  let spent = Atomic.make 0. in
+  let spent = Atomic.make None in
   let output = source `Output in
   output#set_on_animate (fun () ->
       output#set_on_animate ignore;
-      let started = Duppy.time () in
+      let started = Time.now () in
       let finished = Atomic.make false in
       let wait = Scheduler.Condition.create () in
       Scheduler.Task.add
@@ -105,15 +106,16 @@ let wait_in_tick () =
               []);
         };
       Scheduler.Condition.until wait (fun () -> Atomic.get finished);
-      Atomic.set spent (Duppy.time () -. started));
+      Atomic.set spent (Some (seconds_since started)));
   let clock = started ~id:"waiting" ~sync:`Cpu [output] in
   check "a tick waiting, on one worker, for work only a worker can do completes"
-    (wait_until (fun () -> Atomic.get spent > 0.));
+    (wait_until (fun () -> Atomic.get spent <> None));
+  let spent = Option.value ~default:infinity (Atomic.get spent) in
   check
     (Printf.sprintf
-       "it completes as soon as the work is done: %.03fs for %.03fs"
-       (Atomic.get spent) work_time)
-    (Atomic.get spent < work_time +. 0.05);
+       "it completes as soon as the work is done: %.03fs for %.03fs" spent
+       work_time)
+    (spent < work_time +. 0.05);
   stop clock
 
 let two_workers () =

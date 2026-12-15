@@ -37,7 +37,7 @@ let switch c st tracked =
   Atomic.set st.pace
     {
       time_source;
-      offset = time_source.now () -. stream_time st;
+      offset = Time.(time_source.now () - stream_time st);
       followed = tracked;
     };
   update_figures st (fun figures ->
@@ -94,17 +94,25 @@ let rec single_sync_source c st =
 let announce_lease c st =
   match Atomic.get st.animator with
     | Some (`Thread, _)
-      when lease_left st > 0. && conf_task#get && c.sync_mode <> `Unsynced ->
+      when Time.(lease_left st > zero)
+           && conf_task#get && c.sync_mode <> `Unsynced ->
         emit c (Thread_lease { lease = lease_left st })
     | _ -> ()
 
 (* The thread a clock moves to is leased when the blocking source came back
    within a lease of leaving. *)
-let detect_flap c st ~now =
+let detect_flap c st ~at =
   match st.last_unblocked with
-    | Some left when (not st.leased) && now -. left <= conf_thread_lease#get ->
+    | Some left
+      when (not st.leased)
+           && Time.(at - left <= of_seconds conf_thread_lease#get) ->
         st.leased <- true;
-        emit c (Flap { gap = now -. left; lease = conf_thread_lease#get })
+        emit c
+          (Flap
+             {
+               gap = Time.(at - left);
+               lease = Time.of_seconds conf_thread_lease#get;
+             })
     | _ -> ()
 
 (* The first animated source whose I/O may block. *)
@@ -127,14 +135,14 @@ let update_blocking c st =
     || Atomic.get st.sub_blocking > 0
   in
   if Atomic.exchange st.blocking blocking <> blocking then begin
-    let now = Duppy.time () in
+    let at = Time.now () in
     if blocking then begin
-      detect_flap c st ~now;
+      detect_flap c st ~at;
       st.unblocked_at <- None
     end
     else begin
-      st.unblocked_at <- Some now;
-      st.last_unblocked <- Some now;
+      st.unblocked_at <- Some at;
+      st.last_unblocked <- Some at;
       announce_lease c st
     end;
     tell_parent c blocking
@@ -152,7 +160,7 @@ let wanted_animator c st =
               | None -> "blocks: sub-clock") )
   else if c.sync_mode = `Unsynced then (`Thread, "unsynced")
   else if not conf_task#get then (`Thread, "tasks off")
-  else if lease_left st > 0. then (`Thread, "lease")
+  else if Time.(lease_left st > zero) then (`Thread, "lease")
   else (`Task, "rests")
 
 (* [Context] asks for the clock whose loop runs the calling code; [Hop]
@@ -175,7 +183,7 @@ let change_animator c st =
               { figures with animator_changes = figures.animator_changes + 1 });
           emit c (Animator_change { from = current; into = wanted; why });
           Effect.perform (Hop wanted);
-          st.worker_since <- Duppy.time ()
+          st.worker_since <- Time.now ()
         end
         else Atomic.set st.animator (Some (current, why))
     | None -> ()
@@ -197,7 +205,7 @@ let read_sync st changed ((source : source), member) =
    one, the animator and the pace. *)
 let pacing_point c st =
   let changed = List.fold_left (read_sync st) false (members st) in
-  let lease_over = st.unblocked_at <> None && lease_left st = 0. in
+  let lease_over = st.unblocked_at <> None && Time.(lease_left st <= zero) in
   if lease_over then begin
     st.unblocked_at <- None;
     st.leased <- false
@@ -216,15 +224,15 @@ let pacing_point c st =
 (* Gives the worker or the thread up for a rest or a release, and returns the
    time spent away. *)
 let park c st ?delay what =
-  let started = Duppy.time () in
+  let started = Time.now () in
   Atomic.set st.activity
     (match what with `Rest -> `Resting | `Release -> `Released);
   (match (Atomic.get st.animator, what) with
     | Some (`Task, _), `Release -> Duppy.reschedule ~priority:`Clock scheduler
     | Some (`Task, _), _ -> Parker.park_task ?delay st.parker
     | _ -> Parker.park_thread ?delay st.parker);
-  let real_time = Duppy.time () in
-  let spent = real_time -. started in
+  let real_time = Time.now () in
+  let spent = Time.(real_time - started) in
   st.worker_since <- real_time;
   Atomic.set st.activity `Idle;
   if Event.wants_debug ~log:(logger c) then emit c (Park { what; delay; spent });
@@ -235,13 +243,13 @@ let park c st ?delay what =
 let rest_on_timer c st delay_until =
   let rec rest () =
     let delay = delay_until () in
-    if delay > 0. && running c then begin
+    if Time.(delay > zero) && running c then begin
       let spent = park c st ~delay `Rest in
       update_figures st (fun figures ->
           {
             figures with
-            resting = figures.resting +. Float.min spent delay;
-            no_worker = figures.no_worker +. Float.max 0. (spent -. delay);
+            resting = Time.(figures.resting + min spent delay);
+            no_worker = Time.(figures.no_worker + max zero (spent - delay));
           });
       rest ()
     end
@@ -252,7 +260,7 @@ let rest_on_timer c st delay_until =
 (* Rests in a time source's blocking wait, and stops the clock when the time
    source ends. *)
 let rest_on_wait c st (wait : Sync_source.blocking_wait) target =
-  let started = Duppy.time () in
+  let started = Time.now () in
   Atomic.set st.interrupt_wait wait.interrupt;
   Atomic.set st.activity `Resting;
   let result =
@@ -265,7 +273,7 @@ let rest_on_wait c st (wait : Sync_source.blocking_wait) target =
   update_figures st (fun figures ->
       {
         figures with
-        resting = figures.resting +. (Duppy.time () -. started);
+        resting = Time.(figures.resting + (now () - started));
         rests = figures.rests + 1;
       });
   if result = `Ended then begin
@@ -283,21 +291,22 @@ let rest_on_wait c st (wait : Sync_source.blocking_wait) target =
 let rest_until c st target =
   let { time_source; offset } = Atomic.get st.pace in
   match time_source.wait with
-    | `Timer delay -> rest_on_timer c st (fun () -> delay (target +. offset))
-    | `Blocking wait -> rest_on_wait c st wait (target +. offset)
+    | `Timer delay ->
+        rest_on_timer c st (fun () -> delay Time.(target + offset))
+    | `Blocking wait -> rest_on_wait c st wait Time.(target + offset)
 
 (* Returns the figures since the last warning, and starts a new span. *)
 let mark_warning st =
   let life = Atomic.get st.life in
   let since_last = span_figures st.warning life in
-  restart_span st.warning ~mark:life ~since:(Duppy.time ());
+  restart_span st.warning ~mark:life ~since:(Time.now ());
   since_last
 
 (* Moves the stream to the current time after too much lateness, and resets the
    animated sources. *)
 let reset c st ~lateness =
   let ticks_before = Atomic.get st.ticks in
-  let ticks_after = int_of_float (floor (now st /. st.frame_duration)) in
+  let ticks_after = Time.to_count ~rate:st.main_rate (now st) / st.frame_size in
   Atomic.set st.ticks ticks_after;
   update_figures st (fun figures ->
       { figures with resets = figures.resets + 1 });
@@ -313,20 +322,21 @@ let reset c st ~lateness =
 (* Rests when the stream leads by the latency, and warns or resets when it is
    late; returns whether the clock rested. *)
 let rest_or_lateness c st =
-  let now = now st in
+  let current = now st in
   let target = stream_time st in
-  if now < target then
-    target -. now >= latency st
+  if Time.(current < target) then
+    Time.(target - current >= latency st)
     && begin
       rest_until c st target;
       true
     end
   else begin
-    let lateness = now -. target in
-    if lateness >= max_latency st then reset c st ~lateness
+    let lateness = Time.(current - target) in
+    if Time.(lateness >= max_latency st) then reset c st ~lateness
     else if
-      lateness >= conf_log_delay_threshold#get
-      && Duppy.time () -. st.warning.since >= conf_log_delay#get
+      Time.(lateness >= of_seconds conf_log_delay_threshold#get)
+      && elapsed ~at:(Time.now ()) st.warning.since
+           (Time.of_seconds conf_log_delay#get)
     then emit c (Latency_warning { lateness; since_last = mark_warning st });
     false
   end
@@ -334,13 +344,13 @@ let rest_or_lateness c st =
 (* Releases the worker of a task that kept it for a time box. *)
 let time_box c st =
   match Atomic.get st.animator with
-    | Some (`Task, _) when Duppy.time () -. st.worker_since >= conf_time_box#get
-      ->
+    | Some (`Task, _)
+      when Time.(now () - st.worker_since >= of_seconds conf_time_box#get) ->
         let spent = park c st `Release in
         update_figures st (fun figures ->
             {
               figures with
-              released = figures.released +. spent;
+              released = Time.(figures.released + spent);
               releases = figures.releases + 1;
             })
     (* A clock thread shares its domain's runtime lock with a scheduler
@@ -351,8 +361,8 @@ let time_box c st =
 (* An unsynced clock with nothing ready waits a frame before ticking again:
    the sources that need a tick to become ready still get one. *)
 let rest_while_idle c st =
-  let until = Duppy.time () +. st.frame_duration in
-  rest_on_timer c st (fun () -> until -. Duppy.time ())
+  let until = Time.(now () + of_count ~rate:st.main_rate st.frame_size) in
+  rest_on_timer c st (fun () -> Time.(until - now ()))
 
 (* After a tick: rest, handle lateness, or give the worker a turn. *)
 let between_ticks c st =

@@ -50,9 +50,6 @@ let deps =
     dep "oss" "liquidsoap_oss" ~build_config:"oss";
     dep "portaudio" "liquidsoap_portaudio" ~build_config:"portaudio";
     dep "ndi" "liquidsoap_ndi" ~requires:"ctypes-foreign";
-    (* The opam package is posix-time2; the module prefix is posix_time. *)
-    dep "posix_time" "liquidsoap_posix_time" ~requires:"posix-time2"
-      ~build_config:"posix_time2";
     dep "prometheus" "liquidsoap_prometheus" ~build_config:"prometheus";
     dep "pulseaudio" "liquidsoap_pulseaudio" ~build_config:"pulseaudio";
     dep "samplerate" "liquidsoap_samplerate" ~build_config:"samplerate";

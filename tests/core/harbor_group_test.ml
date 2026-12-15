@@ -156,7 +156,7 @@ let raising_flush () =
    that no data wakes its group. *)
 let idle_deadline () =
   let group = Group.create ~log ~timeout:30. () in
-  let idle = probe ~deadline:(Listener.now () +. 0.2) ~group 20 in
+  let idle = probe ~deadline:Duppy.Time.(now () + of_seconds 0.2) ~group 20 in
   assert (
     Group.publish group
       {

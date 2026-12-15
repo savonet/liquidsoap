@@ -10,7 +10,10 @@ let run_status c st =
     Status.animator =
       (match Atomic.get st.animator with
         | Some (animator, "lease") ->
-            Some (animator, Printf.sprintf "lease: %.01fs" (lease_left st))
+            Some
+              ( animator,
+                Printf.sprintf "lease: %.01fs" (Time.to_seconds (lease_left st))
+              )
         | animator -> animator);
     sync =
       Option.map

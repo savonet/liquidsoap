@@ -57,26 +57,27 @@ let teardown member =
           []);
     }
 
-let serve t ~scratch ~now member =
+let serve t ~scratch ~at member =
   let listener = member.listener in
   try
     (match Listener.deadline listener with
-      | Some deadline when now >= deadline && not (Listener.is_closed listener)
-        ->
+      | Some deadline
+        when Duppy.Time.(at >= deadline) && not (Listener.is_closed listener) ->
           t.log#info "Listener %s reached its time limit"
             (Listener.info listener).peer;
           Listener.mark_closed listener
       | _ -> ());
     if (not (Listener.is_closed listener)) && member.pending () then (
       if Listener.owed_nothing listener then
-        Listener.set_last_progress listener now;
+        Listener.set_last_progress listener at;
       let sent = Listener.bytes_sent listener in
       member.flush ~scratch;
       if Listener.bytes_sent listener > sent then
-        Listener.set_last_progress listener now;
+        Listener.set_last_progress listener at;
       if
         (not (Listener.is_closed listener))
-        && now -. Listener.last_progress listener > t.timeout
+        && Duppy.Time.(
+             at - Listener.last_progress listener > of_seconds t.timeout)
       then (
         t.log#info "Listener %s timed out (no progress for %.02fs)"
           (Listener.info listener).peer t.timeout;
@@ -162,8 +163,8 @@ and pass t =
         ~finally:(fun () -> Mutex.unlock t.lock)
         (fun () ->
           let scratch = Domain.DLS.get scratch in
-          let now = Listener.now () in
-          List.iter (serve t ~scratch ~now) (Atomic.get t.members);
+          let at = Duppy.Time.now () in
+          List.iter (serve t ~scratch ~at) (Atomic.get t.members);
           let removed = remove_closed t in
           let next =
             List.fold_left
@@ -173,7 +174,9 @@ and pass t =
                 match next with
                   | `Wake -> `Wake
                   | _ when not owed -> next
-                  | _ when Listener.last_progress m.listener >= now -> `Wake
+                  | _ when Duppy.Time.(Listener.last_progress m.listener >= at)
+                    ->
+                      `Wake
                   | _ -> `Retry)
               `Idle (Atomic.get t.members)
           in
@@ -196,7 +199,7 @@ let publish t member =
     Mutex.protect t.lock (fun () ->
         if t.stopping then false
         else (
-          Listener.set_last_progress member.listener (Listener.now ());
+          Listener.set_last_progress member.listener (Duppy.Time.now ());
           Listener.hold_socket member.listener;
           Atomic.set t.members (member :: Atomic.get t.members);
           true))
@@ -208,7 +211,9 @@ let publish t member =
     Option.iter
       (fun deadline ->
         add_task
-          ~delay:(max 0. (deadline -. Listener.now ()))
+          ~delay:
+            (Float.max 0.
+               (Duppy.Time.to_seconds Duppy.Time.(deadline - now ())))
           (fun () -> wake t))
       (Listener.deadline member.listener));
   published
@@ -218,10 +223,10 @@ let stop t =
     Mutex.protect t.lock (fun () ->
         t.stopping <- true;
         let scratch = Domain.DLS.get scratch in
-        let now = Listener.now () in
+        let at = Duppy.Time.now () in
         List.iter
           (fun m ->
-            serve t ~scratch ~now m;
+            serve t ~scratch ~at m;
             Listener.mark_closed m.listener)
           (Atomic.get t.members);
         remove_closed t)

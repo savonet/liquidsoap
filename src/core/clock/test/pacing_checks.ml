@@ -1,33 +1,35 @@
 open Harness
 
 let wait_until ?(timeout = 5.) condition =
-  let deadline = Duppy.time () +. timeout in
-  while (not (condition ())) && Duppy.time () < deadline do
+  let deadline = Time.(now () + of_seconds timeout) in
+  while (not (condition ())) && Time.(now () < deadline) do
     Thread.delay 0.002
   done;
   condition ()
 
 let use_time_source (time_source : Clock.Sync_source.time_source) =
-  Hashtbl.replace Clock.Sync_source.time_sources time_source.label time_source;
-  Clock.Settings.conf_preferred#set time_source.label
+  Atomic.set Clock.Sync_source.default time_source
 
 (* The timer answers a short delay until the test moves [now]: the clock then
    reads the time again, as it must after every rest. *)
 let manual_time () =
-  let now = Atomic.make 0. in
+  let current = Atomic.make Time.zero in
   let time_source =
     {
-      Clock.Sync_source.label = "manual";
-      now = (fun () -> Atomic.get now);
+      Clock.Sync_source.now = (fun () -> Atomic.get current);
       wait =
-        `Timer (fun target -> if Atomic.get now >= target then 0. else 0.001);
+        `Timer
+          (fun target ->
+            if Time.(Atomic.get current >= target) then Time.zero
+            else Time.of_seconds 0.001);
     }
   in
   use_time_source time_source;
-  now
+  current
 
 let real_time () = use_time_source Clock.Sync_source.builtin
-let stream clock = Option.value ~default:0. (Clock.time clock)
+let stream clock = Option.value ~default:Time.zero (Clock.time clock)
+let at seconds = Time.of_seconds seconds
 let ticks clock = Option.value ~default:0 (Clock.ticks clock)
 let figures clock = (Option.get (run clock)).statistics.life
 
@@ -65,26 +67,27 @@ let paced () =
   check "a paced clock that is ahead rests"
     (wait_until (fun () -> settled clock));
   check "a paced clock produces at most the latency plus a frame ahead"
-    (ticks clock >= 1 && stream clock <= latency +. frame_duration +. 1e-9);
+    (ticks clock >= 1 && Time.(stream clock <= at latency + frame_time));
   check "a clock that rests is animated by a task" (animator clock = Some `Task);
-  Atomic.set now 10.;
-  check "a late clock catches up" (wait_until (fun () -> stream clock >= 10.));
+  Atomic.set now (at 10.);
+  check "a late clock catches up"
+    (wait_until (fun () -> Time.(stream clock >= at 10.)));
   ignore (wait_until (fun () -> settled clock));
   check "a paced clock does not drift from its time source"
-    (stream clock <= 10. +. latency +. frame_duration +. 1e-9);
+    Time.(stream clock <= at 10. + at latency + frame_time);
   check "lateness at the log threshold logs one warning per log period"
     (count clock is_warning = 1 && count clock is_reset = 0);
-  Atomic.set now 200.;
+  Atomic.set now (at 200.);
   check "lateness at the maximum resets the clock"
     (wait_until (fun () -> count clock is_reset = 1));
   check "a reset sets the ticks to floor (now / frame duration)"
     (List.exists
        (function
          | Clock.Event.Latency_reset { ticks_after } ->
-             ticks_after = int_of_float (floor (200. /. frame_duration))
+             ticks_after = ticks_in (at 200.)
          | _ -> false)
        (events_of clock)
-    && stream clock >= 200.);
+    && Time.(stream clock >= at 200.));
   check "a reset resets every animated source" (output#resets = 1);
   stop clock;
   check "a stopped clock task is wound down" (is_stopped clock `Requested)
@@ -100,10 +103,10 @@ let device_paced ~tasks () =
   Clock.Settings.conf_task#set tasks;
   let clock = started ~id:"device" [device_output ()] in
   ignore (wait_until (fun () -> ticks clock > 2));
-  let ticks_before = ticks clock and started_at = Duppy.time () in
+  let ticks_before = ticks clock and started_at = Time.now () in
   Thread.delay 1.;
-  let produced = float (ticks clock - ticks_before) *. frame_duration in
-  let elapsed = Duppy.time () -. started_at in
+  let produced = Time.to_seconds (ticks_time (ticks clock - ticks_before)) in
+  let elapsed = seconds_since started_at in
   let label fmt =
     Printf.ksprintf
       (fun text ->
@@ -172,16 +175,16 @@ let changing_animator () =
   let clock = started ~id:"changing" [source `Output; pacer] in
   ignore (wait_until (fun () -> settled clock));
   pacer#set_sync (Some (Clock.Sync_source.generic ~name:"generic"));
-  Atomic.set now 1.;
+  Atomic.set now (at 1.);
   check "a generic sync source is followed and changes nothing to the pacing"
     (wait_until (fun () -> Clock.self_sync clock)
     && wait_until (fun () -> settled clock)
     && animator clock = Some `Task
-    && stream clock <= 1. +. latency +. frame_duration +. 1e-9);
+    && Time.(stream clock <= at 1. + at latency + frame_time));
   let before = ticks clock in
   pacer#set_on_animate (fun () -> Thread.delay frame_duration);
   pacer#set_sync (Some (Clock.Sync_source.make ~name:"card" `Self_paced));
-  Atomic.set now 2.;
+  Atomic.set now (at 2.);
   check "a blocking sync source that joins moves the clock to a thread"
     (wait_until (fun () -> animator clock = Some `Thread));
   ignore (wait_until (fun () -> ticks clock > before + 20));
@@ -192,7 +195,7 @@ let changing_animator () =
   ignore (wait_until (fun () -> settled clock));
   let lateness = Option.get (lateness clock) in
   check "a switch leaves the clock neither late nor ahead"
-    (lateness <= 1e-9 && lateness >= -.(latency +. frame_duration +. 1e-9));
+    Time.(lateness <= zero && zero - lateness <= at latency + frame_time);
   check "ticks are continuous across the changes, with no error and no reset"
     (ticks clock > before + 20
     && Clock.started clock
@@ -213,12 +216,12 @@ let repeated_moves () =
   let clock = started ~id:"moving" [output; pacer] in
   pacer#set_on_animate (fun () ->
       let ticks = ticks clock in
-      Atomic.set now (float (ticks + 1) *. frame_duration);
+      Atomic.set now (ticks_time (ticks + 1));
       pacer#set_sync (if ticks mod 2 = 0 then Some card else None));
-  let started_at = Duppy.time () in
+  let started_at = Time.now () in
   let moved () = (figures clock).animator_changes >= moves in
   let done_moving = wait_until ~timeout:60. moved in
-  let spent = Duppy.time () -. started_at in
+  let spent = seconds_since started_at in
   stop clock;
   let ticks =
     List.fold_left
@@ -367,7 +370,8 @@ let flap () =
   check
     "a source that returns within the thread lease is logged as a flap, once"
     (match flaps clock with
-      | [(gap, logged)] -> gap > 0.1 && gap <= lease && logged = lease
+      | [(gap, logged)] ->
+          Time.(gap > at 0.1 && gap <= at lease && equal logged (at lease))
       | _ -> false);
   for _ = 1 to 4 do
     leave ();
@@ -383,10 +387,10 @@ let flap () =
   check "a clock in its lease is on a thread and says how long is left"
     (on_thread ()
     && String.starts_with ~prefix:"lease: " (animator_reason clock));
-  let ticks_before = ticks clock and started_at = Duppy.time () in
+  let ticks_before = ticks clock and started_at = Time.now () in
   Thread.delay 0.2;
-  let produced = float (ticks clock - ticks_before) *. frame_duration in
-  let elapsed = Duppy.time () -. started_at in
+  let produced = Time.to_seconds (ticks_time (ticks clock - ticks_before)) in
+  let elapsed = seconds_since started_at in
   check
     (Printf.sprintf
        "during a lease the clock rests in real time: %.02fs in %.02fs" produced
@@ -462,15 +466,16 @@ let failing ~tasks () =
   Clock.Settings.conf_task#set true
 
 (* The double of an audio server: its time is the stream it has consumed, and
-   a wait ends one period before its target. *)
+   a wait ends one period before its target. It counts periods, as the clock
+   counts ticks, so that both read the same time. *)
 let server () =
   let m = Mutex.create () and c = Condition.create () in
-  let consumed = ref 0. and ended = ref false in
+  let consumed = ref 0 and ended = ref false in
   let locked fn = Mutex.protect m fn in
   let until ~interrupted target =
     locked (fun () ->
         while
-          !consumed +. frame_duration < target -. 1e-9
+          Time.compare (ticks_time (!consumed + 1)) target < 0
           && (not !ended)
           && not (interrupted ())
         do
@@ -481,8 +486,8 @@ let server () =
   let interrupt () = locked (fun () -> Condition.broadcast c) in
   let time_source =
     {
-      Clock.Sync_source.label = "server";
-      now = (fun () -> locked (fun () -> !consumed));
+      Clock.Sync_source.now =
+        (fun () -> locked (fun () -> ticks_time !consumed));
       wait = `Blocking { until; interrupt };
     }
   in
@@ -491,14 +496,14 @@ let server () =
       (`Timed
          {
            time_source = Some time_source;
-           latency = Some 0.;
-           max_latency = Some 0.5;
+           latency = Some Time.zero;
+           max_latency = Some (at 0.5);
          })
   in
   let advance periods =
     for _ = 1 to periods do
       locked (fun () ->
-          consumed := !consumed +. frame_duration;
+          incr consumed;
           Condition.broadcast c);
       Thread.delay 0.002
     done
@@ -544,19 +549,23 @@ let unsynced_and_due_task () =
     List.init workers (fun _ -> started ~sync:`Unsynced [source `Output])
   in
   Thread.delay 0.1;
-  let ran = Atomic.make 0. in
-  let submitted = Duppy.time () in
+  let ran = Atomic.make None in
+  let submitted = Time.now () in
   Scheduler.Task.add
     {
       Duppy.Task.priority = `Blocking;
       events = [`Delay 0.2];
       handler =
         (fun _ ->
-          Atomic.set ran (Duppy.time ());
+          Atomic.set ran (Some (Time.now ()));
           []);
     };
-  ignore (wait_until (fun () -> Atomic.get ran > 0.));
-  let delay = Atomic.get ran -. submitted in
+  ignore (wait_until (fun () -> Atomic.get ran <> None));
+  let delay =
+    match Atomic.get ran with
+      | Some ran -> Time.(to_seconds (ran - submitted))
+      | None -> infinity
+  in
   check
     (Printf.sprintf
        "K12: with %d unsynced clocks, a task due in 0.2s runs after %.03fs"
@@ -573,7 +582,7 @@ let breakdown () =
   Clock.on_event (fun (event : Clock.Event.event) ->
       match event.kind with
         | Latency_warning { since_last } when event.clock = "slow.clock" ->
-            warnings := (Duppy.time (), since_last) :: !warnings
+            warnings := (Time.now (), since_last) :: !warnings
         | _ -> ());
   attach clock slow;
   Clock.start ~force:true clock;
@@ -581,10 +590,12 @@ let breakdown () =
     (wait_until ~timeout:10. (fun () -> List.length !warnings >= 2));
   (match !warnings with
     | (last, figures) :: (previous, _) :: _ ->
-        let span = last -. previous in
+        let span = Time.(to_seconds (last - previous)) in
         let accounted =
-          figures.producing +. figures.resting +. figures.released
-          +. figures.no_worker
+          Time.(
+            to_seconds
+              (figures.producing + figures.resting + figures.released
+             + figures.no_worker))
         in
         check
           (Printf.sprintf

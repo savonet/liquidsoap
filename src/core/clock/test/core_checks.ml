@@ -26,7 +26,7 @@ let lifecycle () =
   check "each tick adds exactly one to the tick count"
     (Clock.ticks clock = Some 7);
   check "stream time is ticks times the frame duration, exactly"
-    (Clock.time clock = Some (7. *. frame_duration));
+    (Option.equal Time.equal (Clock.time clock) (Some (ticks_time 7)));
   let order = ref [] in
   Clock.after_tick clock (fun () -> order := "after" :: !order);
   Clock.on_tick clock (fun () -> order := "on" :: !order);

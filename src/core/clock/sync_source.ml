@@ -3,21 +3,25 @@ type blocking_wait = {
   (* Waits for a target time, and tells whether it came, the time source ended,
      or the wait was interrupted. *)
   until :
-    interrupted:(unit -> bool) -> float -> [ `Due | `Ended | `Interrupted ];
+    interrupted:(unit -> bool) ->
+    Duppy.Time.t ->
+    [ `Due | `Ended | `Interrupted ];
   interrupt : unit -> unit;
 }
 
 (* How a clock rests on a time source: [`Timer] gives the delay left until a
    target time, [`Blocking] waits by itself. *)
-type wait = [ `Timer of float -> float | `Blocking of blocking_wait ]
-type time_source = { label : string; now : unit -> float; wait : wait }
+type wait =
+  [ `Timer of Duppy.Time.t -> Duppy.Time.t | `Blocking of blocking_wait ]
+
+type time_source = { now : unit -> Duppy.Time.t; wait : wait }
 
 (* A sync source the clock rests on: its own time source and latency limits,
    each defaulting to the clock's. *)
 type timed = {
   time_source : time_source option;
-  latency : float option;
-  max_latency : float option;
+  latency : Duppy.Time.t option;
+  max_latency : Duppy.Time.t option;
 }
 
 (* [`Self_paced] takes real time to produce data, so the clock never rests;
@@ -57,26 +61,8 @@ let string_of_pacing = function
 (* The time source over the scheduler's time, always present. *)
 let builtin =
   {
-    label = "ocaml";
-    now = Duppy.time;
-    wait = `Timer (fun target -> target -. Duppy.time ());
+    now = Duppy.Time.now;
+    wait = `Timer (fun target -> Duppy.Time.(target - now ()));
   }
 
-let of_liq_time (module Time : Liq_time.T) =
-  let now () = Time.to_float (Time.time ()) in
-  {
-    label = Time.implementation;
-    now;
-    wait = `Timer (fun target -> target -. now ());
-  }
-
-let time_sources : (string, time_source) Hashtbl.t = Hashtbl.create 2
-let () = Hashtbl.replace time_sources builtin.label builtin
-
-(* Finds a time source by label, among the registered ones and the [Liq_time]
-   implementations. *)
-let find_time_source name =
-  match Hashtbl.find_opt time_sources name with
-    | Some time_source -> Some time_source
-    | None ->
-        Option.map of_liq_time (Hashtbl.find_opt Liq_time.implementations name)
+let default = Atomic.make builtin

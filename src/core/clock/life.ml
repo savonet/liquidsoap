@@ -47,28 +47,16 @@ let cannot_start ~force c =
   then Some `No_output
   else None
 
-(* The preferred time source, or the built-in one with a log line when the
-   preferred one is absent. *)
-let default_time_source c =
-  let wanted = conf_preferred#get in
-  match Sync_source.find_time_source wanted with
-    | Some time_source -> time_source
-    | None ->
-        let used = Sync_source.builtin.label in
-        emit c
-          (if conf_preferred#get_d = Some wanted then Time_source { used }
-           else Unknown_time_source { wanted; used });
-        Sync_source.builtin
-
-let slowest () = { duration = 0.; culprit = None }
+let slowest () = { duration = Time.zero; culprit = None }
 let new_span since = { mark = no_figures; since; longest = slowest () }
 
 (* The state of a new run, with its stream anchored at the current time. *)
 let new_streaming ~force c =
-  let default_time_source = default_time_source c in
-  let real_time = Duppy.time () in
+  let default_time_source = Atomic.get Sync_source.default in
+  let real_time = Time.now () in
   {
-    frame_duration = Lazy.Mutexed.force Frame.duration;
+    frame_size = Lazy.Mutexed.force Frame.size;
+    main_rate = Lazy.Mutexed.force Frame.main_rate;
     forced = force;
     default_time_source;
     ticks = Atomic.make 0;
@@ -108,9 +96,9 @@ let new_streaming ~force c =
     last_unblocked = None;
     leased = false;
     worker_since = real_time;
-    last_long_tick = neg_infinity;
-    warning = new_span neg_infinity;
-    window = new_span real_time;
+    last_long_tick = None;
+    warning = new_span None;
+    window = new_span (Some real_time);
   }
 
 (* Runs and clears one-shot callbacks, in registration order. *)
@@ -122,7 +110,7 @@ let take_callbacks callbacks =
     (List.rev (Atomic.exchange callbacks []))
 
 let note_slowest slowest ~duration ~name =
-  if duration > slowest.duration then begin
+  if Time.(duration > slowest.duration) then begin
     slowest.duration <- duration;
     slowest.culprit <- name
   end
@@ -131,18 +119,18 @@ let note_slowest slowest ~duration ~name =
    times both. *)
 let animate c st ~tick_slowest ?(after = ignore) (source : source) member =
   if not (Atomic.get member.removed) then begin
-    let started = Duppy.time () in
+    let started = Time.now () in
     source_error c st source (fun () ->
         Option.iter (fun (a : active) -> a#output) (active source);
         after source);
     note_slowest tick_slowest
-      ~duration:(Duppy.time () -. started)
+      ~duration:Time.(now () - started)
       ~name:(Some source#id)
   end
 
 (* Closes the statistics window once it is full. *)
 let roll_window st real_time =
-  if real_time -. st.window.since >= window_length then begin
+  if elapsed ~at:real_time st.window.since window_length then begin
     let life = Atomic.get st.life in
     Atomic.set st.recent (Some (span_figures st.window life));
     restart_span st.window ~mark:life ~since:real_time
@@ -150,17 +138,17 @@ let roll_window st real_time =
 
 (* Adds a finished tick to the figures, and logs a long one. *)
 let update_statistics c st ~started ~tick_slowest =
-  let real_time = Duppy.time () in
-  let duration = real_time -. started in
+  let real_time = Time.now () in
+  let duration = Time.(real_time - started) in
   let name = tick_slowest.culprit in
   note_slowest st.warning.longest ~duration ~name;
   note_slowest st.window.longest ~duration ~name;
   update_figures st (fun figures ->
-      let longest = duration > figures.longest_tick in
+      let longest = Time.(duration > figures.longest_tick) in
       {
         figures with
         ticks = figures.ticks + 1;
-        producing = figures.producing +. duration;
+        producing = Time.(figures.producing + duration);
         longest_tick = (if longest then duration else figures.longest_tick);
         slowest_source = (if longest then name else figures.slowest_source);
       });
@@ -171,12 +159,13 @@ let update_statistics c st ~started ~tick_slowest =
       | _ -> false
   in
   if
-    duration > conf_time_box#get
+    Time.(duration > of_seconds conf_time_box#get)
     && (Atomic.get st.life).ticks > 1
     && (not waits_in_tick)
-    && real_time -. st.last_long_tick >= conf_log_delay#get
+    && elapsed ~at:real_time st.last_long_tick
+         (Time.of_seconds conf_log_delay#get)
   then begin
-    st.last_long_tick <- real_time;
+    st.last_long_tick <- Some real_time;
     emit c (Long_tick { duration; slowest_source = name })
   end
 
@@ -348,7 +337,7 @@ let produce c st ~tick_slowest =
 (* One tick. The two outer phases reach the sub-clocks, which produce only when
    a source of this clock ticks them during [produce]. *)
 let run_tick c st =
-  let started = Duppy.time () in
+  let started = Time.now () in
   Atomic.set st.activity (`Ticking started);
   let tick_slowest = slowest () in
   st.any_ready <- false;
@@ -381,7 +370,7 @@ let has_work c st =
 (* The body of a clock's animator: ticks until the clock stops or runs out of
    work, then winds it down. *)
 let loop c st () =
-  st.worker_since <- Duppy.time ();
+  st.worker_since <- Time.now ();
   (try
      while running c && has_work c st do
        run_tick c st;

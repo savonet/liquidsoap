@@ -132,7 +132,7 @@ let global_stop = Atomic.make false
 
 (* Set at application start; before it only a forced start succeeds. *)
 let application_started = Atomic.make false
-let window_length = 10.
+let window_length = Time.of_seconds 10.
 let get = Unifier.deref
 
 (* The handle a clock made for itself: it follows merges like any other. *)
@@ -161,7 +161,10 @@ let streaming c =
 
 let clock_id c = Option.map fst (Atomic.get c.id)
 let running c = state c = `Started && not (Atomic.get global_stop)
-let stream_time st = float (Atomic.get st.ticks) *. st.frame_duration
+
+(* Recomputed from the tick count every time: rounding never accumulates. *)
+let stream_time st =
+  Time.of_count ~rate:st.main_rate (Atomic.get st.ticks * st.frame_size)
 
 (** The registry never keeps a stopped clock alive: [waiting] is weak, and a
     collected clock leaves it through [dead], since a finaliser cannot lock. *)
@@ -368,18 +371,26 @@ let measures c st =
 (* The time source's reading, on the stream's time scale. *)
 let now st =
   let pace = Atomic.get st.pace in
-  pace.time_source.now () -. pace.offset
+  Time.(pace.time_source.now () - pace.offset)
 
 let lateness c st =
-  if measures c st then Some (now st -. stream_time st) else None
+  if measures c st then begin
+    let current = now st in
+    Some Time.(current - stream_time st)
+  end
+  else None
+
+(* Whether [span] has passed at [at] since [since]; always after [None]. *)
+let elapsed ~at since span =
+  match since with None -> true | Some since -> Time.(at - since >= span)
 
 let span_figures span figures =
   figures_since ~slowest:span.longest span.mark figures
 
 let restart_span span ~mark ~since =
   span.mark <- mark;
-  span.since <- since;
-  span.longest.duration <- 0.;
+  span.since <- Some since;
+  span.longest.duration <- Time.zero;
   span.longest.culprit <- None
 
 let recent_figures st =
@@ -413,19 +424,19 @@ let quietly c what fn =
 let latency st =
   match (Atomic.get st.pace).followed with
     | Some { pacing = `Timed { latency = Some latency } } -> latency
-    | _ -> conf_latency#get
+    | _ -> Time.of_seconds conf_latency#get
 
 let max_latency st =
   match (Atomic.get st.pace).followed with
     | Some { pacing = `Timed { max_latency = Some max_latency } } -> max_latency
-    | _ -> conf_max_latency#get
+    | _ -> Time.of_seconds conf_max_latency#get
 
 (* How much of the clock's thread lease is left: spec/pacing.md §8. *)
 let lease_left st =
   match st.unblocked_at with
     | Some since when st.leased ->
-        Float.max 0. (conf_thread_lease#get -. (Duppy.time () -. since))
-    | _ -> 0.
+        Time.(max zero (of_seconds conf_thread_lease#get - (now () - since)))
+    | _ -> Time.zero
 
 let update_figures st (fn : figures -> figures) =
   Atomic.set st.life (fn (Atomic.get st.life))

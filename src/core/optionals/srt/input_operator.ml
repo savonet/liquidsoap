@@ -205,7 +205,7 @@ class input ~params ~read_timeout ~max ~self_sync ~dump ~content_type ~autostart
 
     method private wait_for_data =
       let deadline =
-        Option.map (fun t -> Unix.gettimeofday () +. t) read_timeout
+        Option.map (fun t -> Duppy.Time.(now () + of_seconds t)) read_timeout
       in
       let rec wait () =
         if Generator.length self#buffer < self#frame_size && Atomic.get pacing
@@ -215,8 +215,8 @@ class input ~params ~read_timeout ~max ~self_sync ~dump ~content_type ~autostart
                 Clock.Parker.park_thread parker;
                 wait ()
             | Some deadline ->
-                let left = deadline -. Unix.gettimeofday () in
-                if left > 0. then (
+                let left = Duppy.Time.(deadline - now ()) in
+                if Duppy.Time.(left > zero) then (
                   Clock.Parker.park_thread ~delay:left parker;
                   wait ()))
       in

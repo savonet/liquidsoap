@@ -1,7 +1,7 @@
 (library
  (name duppy)
  (public_name duppy)
- (libraries unix threads.posix re stdlib_utils)
+ (libraries unix threads.posix runtime_events re stdlib_utils)
  (foreign_stubs
   (language c)
   (names duppy_core duppy_stubs)

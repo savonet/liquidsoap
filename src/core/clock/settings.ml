@@ -1,3 +1,5 @@
+module Time = Duppy.Time
+
 let log = Log.make ["clock"]
 let scheduler = Scheduler.raw
 let conf = Dtools.Conf.void ~p:(Configure.conf#plug "clock") "Clock settings"
@@ -20,10 +22,6 @@ let conf_log_delay_threshold =
   Dtools.Conf.float
     ~p:(conf#plug "log_delay_threshold")
     ~d:0.2 "Lateness below which no latency warning is logged, in seconds."
-
-let conf_preferred =
-  Dtools.Conf.string ~p:(conf#plug "preferred") ~d:"posix"
-    "Preferred time source. One of: \"posix\" or \"ocaml\"."
 
 let conf_task =
   Dtools.Conf.bool ~p:(conf#plug "task") ~d:true

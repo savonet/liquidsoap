@@ -27,6 +27,22 @@ let frame_duration =
   Frame_settings.lazy_config_eval := true;
   Lazy.Mutexed.force Frame.duration
 
+module Time = Duppy.Time
+
+(* Stream time after [n] ticks, as the clock computes it. *)
+let ticks_time n =
+  Time.of_count
+    ~rate:(Lazy.Mutexed.force Frame.main_rate)
+    (n * Lazy.Mutexed.force Frame.size)
+
+let frame_time = ticks_time 1
+
+(* Whole ticks in a span of stream time. *)
+let ticks_in span =
+  Time.to_count ~rate:(Lazy.Mutexed.force Frame.main_rate) span
+  / Lazy.Mutexed.force Frame.size
+
+let seconds_since started = Time.(to_seconds (now () - started))
 let events_m = Mutex.create ()
 let events : Clock.Event.event list ref = ref []
 
