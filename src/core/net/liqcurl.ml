@@ -138,12 +138,92 @@ let parse_http_answer ~pos s =
     | _ -> fail ~pos "Unknown error"
 
 let should_stop _ _ _ _ = Atomic.get interrupt
+let max_redirects = 10
+let credential_headers = ["authorization"; "cookie"]
+let log = Log.make ["http"]
 
-let rec http_request ?headers ?http_version ~follow_redirect ~timeout ~url
-    ~request ~on_body_data ~pos () =
+let conf_http =
+  Dtools.Conf.void ~p:(Configure.conf#plug "http") "Settings for HTTP requests"
+
+let conf_allow_insecure_https_redirect =
+  Dtools.Conf.bool ~d:false
+    ~p:(conf_http#plug "allow_insecure_https_redirect")
+    "Follow redirects from an `https` URL to a plain `http` one. The \
+     redirected request and its response then travel unencrypted."
+
+type origin = {
+  scheme : string option;
+  host : string option;
+  port : int option;
+}
+
+let scheme url =
+  Option.map String.lowercase_ascii (Uri.scheme (Uri.of_string url))
+
+let default_port = function
+  | "http" -> Some 80
+  | "https" -> Some 443
+  | _ -> None
+
+let origin url =
+  let uri = Uri.of_string url in
+  let scheme = scheme url in
+  let port =
+    match Uri.port uri with
+      | Some port -> Some port
+      | None -> Option.bind scheme default_port
+  in
+  { scheme; host = Option.map String.lowercase_ascii (Uri.host uri); port }
+
+let without_userinfo url =
+  Uri.to_string (Uri.with_userinfo (Uri.of_string url) None)
+
+let is_credential_header (name, _) =
+  List.mem (String.lowercase_ascii name) credential_headers
+
+(* Credentials meant for one origin never reach another, whatever host,
+   scheme or port the redirect names. The proxy is the same for every hop, so
+   [Proxy-Authorization] is kept. *)
+let redirect_headers ~from ~url headers =
+  if origin from = origin url then headers
+  else List.filter (fun header -> not (is_credential_header header)) headers
+
+let check_redirect ~pos ~redirects ~from url =
+  if redirects >= max_redirects then
+    fail ~pos
+      (Printf.sprintf "Too many redirects: more than %d, last one to %s"
+         max_redirects (without_userinfo url));
+  match (scheme from, scheme url) with
+    | Some "https", Some "http" when not conf_allow_insecure_https_redirect#get
+      ->
+        let message =
+          Printf.sprintf
+            "Refused redirect from https to plain http: %s. Set \
+             `settings.http.allow_insecure_https_redirect := true` to follow \
+             it."
+            (without_userinfo url)
+        in
+        log#important "%s" message;
+        fail ~pos message
+    | Some "https", Some "http" ->
+        log#important "Following redirect from https to plain http: %s"
+          (without_userinfo url)
+    | _, Some ("http" | "https") -> ()
+    | _ ->
+        fail ~pos
+          (Printf.sprintf
+             "Refused redirect to %s: only http and https are allowed"
+             (without_userinfo url))
+
+let rec perform_request ?headers ?http_version ~redirects ~follow_redirect
+    ~timeout ~url ~request ~on_body_data ~pos () =
   let connection = new Curl.handle in
   try
     connection#set_url url;
+    (* The library-level guard behind [check_redirect]. *)
+    if redirects > 0 then
+      Curl.set_protocols connection#handle
+        [Curl.CURLPROTO_HTTP; Curl.CURLPROTO_HTTPS];
     connection#set_useragent Http.user_agent;
     connection#set_httpversion
       (match http_version with
@@ -190,10 +270,16 @@ let rec http_request ?headers ?http_version ~follow_redirect ~timeout ~url
     connection#set_noprogress false;
     connection#perform;
     match connection#get_redirecturl with
-      | url when url <> "" && follow_redirect ->
+      | location when location <> "" && follow_redirect ->
+          (* curl reads a URL without scheme as http: its effective URL is the
+             one that names the origin. *)
+          let from = connection#get_effectiveurl in
+          check_redirect ~pos ~redirects ~from location;
           connection#cleanup;
-          http_request ?headers ?http_version ~follow_redirect ~timeout ~url
-            ~request ~on_body_data ~pos ()
+          perform_request
+            ?headers:(Option.map (redirect_headers ~from ~url:location) headers)
+            ?http_version ~redirects:(redirects + 1) ~follow_redirect ~timeout
+            ~url:location ~request ~on_body_data ~pos ()
       | _ ->
           let response_headers =
             Re.Pcre.split ~rex:(Re.Pcre.regexp "[\r]?\n")
@@ -225,3 +311,8 @@ let rec http_request ?headers ?http_version ~follow_redirect ~timeout ~url
     let bt = Printexc.get_raw_backtrace () in
     connection#cleanup;
     Printexc.raise_with_backtrace exn bt
+
+let http_request ?headers ?http_version ~follow_redirect ~timeout ~url ~request
+    ~on_body_data ~pos () =
+  perform_request ?headers ?http_version ~redirects:0 ~follow_redirect ~timeout
+    ~url ~request ~on_body_data ~pos ()

@@ -24,8 +24,7 @@ type request = Get | Post | Put | Head | Delete
 
 module Http = Liq_http
 
-let conf_http =
-  Dtools.Conf.void ~p:(Configure.conf#plug "http") "Settings for HTTP requests"
+let conf_http = Liqcurl.conf_http
 
 let conf_normalize_url =
   Dtools.Conf.bool ~d:true
@@ -88,7 +87,15 @@ let add_http_request ~base ~stream_body ~descr ~request name =
         ( "redirect",
           Lang.bool_t,
           Some (Lang.bool true),
-          Some "Perform redirections if needed." );
+          Some
+            (Printf.sprintf
+               "Follow redirections, up to %d and only to `http` or `https` \
+                URLs, never from `https` to `http` unless \
+                `settings.http.allow_insecure_https_redirect` is set. When a \
+                redirection leaves the requested scheme, host and port, the \
+                `Authorization` and `Cookie` headers are dropped. All other \
+                headers are sent to every redirection."
+               Liqcurl.max_redirects) );
         ( "timeout",
           Lang.nullable_t Lang.float_t,
           Some (Lang.float 10.),
