@@ -48,21 +48,28 @@ jobs:
       save_traces: ${{ steps.build_details.outputs.save_traces }}
       is_snapshot: ${{ steps.build_details.outputs.is_snapshot }}
       test_targets: ${{ steps.build_details.outputs.test_targets }}
+      liq_only: ${{ steps.build_details.outputs.liq_only }}
+      md_only: ${{ steps.build_details.outputs.md_only }}
       ocaml_version: ${{ steps.build_details.outputs.ocaml_version }}
       ocaml_ci_version: ${{ steps.build_details.outputs.ocaml_ci_version }}
       ocaml_docker_release_version: ${{ steps.build_details.outputs.ocaml_docker_release_version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - name: Get build details
         env:
           IS_FORK: ${{ github.event.pull_request.head.repo.fork == true }}
         run: .github/scripts/build-details.sh
         id: build_details
 
+  # Builds wait for the tests, which give the most information on a pull request.
+  # Those that cannot fail on a .liq-only change are skipped for one.
   build_no_depopts:
     uses: ./.github/workflows/build-no-depopts.yml
-    needs: build_details
+    needs: [build_details, run_tests]
+    if: needs.build_details.outputs.liq_only != 'true'
     with:
       ocaml_version: ${{ needs.build_details.outputs.ocaml_ci_version }}
       sha: ${{ github.sha }}
@@ -70,7 +77,7 @@ jobs:
 
   build_js:
     uses: ./.github/workflows/js.yml
-    needs: build_details
+    needs: [build_details, run_tests]
     with:
       ocaml_version: ${{ needs.build_details.outputs.ocaml_ci_version }}
       sha: ${{ github.sha }}
@@ -79,15 +86,41 @@ jobs:
   parsers:
     uses: ./.github/workflows/parsers.yml
 
+  # Needs no liquidsoap dependency: synced modules detect missing libraries.
+  lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup OCaml
+        uses: ocaml/setup-ocaml@ff66428f72b64472e749b22e0ad4dded4b2ddca6 # v3.9.1
+        with:
+          ocaml-compiler: 5.5.x
+          opam-pin: false
+          opam-depext: false
+      - name: Install dune and ocamlformat
+        run: opam install dune ocamlformat=0.28.1
+      - name: Set PY env variable.
+        run: echo "PY=$(python -VV | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Restore pre-commit cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit|${{ env.PY }}|${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Run pre-commit
+        uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
+
   build_opam:
     uses: ./.github/workflows/build-opam.yml
-    needs: build_details
+    needs: [build_details, run_tests]
     with:
       pin_synced: ${{ needs.build_details.outputs.pin_synced }}
 
+  # Builds wait on this job, so skipping it skips them too.
   run_tests:
     uses: ./.github/workflows/tests.yml
     needs: build_details
+    if: needs.build_details.outputs.md_only != 'true'
     with:
       ocaml_version: ${{ needs.build_details.outputs.ocaml_ci_version }}
       sha: ${{ github.sha }}
@@ -100,7 +133,8 @@ jobs:
 
   build_posix:
     uses: ./.github/workflows/build-posix.yml
-    needs: build_details
+    needs: [build_details, run_tests]
+    if: needs.build_details.outputs.liq_only != 'true'
     with:
       sha: ${{ github.sha }}
       branch: ${{ needs.build_details.outputs.branch }}
@@ -120,7 +154,7 @@ jobs:
 
   build_win32:
     uses: ./.github/workflows/build-win32.yml
-    needs: build_details
+    needs: [build_details, run_tests]
     with:
       ocaml_version: ${{ needs.build_details.outputs.ocaml_ci_version }}
       sha: ${{ github.sha }}
@@ -132,8 +166,8 @@ jobs:
 
   build_asan:
     uses: ./.github/workflows/build-asan.yml
-    needs: build_details
-    if: needs.build_details.outputs.is_fork != 'true'
+    needs: [build_details, run_tests]
+    if: needs.build_details.outputs.is_fork != 'true' && needs.build_details.outputs.liq_only != 'true'
     with:
       ocaml_version: ${{ needs.build_details.outputs.ocaml_ci_version }}
       is_rolling_release: ${{ needs.build_details.outputs.is_rolling_release }}
@@ -217,6 +251,7 @@ jobs:
         build_no_depopts,
         build_js,
         parsers,
+        lint,
         run_tests,
         build_posix,
         build_win32,
@@ -229,5 +264,5 @@ jobs:
         run: |
           echo "Results: ${RESULTS}"
           for result in ${RESULTS}; do
-            [ "${result}" = success ] || exit 1
+            [ "${result}" = success ] || [ "${result}" = skipped ] || exit 1
           done
