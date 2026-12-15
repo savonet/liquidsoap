@@ -41,9 +41,13 @@ is what to compare.
 
 ## Time
 
-The built-in "ocaml" time source reads `Duppy.time`, the monotonic
-`Runtime_events.Timestamp` in seconds, and waits on Duppy timers. Tests register
-others in `Sync_source.time_sources`.
+Time is `Duppy.Time.t`: abstract monotonic nanoseconds from
+`Runtime_events.Timestamp`. Stream time is `Time.of_count` of the ticks' main
+ticks, recomputed at every tick, so rounding never accumulates. Floats appear
+only at the edges: settings, logs, script values and Duppy delays.
+
+The built-in "ocaml" time source reads `Duppy.Time.now` and waits on Duppy
+timers. Tests register others in `Sync_source.time_sources`.
 
 ## Scheduler
 

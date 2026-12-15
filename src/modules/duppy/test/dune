@@ -1,5 +1,11 @@
 (executables
- (names test_duppy test_signal_handlers bench_duppy bench_timer bench_spawn)
+ (names
+  test_duppy
+  test_signal_handlers
+  test_time
+  bench_duppy
+  bench_timer
+  bench_spawn)
  (libraries duppy stdlib_utils unix threads.posix))
 
 (rule
@@ -8,7 +14,8 @@
  (action
   (progn
    (run ./test_duppy.exe)
-   (run ./test_signal_handlers.exe))))
+   (run ./test_signal_handlers.exe)
+   (run ./test_time.exe))))
 
 (rule
  (alias runtest)

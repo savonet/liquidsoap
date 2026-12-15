@@ -1,6 +1,8 @@
 (** The types of the library. This file has no interface, which would repeat
     every definition: each module includes its part. *)
 
+module Time = Duppy.Time
+
 module Status = struct
   type sync_mode = [ `Automatic | `Cpu | `Unsynced | `Passive ]
   type source_type = [ `Passive | `Active | `Output ]
@@ -24,19 +26,19 @@ module Status = struct
 
   type figures = {
     ticks : int;
-    producing : float;
+    producing : Time.t;
     (* Seconds spent resting ahead of the time source. *)
-    resting : float;
+    resting : Time.t;
     rests : int;
     (* Seconds spent away from a worker after a time box. *)
-    released : float;
+    released : Time.t;
     releases : int;
     (* Seconds a rest lasted beyond its delay, waiting for a worker. *)
-    no_worker : float;
+    no_worker : Time.t;
     resets : int;
     switches : int;
     animator_changes : int;
-    longest_tick : float;
+    longest_tick : Time.t;
     (* Slowest source of the longest tick. *)
     slowest_source : string option;
   }
@@ -58,8 +60,8 @@ module Status = struct
     animator : (animator * string) option;
     sync : sync option;
     ticks : int;
-    stream_time : float;
-    lateness : float option;
+    stream_time : Time.t;
+    lateness : Time.t option;
     outputs : entry list;
     active : entry list;
     passive : entry list;
@@ -77,8 +79,8 @@ module Status = struct
   }
 
   (* What a clock's loop is doing; [`Ticking] carries the tick's start time. *)
-  type activity = [ `Idle | `Ticking of float | `Resting | `Released ]
-  type slowest = { mutable duration : float; mutable culprit : string option }
+  type activity = [ `Idle | `Ticking of Time.t | `Resting | `Released ]
+  type slowest = { mutable duration : Time.t; mutable culprit : string option }
 end
 
 module Event = struct
@@ -93,16 +95,16 @@ module Event = struct
         animator : (animator * string) option;
       }
     | Animator_change of { from : animator; into : animator; why : string }
-    | Flap of { gap : float; lease : float }
-    | Thread_lease of { lease : float }
+    | Flap of { gap : Time.t; lease : Time.t }
+    | Thread_lease of { lease : Time.t }
     | Sync_source_switch of {
         from : string option;
         into : string option;
         pacing : string option;
-        latency : float;
-        max_latency : float;
+        latency : Time.t;
+        max_latency : Time.t;
       }
-    | Stop of { reason : stop_reason; ticks : int; stream_time : float }
+    | Stop of { reason : stop_reason; ticks : int; stream_time : Time.t }
     | Failure of failure
     | Source_failure of {
         source : string;
@@ -110,18 +112,18 @@ module Event = struct
         backtrace : Printexc.raw_backtrace;
         handled : bool;
       }
-    | Latency_warning of { lateness : float; since_last : figures }
+    | Latency_warning of { lateness : Time.t; since_last : figures }
     | Latency_reset of {
-        lateness : float;
+        lateness : Time.t;
         since_last : figures;
         ticks_before : int;
         ticks_after : int;
       }
-    | Long_tick of { duration : float; slowest_source : string option }
+    | Long_tick of { duration : Time.t; slowest_source : string option }
     | Park of {
         what : [ `Rest | `Release ];
-        delay : float option;
-        spent : float;
+        delay : Time.t option;
+        spent : Time.t;
       }
     | Leak_warning of { sources : int; status : Status.t }
     | Id_kept of { kept : string; dropped : string }
@@ -216,7 +218,7 @@ module State = struct
   type pace = {
     time_source : Sync_source.time_source;
     (* The time source's reading that stands for stream time 0. *)
-    offset : float;
+    offset : Time.t;
     (* The sync source the clock paces on, if any. *)
     followed : Sync_source.t option;
   }
@@ -225,13 +227,16 @@ module State = struct
      its start, and its longest tick with that tick's slowest source. *)
   type span = {
     mutable mark : figures;
-    mutable since : float;
+    (* [None] before the first start. *)
+    mutable since : Time.t option;
     longest : slowest;
   }
 
   (* The state of one run of a clock, created at start and dropped at stop. *)
   type streaming = {
-    frame_duration : float;
+    (* Frame length in main ticks, and main ticks per second. *)
+    frame_size : int;
+    main_rate : int;
     (* Whether the run started with [~force], which the sub-clocks it starts
        inherit. *)
     forced : bool;
@@ -298,14 +303,14 @@ module State = struct
     (* Id of the source whose unhandled error is failing the clock. *)
     mutable failing : string option;
     (* When the clock stopped blocking, until it blocks again or its lease ends. *)
-    mutable unblocked_at : float option;
+    mutable unblocked_at : Time.t option;
     (* When the clock last stopped blocking, kept to detect a flap. *)
-    mutable last_unblocked : float option;
+    mutable last_unblocked : Time.t option;
     (* Whether the clock keeps its thread for a lease after it stops blocking. *)
     mutable leased : bool;
     (* When the loop last took its worker, the start of its time box. *)
-    mutable worker_since : float;
-    mutable last_long_tick : float;
+    mutable worker_since : Time.t;
+    mutable last_long_tick : Time.t option;
     (* The span since the last latency warning or reset was logged. *)
     warning : span;
     (* The current statistics window. *)

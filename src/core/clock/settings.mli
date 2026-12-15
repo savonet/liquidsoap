@@ -1,3 +1,5 @@
+module Time = Duppy.Time
+
 val log : Log.t
 val scheduler : Scheduler.priority Duppy.scheduler
 val conf : Dtools.Conf.ut

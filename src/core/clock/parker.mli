@@ -9,8 +9,8 @@ val unpark : t -> unit
 
 (** Blocks the calling thread, until [delay] has elapsed if given. The deadline
     is a scheduler task. *)
-val park_thread : ?delay:float -> t -> unit
+val park_thread : ?delay:Duppy.Time.t -> t -> unit
 
 (** Gives the scheduler worker back. Only from a computation under [Duppy.run].
 *)
-val park_task : ?delay:float -> t -> unit
+val park_task : ?delay:Duppy.Time.t -> t -> unit

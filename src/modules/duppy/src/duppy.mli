@@ -281,8 +281,36 @@ module Condition : sig
   val wait : priority:'a -> 'a scheduler -> t -> (unit -> bool) -> unit
 end
 
-(** Monotonic seconds with an arbitrary origin, the clock of every delay. *)
-val time : unit -> float
+(** Monotonic time in integer nanoseconds from an unspecified origin, as an
+    instant or a span. Floats appear only in the conversions, for delays,
+    settings and display. *)
+module Time : sig
+  type t
+
+  val now : unit -> t
+  val zero : t
+  val of_seconds : float -> t
+  val to_seconds : t -> float
+
+  (** [of_count ~rate n] is the span of [n] periods of a [rate] Hz clock,
+      rounded up to the nanosecond so that [to_count ~rate (of_count ~rate n)]
+      is [n]. *)
+  val of_count : rate:int -> int -> t
+
+  (** The number of whole periods of a [rate] Hz clock in a span. *)
+  val to_count : rate:int -> t -> int
+
+  val ( + ) : t -> t -> t
+  val ( - ) : t -> t -> t
+  val compare : t -> t -> int
+  val equal : t -> t -> bool
+  val ( < ) : t -> t -> bool
+  val ( <= ) : t -> t -> bool
+  val ( > ) : t -> t -> bool
+  val ( >= ) : t -> t -> bool
+  val min : t -> t -> t
+  val max : t -> t -> t
+end
 
 (** [reschedule ?delay ~priority s] parks and resumes the computation under
     [priority], to leave a priority a computation should no longer hold. *)

@@ -22,6 +22,36 @@
 
 module Pcre = Re.Pcre
 
+module Time = struct
+  type t = int
+
+  let nanoseconds_per_second = 1_000_000_000
+  let now () = Int64.to_int Runtime_events.Timestamp.(to_int64 (get_current ()))
+  let zero = 0
+  let of_seconds s = Float.to_int (Float.round (s *. 1e9))
+  let to_seconds t = Float.of_int t *. 1e-9
+
+  (* Split at the second so that [count * 1e9] never overflows. *)
+  let of_count ~rate count =
+    (count / rate * nanoseconds_per_second)
+    + (((count mod rate * nanoseconds_per_second) + rate - 1) / rate)
+
+  let to_count ~rate t =
+    (t / nanoseconds_per_second * rate)
+    + (t mod nanoseconds_per_second * rate / nanoseconds_per_second)
+
+  let ( + ) = Int.add
+  let ( - ) = Int.sub
+  let compare = Int.compare
+  let equal = Int.equal
+  let ( < ) (x : t) y = x < y
+  let ( <= ) (x : t) y = x <= y
+  let ( > ) (x : t) y = x > y
+  let ( >= ) (x : t) y = x >= y
+  let min = Int.min
+  let max = Int.max
+end
+
 type fd = Unix.file_descr
 type event = [ `Delay of float | `Write of fd | `Read of fd ]
 
@@ -33,7 +63,7 @@ type event = [ `Delay of float | `Write of fd | `Read of fd ]
     an unused flag otherwise. *)
 type 'a t = {
   prio : 'a;
-  t0 : float;
+  t0 : Time.t;
   events : event list;
   fds : fd array;
   fire : event list -> 'a t list;
@@ -41,9 +71,6 @@ type 'a t = {
   ticket : int;
   claimed : bool Atomic.t;
 }
-
-let time () =
-  Int64.to_float Runtime_events.Timestamp.(to_int64 (get_current ())) *. 1e-9
 
 (** The scheduler's core, specified in SPEC.md. Tasks are known to it by a
     handle and plain data: no OCaml value crosses this interface. *)
@@ -187,7 +214,7 @@ let earliest_delay events =
 (** Which of [t]'s events occurred, from what the core wrote at [position]: its
     handle, whether its delay elapsed, then a mask for each of [t.fds]. *)
 let fired_events t taken position =
-  let now = time () in
+  let elapsed = Time.(to_seconds (now () - t.t0)) in
   let expired = taken.(position + 1) = 1 in
   let earliest = earliest_delay t.events in
   let occurred fd flag =
@@ -201,7 +228,7 @@ let fired_events t taken position =
   in
   List.filter
     (function
-      | `Delay d -> expired && (d <= earliest || now >= t.t0 +. d)
+      | `Delay d -> expired && (d <= earliest || elapsed >= d)
       | `Read fd -> occurred fd Core.read
       | `Write fd -> occurred fd Core.write)
     t.events
@@ -347,7 +374,7 @@ let submit s t =
     let delay =
       match earliest_delay t.events with
         | d when d = infinity -> -1.
-        | d -> Float.max 0. (t.t0 +. d -. time ())
+        | d -> Float.max 0. (d -. Time.(to_seconds (now () - t.t0)))
     in
     let handle = Slab.add s.tasks t in
     (try
@@ -399,7 +426,7 @@ module Task = struct
     let claimed = if ticket = 0 then unclaimed else Atomic.make false in
     {
       prio = task.priority;
-      t0 = time ();
+      t0 = Time.now ();
       events;
       fds = Array.of_list (fds_of_events events);
       fire =
@@ -869,10 +896,10 @@ let stop s =
     wake_auxiliaries s;
     (* Let the tasks still parked on the workers finish, bounded because a
        blocking task is under no obligation to return. *)
-    let deadline = time () +. drain_timeout in
+    let deadline = Time.(now () + of_seconds drain_timeout) in
     while
       List.exists (fun w -> 0 < Atomic.get w.blocking) s.workers
-      && time () < deadline
+      && Time.(now () < deadline)
     do
       Thread.delay 0.01
     done;

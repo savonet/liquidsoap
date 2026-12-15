@@ -43,7 +43,7 @@ let wake_after parker delay =
   Duppy.Task.add scheduler
     {
       Duppy.Task.priority = `Non_blocking;
-      events = [`Delay delay];
+      events = [`Delay (Time.to_seconds delay)];
       handler =
         (fun _ ->
           if Atomic.get parker.parks = park then wake parker;
@@ -64,7 +64,8 @@ let park_thread ?delay parker =
    worker. *)
 let park_task ?delay parker =
   if not (Atomic.get parker.notified) then
-    Duppy.suspend ?delay ~priority:`Clock scheduler (fun resume ->
+    Duppy.suspend ?delay:(Option.map Time.to_seconds delay)
+      ~priority:`Clock scheduler (fun resume ->
         Atomic.set parker.resume resume;
         if Atomic.get parker.notified then resume ());
   Atomic.set parker.resume ignore;

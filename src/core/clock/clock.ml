@@ -177,8 +177,8 @@ let statuses () = List.map Inspect.clock_status (all_clocks ())
 let shutdown () =
   Atomic.set global_stop true;
   List.iter (fun c -> stop_clock c `Global_stop) (Registry.running_clocks ());
-  let deadline = Duppy.time () +. conf_shutdown_wait#get in
-  while Registry.running_clocks () <> [] && Duppy.time () < deadline do
+  let deadline = Time.(now () + of_seconds conf_shutdown_wait#get) in
+  while Registry.running_clocks () <> [] && Time.(now () < deadline) do
     Thread_utils.delay 0.01
   done;
   List.iter

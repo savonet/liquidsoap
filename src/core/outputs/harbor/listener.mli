@@ -20,23 +20,20 @@ type info = {
 }
 
 (** [wake] is called by the winner of {!mark_closed}, so the listener's group
-    removes it promptly. Past [deadline], on the {!now} clock, the group closes
+    removes it promptly. Past [deadline], on {!Duppy.Time.now}, the group closes
     the listener. *)
 val create :
-  ?deadline:float ->
+  ?deadline:Duppy.Time.t ->
   log:Log.t ->
   wake:(unit -> unit) ->
   info ->
   Harbor.socket ->
   t
 
-val deadline : t -> float option
+val deadline : t -> Duppy.Time.t option
 val info : t -> info
 val log : t -> Log.t
 val socket : t -> Harbor.socket
-
-(** Monotonic time, in seconds. *)
-val now : unit -> float
 
 (** Offers bytes to the socket in one non-blocking write: the count accepted,
     [0] when none was, [-1] on an error, logged. Accepted bytes count towards
@@ -44,10 +41,10 @@ val now : unit -> float
 val write : t -> bytes -> int -> int -> int
 
 val bytes_sent : t -> int
-val last_progress : t -> float
+val last_progress : t -> Duppy.Time.t
 
 (** Set by the group: at publication, and by a pass whose flush sent bytes. *)
-val set_last_progress : t -> float -> unit
+val set_last_progress : t -> Duppy.Time.t -> unit
 
 (** Whether the group's last pass left the listener owed nothing: its next owed
     bytes restart the no-progress timeout. Set by the group. *)

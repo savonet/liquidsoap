@@ -1,6 +1,6 @@
 (library
  (name liquidsoap_jack)
- (libraries dtools jack liquidsoap_core mm mm.audio mm.base)
+ (libraries dtools duppy jack liquidsoap_core mm mm.audio mm.base)
  (wrapped false)
  (foreign_stubs
   (language c)

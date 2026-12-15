@@ -152,7 +152,7 @@ val pending : t -> source list
 (** [None] on a clock that is not running, like {!time}. *)
 val ticks : t -> int option
 
-val time : t -> float option
+val time : t -> Duppy.Time.t option
 
 (** [ticks], with 0 for a clock that is not running. *)
 val tick_count : t -> int

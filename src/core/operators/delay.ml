@@ -26,9 +26,12 @@
 open Source
 
 class delay ~initial (source : source) delay =
-  let time = Duppy.time in
-  let initial_last_track = if initial then time () else Float.neg_infinity in
-  let delay_ok last_track = delay () <= time () -. last_track in
+  let initial_last_track = if initial then Some (Duppy.Time.now ()) else None in
+  let delay_ok = function
+    | None -> true
+    | Some last_track ->
+        Duppy.Time.(now () - last_track >= of_seconds (delay ()))
+  in
   object (self)
     inherit operator ~name:"delay" [source] as super
     val mutable last_track = initial_last_track
@@ -55,7 +58,7 @@ class delay ~initial (source : source) delay =
               "invalid")
 
     method abort_track =
-      last_track <- time ();
+      last_track <- Some (Duppy.Time.now ());
       source#abort_track
 
     method effective_source = source#effective_source
@@ -73,7 +76,7 @@ class delay ~initial (source : source) delay =
     val mutable track_ended = false
 
     method private end_track =
-      last_track <- time ();
+      last_track <- Some (Duppy.Time.now ());
       in_track <- false;
       track_ended <- true
 

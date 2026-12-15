@@ -95,7 +95,7 @@ let time_source ~name server_state =
   let until ~interrupted target =
     if stopped () then `Ended
     else begin
-      ServerState.wait_until server_state target;
+      ServerState.wait_until server_state (Duppy.Time.to_seconds target);
       if stopped () then `Ended
       else if interrupted () then `Interrupted
       else `Due
@@ -103,7 +103,8 @@ let time_source ~name server_state =
   in
   {
     Clock.Sync_source.label = name;
-    now = (fun () -> ServerState.get_elapsed server_state);
+    now =
+      (fun () -> Duppy.Time.of_seconds (ServerState.get_elapsed server_state));
     wait = `Blocking { until; interrupt = ignore };
   }
 
@@ -112,8 +113,8 @@ let sync_source ~name server_state =
     (`Timed
        {
          time_source = Some (time_source ~name server_state);
-         latency = Some conf_latency#get;
-         max_latency = Some conf_max_latency#get;
+         latency = Some (Duppy.Time.of_seconds conf_latency#get);
+         max_latency = Some (Duppy.Time.of_seconds conf_max_latency#get);
        })
 
 type server_data = {

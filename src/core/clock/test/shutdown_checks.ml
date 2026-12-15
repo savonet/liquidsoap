@@ -12,8 +12,8 @@ let orderly () =
   use_time_source
     {
       Clock.Sync_source.label = "frozen";
-      now = (fun () -> 0.);
-      wait = `Timer (fun _ -> 3.);
+      now = (fun () -> Time.zero);
+      wait = `Timer (fun _ -> Time.of_seconds 3.);
     };
   let resting = started ~id:"resting" ~sync:`Cpu [source `Output] in
   real_time ();
@@ -24,9 +24,9 @@ let orderly () =
   failing#set_on_animate (fun () -> raise Boom);
   ignore (stopped failed_clock);
   let idle = Clock.create () in
-  let started_at = Duppy.time () in
+  let started_at = Time.now () in
   Clock.shutdown ();
-  let took = Duppy.time () -. started_at in
+  let took = seconds_since started_at in
   let clocks = [task; thread; device; by_hand; resting] in
   check
     (Printf.sprintf "K13: every clock is stopped when shutdown returns (%.03fs)"
@@ -60,9 +60,9 @@ let stuck () =
   ignore (wait_until (fun () -> settled clock));
   output#set_on_animate (fun () -> Thread.delay 2.);
   Thread.delay 0.3;
-  let started_at = Duppy.time () in
+  let started_at = Time.now () in
   Clock.shutdown ();
-  let took = Duppy.time () -. started_at in
+  let took = seconds_since started_at in
   check
     (Printf.sprintf
        "the shutdown wait bounds the shutdown, whatever the maximum latency \

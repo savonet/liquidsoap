@@ -706,27 +706,28 @@ let test_suspend_delay () =
   Duppy.start ~pool:(`Domains 1) s;
   let l = latch () in
   let resume = ref (fun () -> ()) in
-  let resumed_at = Array.make 2 0. in
+  let resumed_at = Array.make 2 Duppy.Time.zero in
   let park i delay =
     Duppy.run (fun () ->
         Duppy.suspend ~delay ~priority:Direct s (fun wake -> resume := wake);
-        resumed_at.(i) <- Duppy.time ();
+        resumed_at.(i) <- Duppy.Time.now ();
         bump l)
   in
-  let t0 = Duppy.time () in
+  let t0 = Duppy.Time.now () in
   park 0 0.1;
   (* Called after the delay too: a second resume would fail the continuation. *)
   let on_time = !resume in
   await l 1;
   on_time ();
-  let waited = resumed_at.(0) -. t0 in
+  let waited = Duppy.Time.(to_seconds (resumed_at.(0) - t0)) in
   if waited < 0.1 || waited > 0.5 then
     fail "a 0.1s suspension resumed after %.3fs" waited;
-  let t0 = Duppy.time () in
+  let t0 = Duppy.Time.now () in
   park 1 10.;
   !resume ();
   await l 2;
-  if resumed_at.(1) -. t0 > 1. then fail "the resumer did not end the delay";
+  if Duppy.Time.(resumed_at.(1) - t0 > of_seconds 1.) then
+    fail "the resumer did not end the delay";
   Thread.delay 0.05;
   Duppy.stop s;
   ok "a suspension with a delay resumes once, at the delay or when woken"

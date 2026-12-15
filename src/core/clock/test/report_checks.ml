@@ -84,7 +84,7 @@ let source_graph () =
             Clock.Status.animator = None;
             sync = None;
             ticks = 0;
-            stream_time = 0.;
+            stream_time = Time.zero;
             lateness = None;
             outputs =
               [
@@ -155,7 +155,7 @@ let log_events () =
   check "the stop is logged with its reason, ticks and stream time"
     (has clock (function
       | Clock.Event.Stop { reason = `Requested; ticks = 4; stream_time } ->
-          stream_time = 4. *. frame_duration
+          Time.equal stream_time (ticks_time 4)
       | _ -> false));
   Clock.Settings.conf_preferred#set "nowhere";
   let lost = passive ~id:"lost" () in

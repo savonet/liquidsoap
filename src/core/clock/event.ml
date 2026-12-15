@@ -2,10 +2,12 @@ open Settings
 open Status
 include Types.Event
 
+let seconds = Time.to_seconds
+
 let string_of_activity = function
   | `Idle -> "idle"
   | `Ticking since ->
-      Printf.sprintf "in a tick for %.02fs" (Duppy.time () -. since)
+      Printf.sprintf "in a tick for %.02fs" (seconds Time.(now () - since))
   | `Resting -> "resting"
   | `Released -> "released"
 
@@ -13,8 +15,10 @@ let string_of_breakdown (figures : figures) =
   Printf.sprintf
     "%d ticks, producing %.03fs, resting %.03fs, released %.03fs, no worker \
      %.03fs, slowest source: %s"
-    figures.ticks figures.producing figures.resting figures.released
-    figures.no_worker
+    figures.ticks
+    (seconds figures.producing)
+    (seconds figures.resting) (seconds figures.released)
+    (seconds figures.no_worker)
     (or_none figures.slowest_source)
 
 (* An unrecoverable error is the user's to act on: its message says it all. *)
@@ -54,17 +58,17 @@ let level_and_text = function
           "The clock's blocking source came back %.01fs after it left: the \
            clock keeps this thread for %.01fs after each drop \
            (settings.clock.thread_lease)"
-          gap lease )
+          (seconds gap) (seconds lease) )
   | Thread_lease { lease } ->
       ( 3,
         Printf.sprintf
           "The clock keeps its thread for %.01fs before it returns to a \
            scheduler task"
-          lease )
+          (seconds lease) )
   | Sync_source_switch { from; into; pacing; latency; max_latency } -> (
       let limits =
-        Printf.sprintf "latency: %.02fs, maximum latency: %.02fs" latency
-          max_latency
+        Printf.sprintf "latency: %.02fs, maximum latency: %.02fs"
+          (seconds latency) (seconds max_latency)
       in
       ( 3,
         match (from, into, pacing) with
@@ -82,7 +86,7 @@ let level_and_text = function
       ( 3,
         Printf.sprintf "Stopped: %s, after %d ticks (%.02fs)"
           (string_of_stop_reason reason)
-          ticks stream_time )
+          ticks (seconds stream_time) )
   | Failure { error; backtrace; source } ->
       ( 1,
         with_backtrace error backtrace
@@ -100,20 +104,20 @@ let level_and_text = function
   | Latency_warning { lateness; _ } ->
       ( 2,
         Printf.sprintf "Latency is too high: we must catchup %.2f seconds!"
-          lateness )
+          (seconds lateness) )
   | Latency_reset _ -> (2, "Too much latency! Resetting active sources...")
   | Long_tick { duration; slowest_source } ->
       ( 3,
-        Printf.sprintf "A tick took %.03fs, slowest source: %s" duration
-          (or_none slowest_source) )
+        Printf.sprintf "A tick took %.03fs, slowest source: %s"
+          (seconds duration) (or_none slowest_source) )
   | Park { what; delay; spent } ->
       ( 5,
         Printf.sprintf "%s%s: %.03fs"
           (match what with `Rest -> "Rest" | `Release -> "Release")
           (match delay with
-            | Some delay -> Printf.sprintf " for %.03fs" delay
+            | Some delay -> Printf.sprintf " for %.03fs" (seconds delay)
             | None -> "")
-          spent )
+          (seconds spent) )
   | Leak_warning { sources; status } ->
       ( 2,
         Printf.sprintf "This clock has %d sources: sources may be leaking.\n%s"

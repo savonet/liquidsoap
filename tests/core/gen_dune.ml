@@ -70,6 +70,7 @@ let () =
   mm.video
   mm.image
   dtools
+  duppy
   duppy.stdlib_utils
   threads.posix
   unix))
