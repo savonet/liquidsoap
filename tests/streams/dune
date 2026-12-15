@@ -454,6 +454,30 @@
    ./test_icecast_ssl_host.liq)))
 
 (rule
+ (alias test_ffmpeg_tls_verify)
+ (package liquidsoap)
+ (deps
+  ../../src/bin/liquidsoap.exe
+  ./test_ffmpeg_tls_verify.liq
+  ./ssl.cert
+  ./ssl.key
+  ./ssl_other.cert
+  ./ssl_other.key
+  (package liquidsoap)
+  (:stdlib ../../src/libs/stdlib.liq)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   "FFmpeg TLS server verification"
+   liquidsoap
+   --stdlib
+   %{stdlib}
+   ./test_ffmpeg_tls_verify.liq)))
+
+(rule
  (alias test_icecast_ssl)
  (package liquidsoap)
  (deps
@@ -805,6 +829,7 @@
  (deps
   (alias test_icecast_ssl)
   (alias test_icecast_ssl_host)
+  (alias test_ffmpeg_tls_verify)
   (alias test_icecast_tls)
   (alias test_icecast_ssl_tls)
   (alias test_icecast_tls_ssl)

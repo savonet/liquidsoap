@@ -51,6 +51,7 @@ let handle_client socket =
         Printf.printf "%s" (Printexc.to_string (Unix.Unix_error (c, p, m)))
     | Duppy.Io.Unknown (e, _) -> Printf.printf "%s" (Printexc.to_string e)
     | Duppy.Io.Timeout -> Printf.printf "Timeout"
+    | Duppy.Io.Too_large -> Printf.printf "Request too large"
   in
   let h = Duppy.Io.handle scheduler socket in
   let write s =

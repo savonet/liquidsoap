@@ -32,6 +32,7 @@ val create :
   ?interrupt:(unit -> bool) ->
   ?direct:Encoder.sink ->
   ?filename:string ->
+  ?tls_hint:Opts.tls_hint ->
   pos:Pos.t option ->
   name:string ->
   Frame.Metadata.Export.t ->

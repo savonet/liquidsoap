@@ -2,15 +2,18 @@
 
 ## Supported Versions
 
-| Version          | Supported                                                       |
-| ---------------- | --------------------------------------------------------------- |
-| `2.5.x` (`main`) | :white_check_mark:                                              |
-| `2.4.x`          | :white_check_mark: security fixes only, as new `2.4.x` releases |
-| `< 2.4`          | :x: see below for distribution packages                         |
+| Version          | Supported                               |
+| ---------------- | --------------------------------------- |
+| `2.5.x` (`main`) | :white_check_mark:                      |
+| `< 2.5`          | :x: see below for distribution packages |
 
-Releases older than `2.4.x` get no new release: the fix is to update. For older versions still shipped by maintained distributions (Debian, Ubuntu, NixOS, ...), we send a patch to the distribution's bug tracker when the advisory is published, if the fix is small enough for a stable update and needs no dependency upgrade. Otherwise, the advisory explains how to avoid the affected feature. Whether and when a patch ships is up to the distribution.
+Releases older than `2.5.x` get no new release: the fix is to update. For older versions still shipped by maintained distributions (Debian, Ubuntu, NixOS, ...), we send a patch to the distribution's bug tracker when the advisory is published, if the fix is small enough for a stable update and needs no dependency upgrade. Otherwise, the advisory explains how to avoid the affected feature. Whether and when a patch ships is up to the distribution.
 
 If you find a vulnerability in an unsupported version, please tell us. We will assess the risk and guide you accordingly.
+
+## What We Consider a Vulnerability
+
+Security is a contract between what Liquidsoap guarantees and what a script is responsible for. The [security model](https://www.liquidsoap.info/doc-dev/security.html) describes both sides for users, and the [security specification](src/spec/security.md) states the full model, how issues are rated and the list of security contracts.
 
 ## Reporting Security Issues
 

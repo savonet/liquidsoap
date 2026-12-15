@@ -10,6 +10,7 @@ let static_tests =
   [
     "test_icecast_ssl.liq";
     "test_icecast_ssl_host.liq";
+    "test_ffmpeg_tls_verify.liq";
     "test_icecast_tls.liq";
     "test_icecast_tls_ssl.liq";
     "test_icecast_ssl_tls.liq";

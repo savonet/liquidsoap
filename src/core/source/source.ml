@@ -444,8 +444,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
             (None, s))
           sources
 
-    val is_up : [ `False | `True | `Error ] Atomic.t = Atomic.make `False
-    method is_up = Atomic.get is_up = `True
+    val is_up = Atomic.make false
+    method is_up = Atomic.get is_up
     val activations : Clock.activation WeakQueue.t = WeakQueue.create ()
 
     (* Only the initializer attaches a source: one woken again after a sleep
@@ -461,7 +461,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       in
       Gc.finalise (check_sleep ~activations ~s:self) activation;
       WeakQueue.push activations activation;
-      if Atomic.compare_and_set is_up `False `True then (
+      if Atomic.compare_and_set is_up false true then (
         if Atomic.exchange detached_by_sleep false then
           Clock.attach self#clock (self :> Clock.source);
         try
@@ -478,12 +478,12 @@ class virtual operator ?(stack = []) ?clock ~name sources =
             (Frame.string_of_content_type self#content_type);
           self#run_callbacks ~prepare:ignore on_wake_up (fun fn () -> fn ())
         with exn ->
-          Atomic.set is_up `Error;
           let bt = Printexc.get_raw_backtrace () in
-          (* The caller never receives [activation], and [on_sleep] never runs
-             in the error state: both are released here. *)
+          (* The caller never receives [activation], and going back to sleep
+             releases what the callbacks that ran acquired for the next
+             [wake_up] to retry. *)
           WeakQueue.filter_out activations (fun a -> a == activation);
-          self#sleep_sources;
+          self#actual_sleep;
           Utils.log_exception ~log
             ~bt:(Printexc.raw_backtrace_to_string bt)
             (Printf.sprintf "Error while starting source %s: %s!" self#id
@@ -497,7 +497,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method on_sleep fn = Callbacks.add on_sleep fn
 
     method private actual_sleep =
-      if Atomic.compare_and_set is_up `True `False then (
+      if Atomic.compare_and_set is_up true false then (
         source_log#info "Source %s gets down." self#id;
         (match self#source_type with
           | `Passive | `Active _ ->

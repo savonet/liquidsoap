@@ -31,6 +31,23 @@ val unused_message : (string * Avutil.opts) list -> string option
 
 val string_of_value : Avutil.value -> string
 
+(** One per input, so the hint of a refused TLS open is logged once whatever its
+    reconnects.
+
+    It names the options as [input.ffmpeg] arguments or as [key=value]. *)
+type tls_hint
+
+val tls_hint : [ `Arguments | `Options ] -> tls_hint
+
+(** Runs every URL open with [tls_verify=1] in [opts] unless [opts] sets
+    [tls_verify] or [verify], and hints once per [hint] at the ways out when a
+    TLS URL then fails as a refused certificate does.
+
+    The added entry is removed afterwards, so a URL without TLS never reports it
+    unused. *)
+val with_tls_verify :
+  log:Log.t -> hint:tls_hint -> url:string -> Avutil.opts -> (unit -> 'a) -> 'a
+
 (** [names_flag opts name] is [true] when a string [flags] option sets or clears
     [name] ([+name] or [-name]). *)
 val names_flag : Liquidsoap_ffmpeg_formats.Encoder_format.opts -> string -> bool

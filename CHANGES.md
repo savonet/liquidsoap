@@ -92,6 +92,9 @@
 
 ## Fixed:
 
+- Harbor: an unauthenticated client could grow memory and CPU without bound, or hold a connection forever, with an oversized or trickled request, stall every new connection to an HTTPS port by trickling its TLS handshake, and, with the `tls` transport, make a domain spin and hold its connection forever by closing it without a TLS close_notify. Request heads, `/admin` bodies and websocket hellos are bounded by `settings.harbor.max_header_size`, `settings.harbor.max_admin_body_size` and the new `settings.harbor.header_timeout`, which also bounds TLS handshakes, now run beside the port's other connections rather than before them. `settings.harbor.max_connections` caps the requests a port reads at once.
+- `settings.sandbox`: data quoted with `process.quote` in a `process.run` command could run outside the sandbox, and processes ran unsandboxed when bubblewrap was unavailable or in Docker. Liquidsoap now refuses to start, and `process.run` raises an error, when an enabled sandbox cannot be applied.
+- Security: `input.http`, `input.ffmpeg` and `output.url` verify the TLS server's certificate and host with FFmpeg 7 and 8, which accepted any certificate unless asked, letting an attacker able to intercept the connection feed a relay its content. A server with a self-signed certificate now needs it passed as `string_args=[("ca_file", path)]`, or verification turned off explicitly with `int_args=[("tls_verify", 0)]`. On FFmpeg builds whose TLS library does not load the system certificate authorities, FFmpeg 7.1 with OpenSSL and builds with mbedTLS, every HTTPS connection through FFmpeg now needs `ca_file`, not only self-signed servers.
 - FFmpeg ([#5720](https://github.com/savonet/liquidsoap/issues/5720), [#5732](https://github.com/savonet/liquidsoap/pull/5732), [#5324](https://github.com/savonet/liquidsoap/pull/5324), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5671](https://github.com/savonet/liquidsoap/pull/5671), [#5674](https://github.com/savonet/liquidsoap/pull/5674)):
   - Raw audio drifting against video at a different sample rate.
   - Memory growth with playlists of short videos.
@@ -105,10 +108,11 @@
   - `output.icecast` fragmented writes stalling the connection.
   - Slow `output.file` and `output.external` writes blocking the clock.
   - Empty `$(title)` in file names.
-- Sources ([#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391)):
+- Sources ([#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391)):
   - CPU cost exponential in the depth of nested operators.
   - Unused `buffer`s and replaced `source.dynamic` sources never released.
   - Sources switched back in not running.
+  - Retrying a source that failed to start returning a dead source instead of the error.
   - `blank.strip`, `delay`, `smooth_add`, `insert_metadata`.
 - Encoders and decoders ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#5322](https://github.com/savonet/liquidsoap/pull/5322), [#5701](https://github.com/savonet/liquidsoap/pull/5701), [#3010](https://github.com/savonet/liquidsoap/issues/3010), [#3584](https://github.com/savonet/liquidsoap/issues/3584), [#2013](https://github.com/savonet/liquidsoap/issues/2013), [#5732](https://github.com/savonet/liquidsoap/pull/5732)):
   - Streams losing their last samples.
@@ -122,6 +126,7 @@
   - `video.tile` scaling its first track.
   - Image requests ignoring their `x`/`y` metadata.
   - Video-only generators crashing with an audio output.
+- `input.harbor`: X-audiocast source clients (`SOURCE password /mount`) were refused on lowercase mounts and answered with a server error on others.
 - Requests, files and processes ([#5639](https://github.com/savonet/liquidsoap/pull/5639), [#5637](https://github.com/savonet/liquidsoap/pull/5637), [#5630](https://github.com/savonet/liquidsoap/issues/5630), [#5708](https://github.com/savonet/liquidsoap/issues/5708), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5533](https://github.com/savonet/liquidsoap/pull/5533)):
   - Race on the request pool.
   - `playlist` watch reloads deleting queued `tmp:` files.
@@ -138,6 +143,11 @@
 
 - Scripts typecheck about four times faster ([#5600](https://github.com/savonet/liquidsoap/pull/5600)).
 - Running scripts use about 10 MiB less memory ([#5710](https://github.com/savonet/liquidsoap/pull/5710), [#5711](https://github.com/savonet/liquidsoap/pull/5711), [#5712](https://github.com/savonet/liquidsoap/pull/5712)).
+- `string.contains(substring=...)` on strings of a few kilobytes runs in microseconds instead of seconds ([#5805](https://github.com/savonet/liquidsoap/pull/5805)).
+- Standard library functions that were quadratic in their input:
+  - Harbor request bodies, which timed out on uploads of a few dozen megabytes.
+  - Internal autocue on long files.
+  - `list.flatten`, `list.prefix` and `string.getter.flush`.
 
 ---
 

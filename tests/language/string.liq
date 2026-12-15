@@ -27,6 +27,10 @@ def f() =
   test.equal(string.contains(suffix="dc", "abcd"), false)
   test.equal(string.contains(substring="bc", "abcd"), true)
   test.equal(string.contains(substring="bc", "acbd"), false)
+  test.equal(string.contains(substring="cd", "abcd"), true)
+  test.equal(string.contains(substring="abcde", "abcd"), false)
+  test.equal(string.contains(substring="éç", "aéçb"), true)
+  test.equal(string.contains(encoding="ascii", substring="çb", "aéçb"), true)
   test.equal(string.spaces(0), "")
   test.equal(
     string.spaces(4),

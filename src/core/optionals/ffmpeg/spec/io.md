@@ -105,7 +105,9 @@ Option tables: the three `*_args` lists are folded, in the order int, float,
 string, into one name→value table; a later entry with the same name replaces
 an earlier one. `input.http` then forces three entries, replacing any user
 value of the same name: `icy` = int `1`, `user_agent` = string, `rw_timeout`
-= int64 `timeout × 1 000 000` (microseconds, truncated toward zero).
+= int64 `timeout × 1 000 000` (microseconds, truncated toward zero). Each
+open adds `tls_verify` as [common.md §13](common.md#13-tls-server-verification)
+states.
 
 `format`: when not null, the name is resolved with the bindings' input-format
 lookup at operator creation. An unknown name is a script error at evaluation
