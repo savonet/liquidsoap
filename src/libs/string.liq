@@ -109,18 +109,11 @@ def string.contains(~encoding=null, ~prefix="", ~substring="", ~suffix="", s) =
         suffix
   end
 
+  # A byte match of a UTF-8 substring always falls on character boundaries.
   if
     substring != ""
   then
-    sublen = string.length(encoding=encoding, substring)
-    for i = 0 to string.length(encoding=encoding, s) - sublen do
-      ans :=
-        ans()
-        or (
-          string.sub(encoding=encoding, s, start=i, length=sublen) == substring
-        )
-
-    end
+    ans := ans() or string.index(substring=substring, s) >= 0
   end
 
   ans()
