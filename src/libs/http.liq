@@ -348,6 +348,18 @@ end
 def harbor.http.mk_body(get_data) =
   done = ref(false)
   data = ref("")
+  chunks = ref([])
+
+  def flush() =
+    if
+      chunks() != []
+    then
+      data := string.concat([data(), ...list.rev(chunks())])
+      chunks := []
+    end
+
+    data()
+  end
 
   def body(~timeout=10.) =
     if
@@ -373,9 +385,9 @@ def harbor.http.mk_body(get_data) =
           if
             r == ""
           then
-            data()
+            flush()
           else
-            data := "#{data()}#{r}"
+            chunks := r::chunks()
             read()
           end
         end
