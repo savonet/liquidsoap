@@ -131,8 +131,6 @@ let level_and_text = function
         Printf.sprintf "Still running at shutdown: %s, slowest source: %s"
           (string_of_activity activity)
           (or_none slowest_source) )
-  | Unknown_time_source { wanted; used } ->
-      (2, Printf.sprintf "Unknown time source %s, using %s" wanted used)
 
 let subscribers : (event -> unit) list Atomic.t = Atomic.make []
 let on_event fn = push subscribers fn

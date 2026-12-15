@@ -80,7 +80,6 @@ is per clock.
 | id kept at merge          | both ids                                                                                                                                                                              | info      |
 | sync source ended         | the sync source                                                                                                                                                                       | important |
 | still running at shutdown | each clock: name, what it is doing (in a tick since when, resting, released), its slowest source                                                                                      | critical  |
-| unknown time source       | the name asked for and the one used                                                                                                                                                   | severe    |
 
 A long tick is reported from the second tick of a start, by a clock that
 paces itself or follows a timed sync source. The first tick wakes the sources

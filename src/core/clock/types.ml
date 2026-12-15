@@ -129,7 +129,6 @@ module Event = struct
     | Id_kept of { kept : string; dropped : string }
     | Sync_source_ended of { sync_source : string }
     | Still_running of { activity : activity; slowest_source : string option }
-    | Unknown_time_source of { wanted : string; used : string }
 
   type event = { clock : string; kind : event_kind }
 end

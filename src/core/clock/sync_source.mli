@@ -15,7 +15,7 @@ type wait =
   [ `Timer of Duppy.Time.t -> Duppy.Time.t | `Blocking of blocking_wait ]
 
 (** [now] never goes backwards and advances. *)
-type time_source = { label : string; now : unit -> Duppy.Time.t; wait : wait }
+type time_source = { now : unit -> Duppy.Time.t; wait : wait }
 
 (** A field is given only where it differs from the clock's default. *)
 type timed = {
@@ -40,10 +40,9 @@ val same : t option -> t option -> bool
 val blocks : t -> bool
 val string_of_pacing : pacing -> string
 
-(** Monotonic, with a [`Timer] wait. Registered as ["ocaml"]. *)
+(** Monotonic, with a [`Timer] wait. *)
 val builtin : time_source
 
-(** Time sources by the name [clock.preferred] selects. *)
-val time_sources : (string, time_source) Hashtbl.t
-
-val find_time_source : string -> time_source option
+(** The time source of a clock whose sync source brings none, read when the
+    clock starts: [builtin], which tests replace. *)
+val default : time_source Atomic.t

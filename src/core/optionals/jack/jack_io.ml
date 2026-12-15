@@ -90,7 +90,7 @@ end
 (* ponytail: a wait in the server's library cannot be woken for one clock: a
    stop is seen when the server's callback next fires, within one period. Add
    a wake-up to the C state if that proves too long. *)
-let time_source ~name server_state =
+let time_source server_state =
   let stopped () = ServerState.get_stopped server_state in
   let until ~interrupted target =
     if stopped () then `Ended
@@ -102,8 +102,7 @@ let time_source ~name server_state =
     end
   in
   {
-    Clock.Sync_source.label = name;
-    now =
+    Clock.Sync_source.now =
       (fun () -> Duppy.Time.of_seconds (ServerState.get_elapsed server_state));
     wait = `Blocking { until; interrupt = ignore };
   }
@@ -112,7 +111,7 @@ let sync_source ~name server_state =
   Clock.Sync_source.make ~name
     (`Timed
        {
-         time_source = Some (time_source ~name server_state);
+         time_source = Some (time_source server_state);
          latency = Some (Duppy.Time.of_seconds conf_latency#get);
          max_latency = Some (Duppy.Time.of_seconds conf_max_latency#get);
        })

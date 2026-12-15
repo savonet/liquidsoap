@@ -156,14 +156,6 @@ let log_events () =
     (has clock (function
       | Clock.Event.Stop { reason = `Requested; ticks = 4; stream_time } ->
           Time.equal stream_time (ticks_time 4)
-      | _ -> false));
-  Clock.Settings.conf_preferred#set "nowhere";
-  let lost = passive ~id:"lost" () in
-  check "an unknown time source is logged with the one used"
-    (has lost (function
-      | Clock.Event.Unknown_time_source { wanted = "nowhere"; used = "ocaml" }
-        ->
-          true
       | _ -> false))
 
 let run () =

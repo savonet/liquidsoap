@@ -11,8 +11,7 @@ let orderly () =
   let device = started ~id:"device" [device_output ()] in
   use_time_source
     {
-      Clock.Sync_source.label = "frozen";
-      now = (fun () -> Time.zero);
+      Clock.Sync_source.now = (fun () -> Time.zero);
       wait = `Timer (fun _ -> Time.of_seconds 3.);
     };
   let resting = started ~id:"resting" ~sync:`Cpu [source `Output] in

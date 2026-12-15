@@ -47,7 +47,7 @@ ticks, recomputed at every tick, so rounding never accumulates. Floats appear
 only at the edges: settings, logs, script values and Duppy delays.
 
 The built-in "ocaml" time source reads `Duppy.Time.now` and waits on Duppy
-timers. Tests register others in `Sync_source.time_sources`.
+timers. Tests replace it through `Sync_source.default`.
 
 ## Scheduler
 

@@ -14,7 +14,7 @@ type blocking_wait = {
 type wait =
   [ `Timer of Duppy.Time.t -> Duppy.Time.t | `Blocking of blocking_wait ]
 
-type time_source = { label : string; now : unit -> Duppy.Time.t; wait : wait }
+type time_source = { now : unit -> Duppy.Time.t; wait : wait }
 
 (* A sync source the clock rests on: its own time source and latency limits,
    each defaulting to the clock's. *)
@@ -61,11 +61,8 @@ let string_of_pacing = function
 (* The time source over the scheduler's time, always present. *)
 let builtin =
   {
-    label = "ocaml";
     now = Duppy.Time.now;
     wait = `Timer (fun target -> Duppy.Time.(target - now ()));
   }
 
-let time_sources : (string, time_source) Hashtbl.t = Hashtbl.create 2
-let () = Hashtbl.replace time_sources builtin.label builtin
-let find_time_source name = Hashtbl.find_opt time_sources name
+let default = Atomic.make builtin

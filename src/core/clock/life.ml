@@ -47,21 +47,12 @@ let cannot_start ~force c =
   then Some `No_output
   else None
 
-let default_time_source c =
-  let wanted = conf_preferred#get in
-  match Sync_source.find_time_source wanted with
-    | Some time_source -> time_source
-    | None ->
-        emit c
-          (Unknown_time_source { wanted; used = Sync_source.builtin.label });
-        Sync_source.builtin
-
 let slowest () = { duration = Time.zero; culprit = None }
 let new_span since = { mark = no_figures; since; longest = slowest () }
 
 (* The state of a new run, with its stream anchored at the current time. *)
 let new_streaming ~force c =
-  let default_time_source = default_time_source c in
+  let default_time_source = Atomic.get Sync_source.default in
   let real_time = Time.now () in
   {
     frame_size = Lazy.Mutexed.force Frame.size;

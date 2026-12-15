@@ -8,8 +8,7 @@ let wait_until ?(timeout = 5.) condition =
   condition ()
 
 let use_time_source (time_source : Clock.Sync_source.time_source) =
-  Hashtbl.replace Clock.Sync_source.time_sources time_source.label time_source;
-  Clock.Settings.conf_preferred#set time_source.label
+  Atomic.set Clock.Sync_source.default time_source
 
 (* The timer answers a short delay until the test moves [now]: the clock then
    reads the time again, as it must after every rest. *)
@@ -17,8 +16,7 @@ let manual_time () =
   let current = Atomic.make Time.zero in
   let time_source =
     {
-      Clock.Sync_source.label = "manual";
-      now = (fun () -> Atomic.get current);
+      Clock.Sync_source.now = (fun () -> Atomic.get current);
       wait =
         `Timer
           (fun target ->
@@ -488,8 +486,8 @@ let server () =
   let interrupt () = locked (fun () -> Condition.broadcast c) in
   let time_source =
     {
-      Clock.Sync_source.label = "server";
-      now = (fun () -> locked (fun () -> ticks_time !consumed));
+      Clock.Sync_source.now =
+        (fun () -> locked (fun () -> ticks_time !consumed));
       wait = `Blocking { until; interrupt };
     }
   in

@@ -7,7 +7,6 @@ val conf_latency : float Dtools.Conf.t
 val conf_max_latency : float Dtools.Conf.t
 val conf_log_delay : float Dtools.Conf.t
 val conf_log_delay_threshold : float Dtools.Conf.t
-val conf_preferred : string Dtools.Conf.t
 val conf_task : bool Dtools.Conf.t
 val conf_leak_warning : int Dtools.Conf.t
 val conf_time_box : float Dtools.Conf.t
