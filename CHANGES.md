@@ -138,7 +138,7 @@
 
 - Scripts typecheck about four times faster ([#5600](https://github.com/savonet/liquidsoap/pull/5600)).
 - Running scripts use about 10 MiB less memory ([#5710](https://github.com/savonet/liquidsoap/pull/5710), [#5711](https://github.com/savonet/liquidsoap/pull/5711), [#5712](https://github.com/savonet/liquidsoap/pull/5712)).
-- `string.contains(substring=...)` on strings of a few kilobytes runs in microseconds instead of seconds.
+- `string.contains(substring=...)` on strings of a few kilobytes runs in microseconds instead of seconds ([#5805](https://github.com/savonet/liquidsoap/pull/5805)).
 
 ---
 
