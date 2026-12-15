@@ -26,17 +26,9 @@
 open Source
 
 class delay ~initial (source : source) delay =
-  let initial_last_track, time, delay_ok =
-    let module Time = (val Clock.time_implementation () : Liq_time.T) in
-    let initial_last_track =
-      if initial then Time.time () else Time.of_float 0.
-    in
-    let time = Time.time in
-    let delay_ok last_track =
-      Time.(of_float (delay ()) |<=| (time () |-| last_track))
-    in
-    (initial_last_track, time, delay_ok)
-  in
+  let time = Duppy.time in
+  let initial_last_track = if initial then time () else Float.neg_infinity in
+  let delay_ok last_track = delay () <= time () -. last_track in
   object (self)
     inherit operator ~name:"delay" [source] as super
     val mutable last_track = initial_last_track

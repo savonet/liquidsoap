@@ -47,17 +47,13 @@ let cannot_start ~force c =
   then Some `No_output
   else None
 
-(* The preferred time source, or the built-in one with a log line when the
-   preferred one is absent. *)
 let default_time_source c =
   let wanted = conf_preferred#get in
   match Sync_source.find_time_source wanted with
     | Some time_source -> time_source
     | None ->
-        let used = Sync_source.builtin.label in
         emit c
-          (if conf_preferred#get_d = Some wanted then Time_source { used }
-           else Unknown_time_source { wanted; used });
+          (Unknown_time_source { wanted; used = Sync_source.builtin.label });
         Sync_source.builtin
 
 let slowest () = { duration = 0.; culprit = None }

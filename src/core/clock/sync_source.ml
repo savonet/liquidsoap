@@ -62,21 +62,6 @@ let builtin =
     wait = `Timer (fun target -> target -. Duppy.time ());
   }
 
-let of_liq_time (module Time : Liq_time.T) =
-  let now () = Time.to_float (Time.time ()) in
-  {
-    label = Time.implementation;
-    now;
-    wait = `Timer (fun target -> target -. now ());
-  }
-
 let time_sources : (string, time_source) Hashtbl.t = Hashtbl.create 2
 let () = Hashtbl.replace time_sources builtin.label builtin
-
-(* Finds a time source by label, among the registered ones and the [Liq_time]
-   implementations. *)
-let find_time_source name =
-  match Hashtbl.find_opt time_sources name with
-    | Some time_source -> Some time_source
-    | None ->
-        Option.map of_liq_time (Hashtbl.find_opt Liq_time.implementations name)
+let find_time_source name = Hashtbl.find_opt time_sources name

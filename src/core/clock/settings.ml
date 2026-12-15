@@ -22,8 +22,8 @@ let conf_log_delay_threshold =
     ~d:0.2 "Lateness below which no latency warning is logged, in seconds."
 
 let conf_preferred =
-  Dtools.Conf.string ~p:(conf#plug "preferred") ~d:"posix"
-    "Preferred time source. One of: \"posix\" or \"ocaml\"."
+  Dtools.Conf.string ~p:(conf#plug "preferred") ~d:"ocaml"
+    "Preferred time source. Built in: \"ocaml\" (monotonic)."
 
 let conf_task =
   Dtools.Conf.bool ~p:(conf#plug "task") ~d:true

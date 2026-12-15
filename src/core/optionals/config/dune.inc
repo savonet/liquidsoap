@@ -383,21 +383,6 @@
     "let enabled = false\nlet detected = \"no (requires ctypes-foreign)\"\n"))))
 
 (rule
- (target posix_time_option.enabled.ml)
- (action
-  (with-stdout-to
-   %{target}
-   (echo "let enabled = true\nlet detected = \"yes\"\n"))))
-
-(rule
- (target posix_time_option.disabled.ml)
- (action
-  (with-stdout-to
-   %{target}
-   (echo
-    "let enabled = false\nlet detected = \"no (requires posix-time2)\"\n"))))
-
-(rule
  (target prometheus_option.enabled.ml)
  (action
   (with-stdout-to
@@ -673,7 +658,6 @@
     (echo "  (\"osc\", Osc_option.enabled);\n")
     (echo "  (\"oss\", Oss_option.enabled);\n")
     (echo "  (\"portaudio\", Portaudio_option.enabled);\n")
-    (echo "  (\"posix_time2\", Posix_time_option.enabled);\n")
     (echo "  (\"prometheus\", Prometheus_option.enabled);\n")
     (echo "  (\"pulseaudio\", Pulseaudio_option.enabled);\n")
     (echo "  (\"samplerate\", Samplerate_option.enabled);\n")
@@ -835,11 +819,6 @@
    from
    (liquidsoap_ndi -> ndi_option.enabled.ml)
    (-> ndi_option.disabled.ml))
-  (select
-   posix_time_option.ml
-   from
-   (liquidsoap_posix_time -> posix_time_option.enabled.ml)
-   (-> posix_time_option.disabled.ml))
   (select
    prometheus_option.ml
    from

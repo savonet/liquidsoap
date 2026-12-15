@@ -19,9 +19,7 @@ type state =
   | `Waiting of float
   | `Fatal of exn * Printexc.raw_backtrace ]
 
-let now () =
-  let module T = (val Clock.time_implementation () : Liq_time.T) in
-  T.to_float (T.time ())
+let now = Duppy.time
 
 (* io.md §11.3: only failures deterministic by construction fail the script,
    and only before the output ever connected. *)

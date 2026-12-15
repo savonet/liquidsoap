@@ -341,14 +341,11 @@ class process ~name r =
 let stream_time clock = Option.value ~default:0. (Clock.time clock)
 
 let process_request ~log ~name ~ratio ~timeout ~sleep_latency ~process r =
-  let module Time = (val Clock.time_implementation () : Liq_time.T) in
-  let open Time in
-  let start_time = Time.time () in
+  let start_time = Duppy.time () in
   match Request.resolve ~timeout r with
     | `Failed | `Timeout -> ()
     | `Resolved -> (
-        let timeout = Time.of_float timeout in
-        let timeout_time = Time.(start_time |+| timeout) in
+        let timeout_time = start_time +. timeout in
         try
           let s = new process ~name r in
           let s = (process (s :> Source.source) :> Source.source) in
@@ -378,25 +375,21 @@ let process_request ~log ~name ~ratio ~timeout ~sleep_latency ~process r =
               o#on_stop (fun () -> stopped := true);
               Clock.start ~force:true clock;
               log#info "Start streaming loop (ratio: %.02fx)" ratio;
-              let sleep_latency = Time.of_float sleep_latency in
               let target_time () =
-                Time.(
-                  start_time |+| sleep_latency
-                  |+| of_float (stream_time clock /. ratio))
+                start_time +. sleep_latency +. (stream_time clock /. ratio)
               in
               while (not (Atomic.get should_stop)) && not !stopped do
-                if (not !started) && Time.(timeout_time |<=| Time.time ()) then (
+                if (not !started) && timeout_time <= Duppy.time () then (
                   log#important
                     "Timeout while waiting for the source to be ready!";
                   raise Process_failed)
                 else (
                   Clock.tick clock;
                   if Atomic.get failed then raise Process_failed;
-                  let target_time = target_time () in
-                  if Time.(time () |<| (target_time |+| sleep_latency)) then
-                    sleep_until target_time)
+                  let ahead = target_time () -. Duppy.time () in
+                  if ahead > 0. then Thread.delay ahead)
               done;
-              let processing_time = Time.(to_float (time () |-| start_time)) in
+              let processing_time = Duppy.time () -. start_time in
               let effective_ratio = stream_time clock /. processing_time in
               log#info
                 "Request processed. Total processing time: %.02fs, effective \

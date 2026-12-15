@@ -10,7 +10,6 @@ tls-liquidsoap
 syslog
 memtrace
 ssl
-posix-time2
 yaml
 js_of_ocaml
 js_of_ocaml-ppx

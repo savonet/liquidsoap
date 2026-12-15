@@ -42,7 +42,8 @@ type 'a t = {
   claimed : bool Atomic.t;
 }
 
-external time : unit -> float = "duppy_stub_now"
+let time () =
+  Int64.to_float Runtime_events.Timestamp.(to_int64 (get_current ())) *. 1e-9
 
 (** The scheduler's core, specified in SPEC.md. Tasks are known to it by a
     handle and plain data: no OCaml value crosses this interface. *)

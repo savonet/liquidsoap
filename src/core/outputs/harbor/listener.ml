@@ -39,11 +39,7 @@ let create ?deadline ~log ~wake info socket =
 let info t = t.info
 let log t = t.log
 let socket t = t.socket
-
-let now () =
-  let module Time = (val Clock.time_implementation ()) in
-  Time.to_float (Time.time ())
-
+let now = Duppy.time
 let bytes_sent t = Atomic.get t.bytes_sent
 
 let write t data offset length =

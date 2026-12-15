@@ -154,10 +154,6 @@ val ticks : t -> int option
 
 val time : t -> float option
 
-(** The [Liq_time] implementation that [clock.preferred] names, for callers that
-    keep time on their own. *)
-val time_implementation : unit -> Liq_time.implementation
-
 (** [ticks], with 0 for a clock that is not running. *)
 val tick_count : t -> int
 

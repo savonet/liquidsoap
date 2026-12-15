@@ -43,5 +43,4 @@ val builtin : time_source
 (** Time sources by the name [clock.preferred] selects. *)
 val time_sources : (string, time_source) Hashtbl.t
 
-(** Looks into [time_sources], then into [Liq_time.implementations]. *)
 val find_time_source : string -> time_source option

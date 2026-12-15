@@ -121,7 +121,6 @@ let build_config =
    - syslog            : %{Syslog_option.detected}
    - sqlite3           : %{Sqlite3_option.detected}
    - tls               : %{Tls_option.detected}
-   - posix-time2       : %{Posix_time_option.detected}
    - windows service   : %{Winsvc_option.detected}
    - XML support       : yes (native)
    - YAML support      : yes (native)
