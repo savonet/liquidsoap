@@ -31,6 +31,64 @@ let string_of_value : Avutil.value -> string = function
   | `Int64 i -> Int64.to_string i
   | `Float f -> Utils.string_of_float f
 
+let tls_verify_names = ["tls_verify"; "verify"]
+let tls_protocols = ["https"; "tls"; "rtmps"; "rtmpts"]
+
+type tls_hint = { syntax : [ `Arguments | `Options ]; given : bool Atomic.t }
+
+let tls_hint syntax = { syntax; given = Atomic.make false }
+
+(* A nesting protocol names TLS in front of the URL: [cache:https://…],
+   [hls+https://…]. *)
+let is_tls_url url =
+  match String.split_on_char '/' url with
+    | protocols :: _ :: _ ->
+        List.exists
+          (fun p -> List.mem (String.lowercase_ascii p) tls_protocols)
+          (List.concat_map (String.split_on_char '+')
+             (String.split_on_char ':' protocols))
+    | _ -> false
+
+(* Every TLS backend reports a refused certificate as AVERROR(EIO), Schannel as
+   AVERROR_UNKNOWN, and neither tells it from other handshake failures.
+
+   EIO is 5 on every system FFmpeg supports. *)
+let may_be_tls_refusal = function
+  | Avutil.Error (`Other -5 | `Unknown) -> true
+  | _ -> false
+
+let hint_tls_refusal ~(log : Log.t) ~url hint =
+  if not (Atomic.exchange hint.given true) then (
+    let ca_file, no_verify =
+      match hint.syntax with
+        | `Arguments ->
+            ( {|string_args=[("ca_file", path)]|},
+              {|int_args=[("tls_verify", 0)]|} )
+        | `Options -> ({|ca_file=<path>|}, {|tls_verify=0|})
+    in
+    log#important
+      "Opening %s failed, maybe because its TLS certificate cannot be \
+       verified: pass %s to trust the server's authority, or %s to accept any \
+       certificate."
+      url ca_file no_verify)
+
+(* FFmpeg before 9 accepts any server certificate unless [tls_verify] is set.
+
+   It reaches TLS opened under the URL's protocol, but not the segments a
+   demuxer such as HLS opens with its own option table. *)
+let with_tls_verify ~log ~hint ~url opts open_url =
+  if List.exists (Hashtbl.mem opts) tls_verify_names then open_url ()
+  else (
+    Hashtbl.replace opts "tls_verify" (`Int 1);
+    Fun.protect
+      ~finally:(fun () -> Hashtbl.remove opts "tls_verify")
+      (fun () ->
+        try open_url ()
+        with exn when may_be_tls_refusal exn && is_tls_url url ->
+          let bt = Printexc.get_raw_backtrace () in
+          hint_tls_refusal ~log ~url hint;
+          Printexc.raise_with_backtrace exn bt))
+
 let unused_message scopes =
   let scopes =
     List.filter_map

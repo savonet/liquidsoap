@@ -109,6 +109,7 @@ class input ~kind ~url ~options ~format ~poll_delay ~timeout ~max_buffer
     val on_error = Callbacks.create ()
     val mutable last_metadata = None
     val mutable sync_source = None
+    val tls_hint = Opts.tls_hint `Arguments
     method register_on_connect fn = Callbacks.register on_connect fn
     method register_on_disconnect fn = Callbacks.register on_disconnect fn
     method register_on_error fn = Callbacks.register on_error fn
@@ -177,10 +178,11 @@ class input ~kind ~url ~options ~format ~poll_delay ~timeout ~max_buffer
       let decoder = Input_options.split_decoder_options opts in
       let configure = Ffmpeg_decoder.stream_configuration ~decoder () in
       let container =
-        Av.open_input ~interrupt:(self#interrupt attempt) ?format ~opts
-          ~configure_audio_stream:configure.audio
-          ~configure_video_stream:configure.video
-          ~configure_subtitle_stream:configure.subtitle url
+        Opts.with_tls_verify ~log:self#log ~hint:tls_hint ~url opts (fun () ->
+            Av.open_input ~interrupt:(self#interrupt attempt) ?format ~opts
+              ~configure_audio_stream:configure.audio
+              ~configure_video_stream:configure.video
+              ~configure_subtitle_stream:configure.subtitle url)
       in
       (* A decoder option this stream's decoders reject is a transient failure,
          as leftover options without a forced format are: another codec on the

@@ -6,11 +6,11 @@ from FFmpeg's log to Liquidsoap's log, start-up actions, the Liquidsoap time
 bases, time-base conversion, the duration helper that turns timestamped
 packets or frames into chunks of content, pixel-format choices, YUV420 image
 packing, the definition of a format change, the scaling settings, hardware
-contexts for encoders, and what exists when Liquidsoap is built without
-FFmpeg. It owns one principle for the whole layer: every length or position
+contexts for encoders, what exists when Liquidsoap is built without
+FFmpeg, and the TLS verification every URL open gets. It owns one principle for the whole layer: every length or position
 derived from timestamps is computed against an absolute origin
 ([§6.0](#60-absolute-origin)). Every fault this file detects is placed in a
-class of [faults.md](../../../../spec/faults.md) (§13 lists them), and every helper states
+class of [faults.md](../../../../spec/faults.md) (§14 lists them), and every helper states
 what its caller does with it. The helpers own no source: they report item
 and source faults to their caller, which contains them as
 [faults.md §3](../../../../spec/faults.md#3-source-faults-reach-the-script) and
@@ -615,7 +615,42 @@ Conformance:
   [content.md](content.md)'s. Stand-ins and real kinds MUST NOT be registered
   in one process.
 
-## 13. Faults detected here
+## 13. TLS server verification
+
+Every URL the layer hands to libavformat, by `input.ffmpeg`, `input.http`,
+the FFmpeg decoder and `output.url`, holds the TLS client contract of
+[security.md](../../../../spec/security.md): the peer is the host named, or
+the connection fails.
+
+- The open's option table gets `tls_verify = 1` unless it already sets
+  `tls_verify` or its alias `verify`. FFmpeg before 9 defaults it to 0 and
+  accepts any certificate.
+- The added entry is removed after the open, whatever its outcome: a URL
+  without TLS never reports it among its unused options.
+- A script opts out with an explicit `tls_verify = 0`, and trusts another
+  authority with `ca_file`; both are FFmpeg's own options.
+- When an open of a TLS URL (`https`, `tls`, `rtmps`, `rtmpts`, also nested
+  as in `hls+https`) with the added entry fails with `AVERROR(EIO)` or
+  `AVERROR_UNKNOWN`, the opener logs at `important` a hint naming both ways
+  out, once per input whatever its reconnects. Every backend reports a
+  refused certificate with one of these codes (Schannel with the second),
+  but also other handshake failures, so the hint says the cause is likely,
+  not certain.
+- Limits the layer cannot lift, as FFmpeg passes the option table only to the
+  protocols opened under the URL: segments and keys that the HLS and DASH
+  demuxers fetch, and the `icecast` protocol's HTTP connection, use FFmpeg's
+  default. Whether the system's authorities are trusted without `ca_file`,
+  and whether the host is checked, is the TLS backend's: FFmpeg 7.1 with
+  OpenSSL loads no system authority and checks no host, OpenSSL before
+  FFmpeg 9 checks no IP literal host, mbedTLS loads no system authority and
+  Schannel ignores `ca_file`.
+
+**Conformance.** `input.http` to a server with a self-signed certificate
+fails; with that certificate as `ca_file`, or with `tls_verify = 0`, it
+connects. A certificate valid for another host, given as `ca_file`, fails.
+Each refused input logs the hint once over several refusals.
+
+## 14. Faults detected here
 
 | Fault                                            | Class                             | Section | Outcome                                                        |
 | ------------------------------------------------ | --------------------------------- | ------- | -------------------------------------------------------------- |

@@ -63,6 +63,7 @@ type hls = {
    returned. *)
 type t = {
   log : Log.t;
+  tls_hint : Opts.tls_hint;
   format : F.t;
   pos : Pos.t option;
   interrupt : (unit -> bool) option;
@@ -111,8 +112,8 @@ let marking_muxers =
 
 let open_container ?interrupt
     ?(on_packet = fun _ ~key:_ ~time:_ ~dts:_ ~write -> write ())
-    ?(on_sync_point = fun () -> ()) ?direct ?filename ~log ~(format : F.t) ~pos
-    ~buffer () =
+    ?(on_sync_point = fun () -> ()) ?direct ?filename ~log ~tls_hint
+    ~(format : F.t) ~pos ~buffer () =
   let opts = Opts.of_list (convert_container_opts pos format.opts) in
   let interleaved =
     match format.interleaved with
@@ -192,7 +193,9 @@ let open_container ?interrupt
                 in
                 Av.open_output_stream ~opts ~interleaved ~marker write muxer)
       | `Url url ->
-          Av.open_output ?interrupt ?format:(guess ()) ~interleaved ~opts url
+          Opts.with_tls_verify ~log ~hint:tls_hint ~url opts (fun () ->
+              Av.open_output ?interrupt ?format:(guess ()) ~interleaved ~opts
+                url)
   in
   (match Opts.unused_message [("container", opts)] with
     | Some message ->
@@ -572,6 +575,7 @@ let hls_restart t h =
   let previous = t.current.copy in
   t.current <-
     open_container ?interrupt:t.interrupt ~on_packet:(on_packet t) ~log:t.log
+      ~tls_hint:t.tls_hint
       ~format:(continued_format t.format)
       ~pos:t.pos ~buffer:t.buffer ();
   Copy_encoder.continue_from t.current.copy ~from:previous;
@@ -589,8 +593,8 @@ let restart t =
   t.current <-
     open_container ?interrupt:t.interrupt ~on_packet:(on_packet t)
       ~on_sync_point:(fun () -> access_point t)
-      ?direct:t.direct ?filename:t.filename ~log:t.log ~format:t.format
-      ~pos:t.pos ~buffer:t.buffer ();
+      ?direct:t.direct ?filename:t.filename ~log:t.log ~tls_hint:t.tls_hint
+      ~format:t.format ~pos:t.pos ~buffer:t.buffer ();
   t.header <- `Pending (Buffer.length t.buffer);
   t.link_start <- Some (Buffer.length t.buffer);
   t.position <- 0;
@@ -649,7 +653,8 @@ let stop t =
         t.state <- `Stopped;
         take t
 
-let make ?hls ?interrupt ?direct ?filename ~pos ~name metadata format =
+let make ?hls ?interrupt ?direct ?filename ?(tls_hint = Opts.tls_hint `Options)
+    ~pos ~name metadata format =
   let log = Log.make ["ffmpeg"; "encoder"; name] in
   let buffer =
     match hls with
@@ -666,6 +671,7 @@ let make ?hls ?interrupt ?direct ?filename ~pos ~name metadata format =
   let t =
     {
       log;
+      tls_hint;
       format;
       pos;
       interrupt;
@@ -673,7 +679,7 @@ let make ?hls ?interrupt ?direct ?filename ~pos ~name metadata format =
       metadata = format.F.metadata;
       current =
         open_container ?interrupt ~on_packet:hook ~on_sync_point ?direct
-          ?filename ~log ~format ~pos ~buffer ();
+          ?filename ~log ~tls_hint ~format ~pos ~buffer ();
       state = `Built;
       position = 0;
       header = `Pending 0;
@@ -1045,8 +1051,10 @@ let create_hls ~pos ~segment_duration ~name format : Encoder.hls_encoder =
     hls_video_size = (fun () -> video_size t);
   }
 
-let create ?interrupt ?direct ?filename ~pos ~name metadata format =
-  let t = make ?interrupt ?direct ?filename ~pos ~name metadata format in
+let create ?interrupt ?direct ?filename ?tls_hint ~pos ~name metadata format =
+  let t =
+    make ?interrupt ?direct ?filename ?tls_hint ~pos ~name metadata format
+  in
   {
     Encoder.encode_metadata = encode_metadata t;
     header =
