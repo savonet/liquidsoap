@@ -355,9 +355,9 @@ def string.getter.flush(~separator="", gen) =
       if
         chunk == ""
       then
-        string.concat(separator=separator, data)
+        string.concat(separator=separator, list.rev(data))
       else
-        f([...data, chunk])
+        f(chunk::data)
       end
     end
 

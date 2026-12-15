@@ -173,8 +173,8 @@ let _ =
       let env = Array.of_list env in
       let cmd_value = Lang.to_string (List.assoc "" p) in
       let cmd =
-        Sandbox.cmd ~rw:sandbox_rw ~ro:sandbox_ro ~network:sandbox_network
-          cmd_value
+        Sandbox.cmd ~pos:(Lang.pos p) ~rw:sandbox_rw ~ro:sandbox_ro
+          ~network:sandbox_network cmd_value
       in
       let buflen = Utils.buflen in
       let out_buf = Buffer.create buflen in

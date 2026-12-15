@@ -135,15 +135,23 @@ let checked container checks =
 let open_file ?(configure = true) ~options filename =
   let { Input_options.format; opts; decoder } = options in
   let check_unused () = Input_options.check_unused options in
+  let open_input =
+    Opts.with_tls_verify ~log ~hint:(Opts.tls_hint `Options) ~url:filename opts
+  in
   if configure then (
     let configuration = stream_configuration ~decoder () in
     let container =
-      Av.open_input ?format ~opts ~configure_audio_stream:configuration.audio
-        ~configure_video_stream:configuration.video
-        ~configure_subtitle_stream:configuration.subtitle filename
+      open_input (fun () ->
+          Av.open_input ?format ~opts
+            ~configure_audio_stream:configuration.audio
+            ~configure_video_stream:configuration.video
+            ~configure_subtitle_stream:configuration.subtitle filename)
     in
     checked container [configuration.check_decoder_options; check_unused])
-  else checked (Av.open_input ?format ~opts filename) [check_unused]
+  else
+    checked
+      (open_input (fun () -> Av.open_input ?format ~opts filename))
+      [check_unused]
 
 let file_options ~metadata filename =
   let options = Input_options.of_metadata metadata in

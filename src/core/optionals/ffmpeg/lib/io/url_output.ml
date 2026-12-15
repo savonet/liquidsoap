@@ -54,6 +54,7 @@ class url_output ~url ~format ~format_val ~restart_delay ~timeout ~self_sync p =
        sent once connected. *)
     val built_metadata = Atomic.make Frame.Metadata.Export.empty
     val on_error = Callbacks.create ()
+    val tls_hint = Opts.tls_hint `Options
     val mutable last_fault_log = neg_infinity
 
     (* A failure with no restart stops the output; a failed connect runs on a
@@ -83,7 +84,7 @@ class url_output ~url ~format ~format_val ~restart_delay ~timeout ~self_sync p =
       let m = metadata in
       Atomic.set built_metadata m;
       Encoder.protect_encoder
-        (Instance.create ~interrupt:(self#interrupt attempt)
+        (Instance.create ~interrupt:(self#interrupt attempt) ~tls_hint
            ~pos:(Value.pos format_val) ~name:self#id m format)
 
     method private start_attempt ~from =

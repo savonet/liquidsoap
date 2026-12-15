@@ -1,0 +1,1 @@
+FATAL ERROR: Sandboxing is enabled but sandbox binary "false" could not create a sandbox (exit code 1). Check that bubblewrap is installed and can create namespaces, set `settings.sandbox.binary` to its path, or disable sandboxing explicitly with `settings.sandbox := false`.

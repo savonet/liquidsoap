@@ -414,7 +414,6 @@ module Socket_value = struct
 
   let to_unix_value ~pos v =
     let socket = Http.unix_socket ~pos v in
-    let server = socket#transport#server in
     Lang.meth (to_server_value socket)
       [
         ( "accept",
@@ -430,7 +429,8 @@ module Socket_value = struct
               in
               let fd, sockaddr =
                 Lang.protect ~kind:"socket" (fun () ->
-                    server#accept ?timeout socket#file_descr)
+                    let fd, sockaddr = Http.accept ?timeout socket#file_descr in
+                    (Http.unix_socket ~pos:[] fd, sockaddr))
               in
               Lang.product (to_value fd) (Socket_addr.to_value sockaddr)) );
         ( "connect",

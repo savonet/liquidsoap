@@ -36,7 +36,14 @@ let with_connection (transport : Liq_http.transport) f =
         socket#close)
       ()
   in
-  let socket, _ = transport#server#accept ~timeout:5. listening in
+  let fd, _ = Liq_http.accept ~timeout:5. listening in
+  let wait event =
+    let read, write = if event = `Read then ([fd], []) else ([], [fd]) in
+    match Unix.select read write [] 5. with
+      | [], [], _ -> fail "handshake: socket not ready after 5s"
+      | _ -> ()
+  in
+  let socket = transport#server#handshake ~wait fd in
   Fun.protect
     ~finally:(fun () ->
       Atomic.set served true;
@@ -147,6 +154,9 @@ let () =
       | [| _; certificate; key |] -> (certificate, key)
       | _ -> fail "usage: %s <certificate> <key>" Sys.argv.(0)
   in
+  (* As in the liquidsoap binary: a close_notify sent after the peer left is an
+     EPIPE, not a signal. *)
+  Sys.set_signal Sys.sigpipe Sys.Signal_ignore;
   Scheduler.start ();
   let scheduler = Duppy.create () in
   Duppy.start ~pool:(`Domains 2) scheduler;

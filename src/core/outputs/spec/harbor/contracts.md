@@ -11,7 +11,13 @@ operator.
 
 - **Ports.** A port is opened by the first registration on it, bound on every
   address of `settings.harbor.bind_addrs`, with the listen backlog
-  `settings.harbor.max_connections`; accepted sockets get `TCP_NODELAY`. A
+  `settings.harbor.max_connections`; accepted sockets get `TCP_NODELAY`. At
+  most `settings.harbor.max_connections` connections of a port are read from
+  at once, until their request is handed to a route or a source; a connection
+  past it is closed at once. The transport's handshake, such as TLS, is part of
+  reading a connection, never of accepting it: it holds the connection's slot,
+  ends within `settings.harbor.header_timeout` of the connection, and a
+  connection whose handshake fails or misses it is closed without a reply. A
   port records the transport it was opened with; a registration with a
   transport of another name fails. A port is closed when its last route and
   last source are removed. A registration that follows a removal on the same
@@ -28,8 +34,9 @@ operator.
   that overrides: it then goes ahead of every earlier registration with the
   same verb and path, so the most recent output on a mount serves it, and
   removing it puts the earlier one back in its place.
-- **Dispatch.** The server reads the request head within
-  `settings.harbor.timeout`, parses the request line and headers, strips the
+- **Dispatch.** The server reads the request head, at most
+  `settings.harbor.max_header_size` bytes, within `settings.harbor.header_timeout`
+  of the connection, parses the request line and headers, strips the
   query string, and calls the matching route on work allowed to block. It
   passes the version (`"1.0"`/`"1.1"`), lowercased header names, the
   query-string arguments, the socket and the path. Unmatched requests get the

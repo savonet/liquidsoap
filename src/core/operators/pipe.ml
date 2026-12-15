@@ -231,6 +231,8 @@ class pipe ~replay_delay ~data_len ~process ~bufferize ~max ~restart
     initializer
       let a = ref None in
       self#on_wake_up (fun () ->
+          (* A wake-up that failed before this callback left [`Sleep] here. *)
+          Mutex.protect mutex (fun () -> next_stop := `Nothing);
           a := Some (source#wake_up (self :> Clock.source));
           converter <-
             Decoder_utils.from_iff ~format:`Wav ~channels:self#audio_channels
@@ -245,7 +247,7 @@ class pipe ~replay_delay ~data_len ~process ~bufferize ~max ~restart
                  ~on_stdout:self#on_stdout ~on_stdin:self#on_stdin
                  ~priority:`Threaded ~on_stderr:self#on_stderr ~log process));
       self#on_sleep (fun () ->
-          source#sleep (Option.get !a);
+          Option.iter source#sleep !a;
           a := None;
           Mutex.protect mutex (fun () ->
               try

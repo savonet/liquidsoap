@@ -131,6 +131,29 @@ TEST_TARGETS=$(git grep -lw citest -- 'tests/*/dune' 'tests/*/dune.inc' | cut -d
       + [{name: "doctest", target: "@doctest"}, {name: "mediatest", target: "@mediatest"}]')
 echo "Test targets: ${TEST_TARGETS}"
 
+# The checkout is the merge commit: its first parent is the base.
+CHANGED_FILES=
+if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ "${GITHUB_EVENT_NAME}" = "merge_group" ]; then
+  CHANGED_FILES=$(git diff --name-only HEAD^1 HEAD)
+fi
+
+# Whether files changed and all of them match extended regexp $1.
+only_changed() {
+  [ -n "${CHANGED_FILES}" ] && ! echo "${CHANGED_FILES}" | grep -qvE "$1"
+}
+
+# Top-level documents are read by lint only; doc/ feeds the doc tests.
+MD_ONLY=
+LIQ_ONLY=
+if only_changed '^[^/]*\.md$'; then
+  echo "Only top-level markdown files changed"
+  MD_ONLY=true
+  LIQ_ONLY=true
+elif only_changed '\.liq$|^[^/]*\.md$'; then
+  echo "Only .liq and top-level markdown files changed"
+  LIQ_ONLY=true
+fi
+
 OCAML_VERSION=$(cat .github/ocaml-version)
 echo "OCaml version to build: ${OCAML_VERSION}"
 
@@ -153,6 +176,8 @@ echo "OCaml version to build: ${OCAML_VERSION}"
   echo "save_traces=${SAVE_TRACES}"
   echo "is_snapshot=${IS_SNAPSHOT}"
   echo "test_targets=${TEST_TARGETS}"
+  echo "liq_only=${LIQ_ONLY}"
+  echo "md_only=${MD_ONLY}"
   echo "ocaml_version=[\"${OCAML_VERSION}\"]"
   echo "ocaml_ci_version=${OCAML_VERSION}"
   echo "ocaml_docker_release_version=${OCAML_VERSION}"

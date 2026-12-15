@@ -14,6 +14,7 @@ general level where it holds, and every level below links to it.
 | [faults.md](faults.md)           | Keep streaming unless the error is major: fault classes and outcomes. |
 | [concurrency.md](concurrency.md) | Work classes, the streaming thread, shared state, resources.          |
 | [testing.md](testing.md)         | What every conformance suite does.                                    |
+| [security.md](security.md)       | Trust boundary, security contracts, rating and handling of issues.    |
 
 ## Language
 

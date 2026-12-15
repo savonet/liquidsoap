@@ -234,7 +234,7 @@ let source_callbacks =
     {
       name = "on_shutdown";
       params = [];
-      descr = "to be called when source shuts down";
+      descr = "to be called when source shuts down, also after a failed start";
       arg_t = [];
       register = (fun ~params:_ s f -> s#register_on_sleep (fun () -> f []));
     };
