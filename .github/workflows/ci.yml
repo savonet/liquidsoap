@@ -131,10 +131,11 @@ jobs:
     secrets:
       LIQUIDSOAP_TEST_REPO_TOKEN: ${{ secrets.LIQUIDSOAP_TEST_REPO_TOKEN }}
 
+  # Pull requests leave this to the merge queue; build_docker follows it.
   build_posix:
     uses: ./.github/workflows/build-posix.yml
     needs: [build_details, run_tests]
-    if: needs.build_details.outputs.liq_only != 'true'
+    if: github.event_name != 'pull_request' && needs.build_details.outputs.liq_only != 'true'
     with:
       sha: ${{ github.sha }}
       branch: ${{ needs.build_details.outputs.branch }}
