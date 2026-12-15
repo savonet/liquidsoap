@@ -93,6 +93,7 @@
 ## Fixed:
 
 - Harbor: an unauthenticated client could grow memory and CPU without bound, or hold a connection forever, with an oversized or trickled request. Request heads, `/admin` bodies and websocket hellos are bounded by `settings.harbor.max_header_size`, `settings.harbor.max_admin_body_size` and the new `settings.harbor.header_timeout`, and `settings.harbor.max_connections` caps the requests a port reads at once.
+- `settings.sandbox`: data quoted with `process.quote` in a `process.run` command could run outside the sandbox, and processes ran unsandboxed when bubblewrap was unavailable or in Docker. Liquidsoap now refuses to start, and `process.run` raises an error, when an enabled sandbox cannot be applied.
 - FFmpeg ([#5720](https://github.com/savonet/liquidsoap/issues/5720), [#5732](https://github.com/savonet/liquidsoap/pull/5732), [#5324](https://github.com/savonet/liquidsoap/pull/5324), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5671](https://github.com/savonet/liquidsoap/pull/5671), [#5674](https://github.com/savonet/liquidsoap/pull/5674)):
   - Raw audio drifting against video at a different sample rate.
   - Memory growth with playlists of short videos.
