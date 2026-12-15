@@ -289,7 +289,11 @@ module Time : sig
 
   val now : unit -> t
   val zero : t
+
+  (** Out-of-range values and infinities clamp to the extremes, and NaN counts
+      as positive infinity, so that an infinite duration means never. *)
   val of_seconds : float -> t
+
   val to_seconds : t -> float
 
   (** [of_count ~rate n] is the span of [n] periods of a [rate] Hz clock,
@@ -300,7 +304,9 @@ module Time : sig
   (** The number of whole periods of a [rate] Hz clock in a span. *)
   val to_count : rate:int -> t -> int
 
+  (** Saturating: [now () + of_seconds infinity] is later than any time. *)
   val ( + ) : t -> t -> t
+
   val ( - ) : t -> t -> t
   val compare : t -> t -> int
   val equal : t -> t -> bool

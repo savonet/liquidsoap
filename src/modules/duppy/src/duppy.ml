@@ -28,7 +28,15 @@ module Time = struct
   let nanoseconds_per_second = 1_000_000_000
   let now () = Int64.to_int Runtime_events.Timestamp.(to_int64 (get_current ()))
   let zero = 0
-  let of_seconds s = Float.to_int (Float.round (s *. 1e9))
+
+  (* [Float.to_int] is unspecified out of range: an infinite timeout must stay
+     "never", not wrap into the past. *)
+  let of_seconds s =
+    let ns = Float.round (s *. 1e9) in
+    if Float.is_nan ns || ns >= Float.of_int max_int then max_int
+    else if ns <= Float.of_int min_int then min_int
+    else Float.to_int ns
+
   let to_seconds t = Float.of_int t *. 1e-9
 
   (* Split at the second so that [count * 1e9] never overflows. *)
@@ -40,8 +48,18 @@ module Time = struct
     (t / nanoseconds_per_second * rate)
     + (t mod nanoseconds_per_second * rate / nanoseconds_per_second)
 
-  let ( + ) = Int.add
-  let ( - ) = Int.sub
+  let ( + ) a b =
+    let sum = a + b in
+    if a >= 0 && b >= 0 && sum < 0 then max_int
+    else if a < 0 && b < 0 && sum >= 0 then min_int
+    else sum
+
+  let ( - ) a b =
+    let difference = a - b in
+    if a >= 0 && b < 0 && difference < 0 then max_int
+    else if a < 0 && b >= 0 && difference >= 0 then min_int
+    else difference
+
   let compare = Int.compare
   let equal = Int.equal
   let ( < ) (x : t) y = x < y

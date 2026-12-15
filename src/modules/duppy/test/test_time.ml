@@ -27,4 +27,13 @@ let () =
     (Time.equal (Time.of_count ~rate frame) (Time.of_seconds 0.023219955));
   let later = Time.(now () + of_seconds 1.) in
   check "now advances by what is added" Time.(later > now ());
+  let never = Time.(now () + of_seconds infinity) in
+  check "an infinite delay is later than any finite one"
+    Time.(never > now () + of_seconds 1e9);
+  check "a delay too large for nanoseconds is still in the future"
+    Time.(now () + of_seconds 5e9 > now ());
+  check "NaN counts as an infinite delay"
+    Time.(equal (of_seconds nan) (of_seconds infinity));
+  check "a span from the far past saturates"
+    Time.(now () - of_seconds neg_infinity > zero);
   Printf.printf "time: %d checks passed\n%!" !checks
