@@ -14,7 +14,7 @@ type socket =
 
 and server =
   < transport : transport
-  ; accept : ?timeout:float -> Unix.file_descr -> socket * Unix.sockaddr >
+  ; handshake : wait:([ `Read | `Write ] -> unit) -> Unix.file_descr -> socket >
 
 and transport =
   < name : string
@@ -115,10 +115,7 @@ and unix_transport () =
     method server =
       object
         method transport = self
-
-        method accept ?timeout fd =
-          let fd, addr = accept ?timeout fd in
-          (unix_socket ~pos:[] fd, addr)
+        method handshake ~wait:_ fd = unix_socket ~pos:[] fd
       end
   end
 
@@ -211,6 +208,14 @@ let read_chunked ~timeout (socket : socket) =
   let s = really_read socket ~timeout len in
   ignore (read_crlf ~count:1 ~timeout socket);
   (s, len)
+
+let server_setup ~(log : Log.t) f =
+  try f ()
+  with exn ->
+    let bt = Printexc.get_raw_backtrace () in
+    log#severe "Could not set up a TLS session for a new client: %s"
+      (Printexc.to_string exn);
+    Printexc.raise_with_backtrace exn bt
 
 let set_socket_default ~read_timeout ~write_timeout fd =
   Unix.set_close_on_exec fd;

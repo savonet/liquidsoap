@@ -84,9 +84,9 @@ let conf_header_timeout =
   Dtools.Conf.float
     ~p:(conf_harbor#plug "header_timeout")
     ~d:15.
-    "Maximum time from the connection for a client to send its request (head, \
-     websocket hello, admin body) before it is handed off or authenticated (in \
-     seconds)."
+    "Maximum time from the connection for a client to complete its TLS \
+     handshake, if any, and send its request (head, websocket hello, admin \
+     body) before it is handed off or authenticated (in seconds)."
 
 let conf_max_header_size =
   Dtools.Conf.int
@@ -339,11 +339,15 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
   type http_verb = [ `Get | `Post | `Put | `Delete | `Head | `Options ]
   type source_type = [ `Put | `Post | `Source | `Xaudiocast | `Shout ]
 
-  (** What the server reads from a client before handing its request over is
-      bounded by [deadline], a [Unix.gettimeofday] time.
-
-      [release_slot] gives back the port slot the client holds meanwhile. *)
-  type request = { deadline : float; release_slot : unit -> unit }
+  (** A client's request, until it is handed over:
+      - [deadline]: a [Unix.gettimeofday] time bounding what the server reads;
+      - [release_slot]: gives back the port slot the client holds meanwhile;
+      - [handed_over]: set once a source owns the client's socket. *)
+  type request = {
+    deadline : float;
+    release_slot : unit -> unit;
+    handed_over : bool Atomic.t;
+  }
 
   type refusals = { mutable last_logged : float; mutable count : int }
 
@@ -592,7 +596,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
           | "HTTP/1.0" -> `Http_10
           | "HTTP/1.1" -> `Http_11
           | "ICE/1.0" -> `Ice_10
-          | s when protocol = `Source -> `Xaudiocast_uri s
+          | _ when protocol = `Source -> `Xaudiocast_uri (List.nth data 2)
           | s -> raise (Protocol_not_supported s) )
     with
       | Protocol_not_supported p ->
@@ -737,7 +741,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
        Allow: OPTIONS, GET, POST, PUT\r\n\
        \r\n"
 
-  let handle_source_request ~port ~auth ~smethod hprotocol h uri headers =
+  let handle_source_request ~port ~request ~auth ~smethod hprotocol h uri
+      headers =
     (* ICY request are on port+1 *)
     let source_port = if smethod = `Shout then port - 1 else port in
     let s, groups =
@@ -805,17 +810,19 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
           ~buffered:(fun () -> not (Strings.Mutable.is_empty chunk))
           h
       in
+      let reply =
+        match hprotocol with
+          | `Icy -> "ICY 200 OK\r\n\r\n"
+          | `Ice_10 | `Http_10 -> "HTTP/1.0 200 OK\r\n\r\n"
+          | `Http_11 -> "HTTP/1.1 200 OK\r\n\r\n"
+          | `Xaudiocast_uri _ -> "OK\r\n"
+          | `Websocket -> ans_505 ()
+      in
       let release = s.relay { stype; headers; read; groups; uri; socket } in
+      Atomic.set request.handed_over true;
       log#info "Adding source on mountpoint %S with type %S." uri stype;
       log#debug "Relaying %s." (string_of_protocol hprotocol);
-      let protocol =
-        match hprotocol with
-          | `Icy -> "ICY"
-          | `Ice_10 | `Http_10 -> "HTTP/1.0"
-          | `Http_11 -> "HTTP/1.1"
-          | _ -> assert false
-      in
-      relayed (Printf.sprintf "%s 200 OK\r\n\r\n" protocol) release
+      relayed reply release
     with
       | Mount_taken ->
           log#info "Returned 403: Mount taken";
@@ -1018,8 +1025,12 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     in
     let release =
       try
-        source.relay
-          { uri = huri; groups; stype; headers; read = Some read; socket }
+        let release =
+          source.relay
+            { uri = huri; groups; stype; headers; read = Some read; socket }
+        in
+        Atomic.set request.handed_over true;
+        release
       with Mount_taken ->
         log#info "Request failed: mountpoint '%s' is in use." huri;
         simple_reply
@@ -1349,7 +1360,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
               else (true, uri, `Xaudiocast)
           | _ -> (false, huri, smethod)
       in
-      handle_source_request ~port ~auth ~smethod hprotocol h huri headers
+      handle_source_request ~port ~request ~auth ~smethod hprotocol h huri
+        headers
     in
     match hmethod with
       | `Put when is_source -> handle_source `Put
@@ -1377,8 +1389,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
           let s = read_head ~request h (Io.Split "[\r]?\n[\r]?\n") in
           let lines = Re.Pcre.split ~rex:(Re.Pcre.regexp "[\r]?\n") s in
           let headers = parse_headers lines in
-          handle_source_request ~port ~auth:true ~smethod:`Shout hprotocol h
-            huri headers
+          handle_source_request ~port ~request ~auth:true ~smethod:`Shout
+            hprotocol h huri headers
       | _ ->
           log#info "Returned 501: not implemented";
           simple_reply
@@ -1473,25 +1485,98 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       ignore (on_error ~ip e);
       close ()
 
-  let serve_client ~port ~icy ~ip ~release_slot socket =
+  (* The handshake waits for [fd] as fast work, so that its deadline fires
+     whatever else the scheduler runs, and runs each step as blocking work: its
+     cryptography is too long for the fast class, must not rank above clocks,
+     and must not wait for a threaded slot.
+
+     On failure, the transport has closed [fd]. *)
+  let handshake ~server ~ip ~request fd =
+    let check_deadline () =
+      if Unix.gettimeofday () >= request.deadline then
+        raise (Io.Error Io.Timeout)
+    in
+    let wait direction =
+      let ready =
+        match direction with `Read -> `Read fd | `Write -> `Write fd
+      in
+      let timeout =
+        `Delay (Float.max 0. (request.deadline -. Unix.gettimeofday ()))
+      in
+      let fired =
+        Duppy.await ~priority:`Non_blocking Scheduler.raw [ready; timeout]
+      in
+      if List.mem timeout fired then raise (Io.Error Io.Timeout);
+      Scheduler.reschedule ~priority:`Blocking ();
+      check_deadline ()
+    in
+    match Unix.setsockopt fd Unix.TCP_NODELAY true with
+      | exception exn ->
+          log#info "Client %s disconnected: %s" ip (Printexc.to_string exn);
+          Unix.close fd;
+          None
+      | () -> (
+          try Some (server#handshake ~wait fd) with
+            | Out_of_memory as exn ->
+                Printexc.raise_with_backtrace exn
+                  (Printexc.get_raw_backtrace ())
+            | Io.Error Io.Timeout ->
+                log#info "Timeout during the handshake with client %s." ip;
+                None
+            | exn ->
+                log#info "Handshake with client %s failed: %s" ip
+                  (Printexc.to_string exn);
+                None)
+
+  (* A misbehaving peer ends in [Reply] or [Io.Error]: anything else raised
+     while serving a client is a bug, contained to its connection.
+
+     Script error handlers get it first, as for any scheduler task. *)
+  let contained ~ip fn =
+    try Some (fn ()) with
+      | Out_of_memory as exn ->
+          Printexc.raise_with_backtrace exn (Printexc.get_raw_backtrace ())
+      | exn ->
+          let bt =
+            Printexc.raw_backtrace_to_string (Printexc.get_raw_backtrace ())
+          in
+          if not (Tutils.error_handler ~bt exn) then
+            Utils.log_exception ~log ~bt
+              (Printf.sprintf "Unexpected error while serving client %s: %s" ip
+                 (Printexc.to_string exn));
+          None
+
+  let serve_client ~server ~port ~icy ~ip ~release_slot fd =
     log#info "New client on port %i: %s" port ip;
     let request =
       {
         deadline = Unix.gettimeofday () +. conf_header_timeout#get;
         release_slot;
+        handed_over = Atomic.make false;
       }
     in
-    let unix_socket = T.file_descr_of_socket socket in
-    Unix.setsockopt unix_socket Unix.TCP_NODELAY true;
-    let h = Io.handle Scheduler.raw socket in
     Scheduler.run (fun () ->
-        let reply =
-          Fun.protect ~finally:release_slot (fun () ->
-              try handle_client ~port ~icy ~request h with
-                | Reply r -> r
-                | Io.Error e -> on_error ~ip e)
-        in
-        send_reply ~ip h reply)
+        match handshake ~server ~ip ~request fd with
+          | None -> release_slot ()
+          | Some socket -> (
+              let h = Io.handle Scheduler.raw socket in
+              let close () = try close socket with _ -> () in
+              let reply =
+                contained ~ip (fun () ->
+                    Fun.protect ~finally:release_slot (fun () ->
+                        try handle_client ~port ~icy ~request h with
+                          | Reply r -> r
+                          | Io.Error e -> on_error ~ip e))
+              in
+              match reply with
+                | None -> if not (Atomic.get request.handed_over) then close ()
+                | Some reply -> (
+                    (* A relayed or custom reply has handed the socket over. *)
+                      match
+                        (contained ~ip (fun () -> send_reply ~ip h reply), reply)
+                      with
+                      | None, Close _ -> close ()
+                      | _ -> ())))
 
   (* Takes one of the [reading] slots of a port, if one is free, and returns
      the function that gives it back once. *)
@@ -1524,13 +1609,11 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     let refusals = { last_logged = neg_infinity; count = 0 } in
     let process_client { socket = sock; port; icy } =
       try
-        let socket, caller =
-          server#accept ?timeout:(Some conf_accept_timeout#get) sock
-        in
+        let fd, caller = Http.accept ~timeout:conf_accept_timeout#get sock in
         let ip = Utils.name_of_sockaddr ~rev_dns:conf_revdns#get caller in
         match take_slot reading with
           | Some release_slot -> (
-              try serve_client ~port ~icy ~ip ~release_slot socket
+              try serve_client ~server ~port ~icy ~ip ~release_slot fd
               with exn ->
                 release_slot ();
                 raise exn)
@@ -1538,7 +1621,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
               log#info "Closing new client on port %i (%s): port saturated."
                 port ip;
               log_refusal ~refusals ~port;
-              close socket
+              Unix.close fd
       with e ->
         let bt = Printexc.get_backtrace () in
         Utils.log_exception ~log ~bt

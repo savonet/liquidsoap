@@ -92,7 +92,7 @@
 
 ## Fixed:
 
-- Harbor: an unauthenticated client could grow memory and CPU without bound, or hold a connection forever, with an oversized or trickled request. Request heads, `/admin` bodies and websocket hellos are bounded by `settings.harbor.max_header_size`, `settings.harbor.max_admin_body_size` and the new `settings.harbor.header_timeout`, and `settings.harbor.max_connections` caps the requests a port reads at once.
+- Harbor: an unauthenticated client could grow memory and CPU without bound, or hold a connection forever, with an oversized or trickled request, stall every new connection to an HTTPS port by trickling its TLS handshake, and, with the `tls` transport, make a domain spin and hold its connection forever by closing it without a TLS close_notify. Request heads, `/admin` bodies and websocket hellos are bounded by `settings.harbor.max_header_size`, `settings.harbor.max_admin_body_size` and the new `settings.harbor.header_timeout`, which also bounds TLS handshakes, now run beside the port's other connections rather than before them. `settings.harbor.max_connections` caps the requests a port reads at once.
 - `settings.sandbox`: data quoted with `process.quote` in a `process.run` command could run outside the sandbox, and processes ran unsandboxed when bubblewrap was unavailable or in Docker. Liquidsoap now refuses to start, and `process.run` raises an error, when an enabled sandbox cannot be applied.
 - Security: `input.http`, `input.ffmpeg` and `output.url` verify the TLS server's certificate and host with FFmpeg 7 and 8, which accepted any certificate unless asked, letting an attacker able to intercept the connection feed a relay its content. A server with a self-signed certificate now needs it passed as `string_args=[("ca_file", path)]`, or verification turned off explicitly with `int_args=[("tls_verify", 0)]`. On FFmpeg builds whose TLS library does not load the system certificate authorities, FFmpeg 7.1 with OpenSSL and builds with mbedTLS, every HTTPS connection through FFmpeg now needs `ca_file`, not only self-signed servers.
 - FFmpeg ([#5720](https://github.com/savonet/liquidsoap/issues/5720), [#5732](https://github.com/savonet/liquidsoap/pull/5732), [#5324](https://github.com/savonet/liquidsoap/pull/5324), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5671](https://github.com/savonet/liquidsoap/pull/5671), [#5674](https://github.com/savonet/liquidsoap/pull/5674)):
@@ -125,6 +125,7 @@
   - `video.tile` scaling its first track.
   - Image requests ignoring their `x`/`y` metadata.
   - Video-only generators crashing with an audio output.
+- `input.harbor`: X-audiocast source clients (`SOURCE password /mount`) were refused on lowercase mounts and answered with a server error on others.
 - Requests, files and processes ([#5639](https://github.com/savonet/liquidsoap/pull/5639), [#5637](https://github.com/savonet/liquidsoap/pull/5637), [#5630](https://github.com/savonet/liquidsoap/issues/5630), [#5708](https://github.com/savonet/liquidsoap/issues/5708), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5533](https://github.com/savonet/liquidsoap/pull/5533)):
   - Race on the request pool.
   - `playlist` watch reloads deleting queued `tmp:` files.

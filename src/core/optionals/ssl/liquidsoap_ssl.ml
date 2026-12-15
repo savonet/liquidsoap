@@ -39,6 +39,29 @@ let protocol_of_value protocol_val =
     | _ ->
         raise (Error.Invalid_value (protocol_val, "Invalid SSL protocol", []))
 
+(* A peer closing without a close_notify ends the stream, as with plain
+   sockets: OpenSSL 3 queues this SSL-library reason, older versions report a
+   syscall error with nothing queued. *)
+let ssl_library = 20
+let unexpected_eof_reason = 294
+
+let rec clear_errors () =
+  let { Ssl.Error.library_number; reason_code; _ } = Ssl.Error.get_error () in
+  if library_number <> 0 || reason_code <> 0 then clear_errors ()
+
+let peer_closed error =
+  let { Ssl.Error.library_number; reason_code; _ } =
+    Ssl.Error.peek_last_error ()
+  in
+  match error with
+    | (Ssl.Error_ssl | Ssl.Error_syscall)
+      when library_number = ssl_library && reason_code = unexpected_eof_reason
+      ->
+        clear_errors ();
+        true
+    | Ssl.Error_syscall -> library_number = 0 && reason_code = 0
+    | _ -> false
+
 (* Translate SSL would-block conditions into the Unix errors raised by plain
    sockets, so callers handling non-blocking I/O (e.g. the output.harbor write
    loop) work identically on both transports. *)
@@ -47,6 +70,7 @@ let read_wrapper ssl buf ofs len =
     | Ssl.Read_error (Ssl.Error_want_read | Ssl.Error_want_write) ->
         raise (Unix.Unix_error (Unix.EAGAIN, "read", ""))
     | Ssl.Read_error Ssl.Error_zero_return -> 0
+    | Ssl.Read_error error when peer_closed error -> 0
 
 let write_wrapper ssl buf ofs len =
   try Ssl.write ssl buf ofs len
@@ -134,21 +158,29 @@ let server ~read_timeout ~write_timeout ~context transport =
   object
     method transport = transport
 
-    method accept ?timeout sock =
-      let s, caller = Http.accept ?timeout sock in
+    method handshake ~wait fd =
       try
-        (match timeout with
-          | Some timeout ->
-              Http.set_socket_default ~read_timeout:timeout
-                ~write_timeout:timeout s
-          | None -> ());
-        let ssl_s = Ssl.embed_socket s (context ()) in
-        Ssl.accept ssl_s;
-        Http.set_socket_default ~read_timeout ~write_timeout s;
-        (ssl_socket ~pos:[] transport ssl_s, caller)
+        let ssl_s =
+          Http.server_setup ~log (fun () -> Ssl.embed_socket fd (context ()))
+        in
+        Unix.set_nonblock fd;
+        wait `Read;
+        let rec accept () =
+          try Ssl.accept ssl_s with
+            | Ssl.Accept_error Ssl.Error_want_read ->
+                wait `Read;
+                accept ()
+            | Ssl.Accept_error Ssl.Error_want_write ->
+                wait `Write;
+                accept ()
+        in
+        accept ();
+        Unix.clear_nonblock fd;
+        Http.set_socket_default ~read_timeout ~write_timeout fd;
+        ssl_socket ~pos:[] transport ssl_s
       with exn ->
         let bt = Printexc.get_raw_backtrace () in
-        Unix.close s;
+        Unix.close fd;
         Printexc.raise_with_backtrace exn bt
   end
 

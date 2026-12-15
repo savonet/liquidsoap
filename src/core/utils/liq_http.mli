@@ -21,9 +21,15 @@ type socket =
   ; closed : bool
   ; close : unit >
 
+(** [handshake ~wait fd] runs the transport's handshake, with [fd] non-blocking,
+    on a connection accepted with {!accept}, and closes [fd] when it fails.
+
+    [wait] returns once [fd] is ready in that direction, and raises to give up,
+    which bounds the handshake as a whole. A server handshake calls [wait `Read]
+    before its first step, so that every step runs where [wait] resumes it. *)
 and server =
   < transport : transport
-  ; accept : ?timeout:float -> Unix.file_descr -> socket * Unix.sockaddr >
+  ; handshake : wait:([ `Read | `Write ] -> unit) -> Unix.file_descr -> socket >
 
 and transport =
   < name : string
@@ -58,6 +64,11 @@ val connect :
 
 val accept :
   ?timeout:float -> Unix.file_descr -> Unix.file_descr * Unix.sockaddr
+
+(** [server_setup ~log f] runs [f], the part of a server handshake that does not
+    depend on the client, such as loading its certificate. Its failure fails
+    every client, so it is logged at severe before being re-raised. *)
+val server_setup : log:Log.t -> (unit -> 'a) -> 'a
 
 val set_socket_default :
   read_timeout:float -> write_timeout:float -> Unix.file_descr -> unit

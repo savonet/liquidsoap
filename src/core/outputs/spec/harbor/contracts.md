@@ -14,7 +14,10 @@ operator.
   `settings.harbor.max_connections`; accepted sockets get `TCP_NODELAY`. At
   most `settings.harbor.max_connections` connections of a port are read from
   at once, until their request is handed to a route or a source; a connection
-  past it is closed at once. A
+  past it is closed at once. The transport's handshake, such as TLS, is part of
+  reading a connection, never of accepting it: it holds the connection's slot,
+  ends within `settings.harbor.header_timeout` of the connection, and a
+  connection whose handshake fails or misses it is closed without a reply. A
   port records the transport it was opened with; a registration with a
   transport of another name fails. A port is closed when its last route and
   last source are removed. A registration that follows a removal on the same

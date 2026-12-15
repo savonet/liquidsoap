@@ -62,14 +62,33 @@ module Liq_tls = struct
     | None -> ()
     | Some data -> Strings.Mutable.add h.read_pending (Cstruct.to_string data)
 
-  let write_response ~timeout h = function
-    | None -> ()
-    | Some data -> write_all ~timeout h.fd data
+  (* The handshake runs with [fd] non-blocking and calls [wait] whenever [fd]
+     is not ready, so that [wait] bounds it. *)
+  let rec handshake_read ~wait h =
+    match Unix_utils.read h.fd h.buf 0 buf_len with
+      | 0 ->
+          Runtime_error.raise ~pos:[]
+            ~message:"Connection closed while negotiating TLS handshake!" "tls"
+      | n -> Bytes.sub_string h.buf 0 n
+      | exception Unix.Unix_error (error, _, _) when Http.would_block error ->
+          wait `Read;
+          handshake_read ~wait h
 
-  let handshake ~timeout h =
+  let rec handshake_write ~wait ?(offset = 0) fd data =
+    let remaining = String.length data - offset in
+    if remaining > 0 then (
+      match
+        Unix_utils.write fd (Bytes.unsafe_of_string data) offset remaining
+      with
+        | written -> handshake_write ~wait ~offset:(offset + written) fd data
+        | exception Unix.Unix_error (error, _, _) when Http.would_block error ->
+            wait `Write;
+            handshake_write ~wait ~offset fd data)
+
+  let handshake ~wait h =
     let rec f () =
       if Tls.Engine.handshake_in_progress h.state then (
-        match Tls.Engine.handle_tls h.state (read ~timeout h buf_len) with
+        match Tls.Engine.handle_tls h.state (handshake_read ~wait h) with
           | Ok (_, Some `Eof, _, _) ->
               Runtime_error.raise ~pos:[]
                 ~message:"Connection closed while negotiating TLS handshake!"
@@ -77,10 +96,10 @@ module Liq_tls = struct
           | Ok (state, None, `Response response, `Data data) ->
               h.state <- state;
               read_pending h (Option.map Cstruct.of_string data);
-              write_response ~timeout h response;
+              Option.iter (handshake_write ~wait h.fd) response;
               f ()
           | Error (error, `Response response) ->
-              write_all ~timeout h.fd response;
+              handshake_write ~wait h.fd response;
               Runtime_error.raise ~pos:[]
                 ~message:
                   (Printf.sprintf "TLS handshake error: %s"
@@ -89,7 +108,7 @@ module Liq_tls = struct
     in
     f ()
 
-  let init_base ~timeout ~state fd =
+  let init_base ~wait ?hello ~state fd =
     let buf = Bytes.create buf_len in
     let read_pending = Strings.Mutable.create () in
     let h =
@@ -103,17 +122,26 @@ module Liq_tls = struct
         unsent_offset = 0;
       }
     in
-    handshake ~timeout h;
+    Unix.set_nonblock fd;
+    Option.iter (handshake_write ~wait fd) hello;
+    handshake ~wait h;
+    Unix.clear_nonblock fd;
     h
 
-  let init_server ~timeout ~server fd =
-    let state = Tls.Engine.server server in
-    init_base ~timeout ~state fd
+  let init_server ~wait ~server fd =
+    let state =
+      Http.server_setup ~log (fun () -> Tls.Engine.server (server ()))
+    in
+    wait `Read;
+    init_base ~wait ~state fd
 
   let init_client ~timeout ~client fd =
     let state, hello = Tls.Engine.client client in
-    write_all ~timeout fd hello;
-    init_base ~timeout ~state fd
+    let wait = function
+      | `Read -> Tutils.wait_for (`Read fd) timeout
+      | `Write -> Tutils.wait_for (`Write fd) timeout
+    in
+    init_base ~wait ~hello ~state fd
 
   let drain h =
     let rec go () =
@@ -182,10 +210,13 @@ module Liq_tls = struct
     if not (Strings.Mutable.is_empty h.read_pending) then
       Strings.Mutable.take h.read_pending b off len
     else (
+      (* A peer closing without a close_notify ends the stream too. *)
       let rec f () =
-        match
-          Tls.Engine.handle_tls h.state (read ~timeout:read_timeout h len)
-        with
+        match read ~timeout:read_timeout h len with
+          | "" -> 0
+          | received -> handle received
+      and handle received =
+        match Tls.Engine.handle_tls h.state received with
           | Ok (state, eof, `Response response, `Data data) -> (
               (match response with
                 | None -> ()
@@ -295,13 +326,11 @@ let server ~read_timeout ~write_timeout ~config transport =
   object
     method transport = transport
 
-    method accept ?(timeout = 1.) sock =
-      let fd, caller = Http.accept ~timeout sock in
+    method handshake ~wait fd =
       try
-        Http.set_socket_default ~read_timeout:timeout ~write_timeout:timeout fd;
-        let session = Liq_tls.init_server ~timeout ~server:(config ()) fd in
+        let session = Liq_tls.init_server ~wait ~server:config fd in
         Http.set_socket_default ~read_timeout ~write_timeout fd;
-        (tls_socket ~pos:[] ~session transport, caller)
+        tls_socket ~pos:[] ~session transport
       with exn ->
         let bt = Printexc.get_raw_backtrace () in
         Unix.close fd;
