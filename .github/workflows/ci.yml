@@ -86,7 +86,8 @@ jobs:
   parsers:
     uses: ./.github/workflows/parsers.yml
 
-  # Needs no liquidsoap dependency: synced modules detect missing libraries.
+  # Only the gen_dune generators' libraries are needed: synced modules detect
+  # missing libraries.
   lint:
     runs-on: ubuntu-26.04
     steps:
@@ -98,8 +99,8 @@ jobs:
           ocaml-compiler: 5.5.x
           opam-pin: false
           opam-depext: false
-      - name: Install dune and ocamlformat
-        run: opam install dune ocamlformat=0.28.1
+      - name: Install dune, ocamlformat and the gen_dune libraries
+        run: opam install dune ocamlformat=0.28.1 ppx_string re
       - name: Set PY env variable.
         run: echo "PY=$(python -VV | sha256sum | cut -d' ' -f1)" >> "$GITHUB_ENV"
       - name: Restore pre-commit cache
