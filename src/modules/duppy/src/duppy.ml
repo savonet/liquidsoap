@@ -990,6 +990,7 @@ module type Io_t = sig
     | Unix of (Unix.error * string * string * Printexc.raw_backtrace)
     | Unknown of exn * Printexc.raw_backtrace
     | Timeout
+    | Too_large
 
   (** Raised by [read] and [write]. On a read, whatever had been read before the
       failure is left in the handle's [data]. *)
@@ -1005,10 +1006,20 @@ module type Io_t = sig
 
   val handle : 'a scheduler -> socket -> 'a handle
 
-  (** [read ?timeout ~priority h marker] returns the data up to [marker],
-      parking the computation until enough has arrived. [timeout] applies to
-      each wait rather than to the call. *)
-  val read : ?timeout:float -> priority:'a -> 'a handle -> marker -> string
+  (** [read ?timeout ?deadline ?max_size ~priority h marker] returns the data up
+      to [marker], parking until enough has arrived, or fails with [Too_large]
+      once more than [max_size] bytes are held without it.
+
+      [timeout] bounds each wait, [deadline] (a [Unix.gettimeofday] time) the
+      call. *)
+  val read :
+    ?timeout:float ->
+    ?deadline:float ->
+    ?max_size:int ->
+    priority:'a ->
+    'a handle ->
+    marker ->
+    string
 
   val write :
     ?timeout:float ->
@@ -1030,6 +1041,7 @@ struct
     | Unix of (Unix.error * string * string * Printexc.raw_backtrace)
     | Unknown of exn * Printexc.raw_backtrace
     | Timeout
+    | Too_large
 
   exception Error of failure
 
@@ -1041,61 +1053,89 @@ struct
 
   let handle scheduler socket = { scheduler; socket; data = "" }
 
-  (** Split a buffer at [marker], returning what precedes it and what follows,
-      or [None] while the marker has not arrived. The marker is resolved once so
-      that a [Split] pattern is compiled per read rather than per chunk. *)
+  (** A [Split] pattern must match within [split_lookback + 1] bytes, as line
+      endings do: a search after new data starts that far before it. *)
+  let split_lookback = 16
+
+  (** Split a buffer at [marker], skipping markers at its start, or [None] while
+      the marker has not arrived; [searched] is the length already searched in
+      vain. *)
   let matcher = function
     | Split r ->
         let rex = Pcre.regexp r in
-        let rec find = function
-          | Pcre.Text s :: Pcre.Delim _ :: rest ->
-              let rem = Buffer.create 10 in
-              List.iter
-                (function
-                  | Pcre.Text s | Pcre.Delim s -> Buffer.add_string rem s
-                  | _ -> ())
-                rest;
-              Some (s, Buffer.contents rem)
-          | _ :: rest -> find rest
-          | [] -> None
-        in
-        fun buffer ->
-          find (Pcre.full_split ~max:2 ~rex (Buffer.contents buffer))
+        let text_start = ref 0 in
+        fun ~searched buffer ->
+          let from = max !text_start (searched - split_lookback) in
+          let tail = Buffer.sub buffer from (Buffer.length buffer - from) in
+          let rec find pos =
+            match Re.exec_opt ~pos rex tail with
+              | None -> None
+              | Some group ->
+                  let start, stop = Re.Group.offset group 0 in
+                  if from + start = !text_start && stop > start then (
+                    text_start := from + stop;
+                    find stop)
+                  else
+                    Some
+                      ( Buffer.sub buffer !text_start
+                          (from + start - !text_start),
+                        String.sub tail stop (String.length tail - stop) )
+          in
+          find 0
     | Length n ->
-        fun buffer ->
+        fun ~searched:_ buffer ->
           if n <= Buffer.length buffer then
             Some
               ( Buffer.sub buffer 0 n,
                 Buffer.sub buffer n (Buffer.length buffer - n) )
           else None
 
-  let wait_events ~timeout socket =
-    match timeout with
-      | None -> ([`Read socket], fun _ -> false)
-      | Some t -> ([`Read socket; `Delay t], List.mem (`Delay t))
+  (** The delay of the next wait: the per-wait [timeout], shortened to what is
+      left before [deadline]. *)
+  let next_delay ?timeout ?deadline () =
+    let remaining =
+      Option.map
+        (fun deadline -> Float.max 0. (deadline -. Unix.gettimeofday ()))
+        deadline
+    in
+    match (timeout, remaining) with
+      | None, None -> None
+      | Some d, None | None, Some d -> Some d
+      | Some t, Some r -> Some (Float.min t r)
 
-  let read ?timeout ~priority h marker =
+  let await_readable ?timeout ?deadline ~priority h socket =
+    match next_delay ?timeout ?deadline () with
+      | None -> ignore (await ~priority h.scheduler [`Read socket])
+      | Some d ->
+          let fired = await ~priority h.scheduler [`Read socket; `Delay d] in
+          if List.mem (`Delay d) fired then raise (Error Timeout)
+
+  let read ?timeout ?deadline ?max_size ~priority h marker =
     let length = 1024 in
     let buffer = Buffer.create length in
     let buf = Bytes.make length ' ' in
     Buffer.add_string buffer h.data;
     h.data <- "";
     let socket = Transport.sock h.socket in
-    let events, timed_out = wait_events ~timeout socket in
     let take = matcher marker in
     let fail failure =
       h.data <- Buffer.contents buffer;
       raise (Error failure)
     in
-    let rec loop () =
-      match take buffer with
+    let too_large () =
+      match max_size with Some n -> Buffer.length buffer > n | None -> false
+    in
+    let rec loop searched =
+      match take ~searched buffer with
         | Some (s, rem) ->
             h.data <- rem;
             s
+        | None when too_large () -> fail Too_large
         | None ->
+            let searched = Buffer.length buffer in
             if not (Transport.pending h.socket) then (
-              let fired = await ~priority h.scheduler events in
-              if timed_out fired then fail Timeout);
+              try await_readable ?timeout ?deadline ~priority h socket
+              with Error failure -> fail failure);
             let n =
               try Transport.read h.socket buf 0 length with
                 | Unix.Unix_error (x, y, z) ->
@@ -1104,9 +1144,9 @@ struct
             in
             if n <= 0 then fail Io_error;
             Buffer.add_subbytes buffer buf 0 n;
-            loop ()
+            loop searched
     in
-    loop ()
+    loop 0
 
   let write ?timeout ?(offset = 0) ?length ~priority h data =
     let len = match length with Some len -> len | None -> Bytes.length data in

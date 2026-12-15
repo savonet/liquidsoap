@@ -33,7 +33,10 @@ let conf_harbor_bind_addrs =
 let conf_harbor_max_conn =
   Dtools.Conf.int
     ~p:(conf_harbor#plug "max_connections")
-    ~d:128 "Maximum of pending source requests per port."
+    ~d:128
+    "Maximum number of connections whose request is still being read, per \
+     port. Further connections on that port are closed until one of them is \
+     done. Also the backlog of connections waiting to be accepted."
 
 let conf_pass_verbose =
   Dtools.Conf.bool
@@ -76,6 +79,28 @@ let conf_timeout =
   Dtools.Conf.float
     ~p:(conf_harbor#plug "timeout")
     ~d:120. "Timeout for network operations (in seconds)."
+
+let conf_header_timeout =
+  Dtools.Conf.float
+    ~p:(conf_harbor#plug "header_timeout")
+    ~d:15.
+    "Maximum time from the connection for a client to send its request (head, \
+     websocket hello, admin body) before it is handed off or authenticated (in \
+     seconds)."
+
+let conf_max_header_size =
+  Dtools.Conf.int
+    ~p:(conf_harbor#plug "max_header_size")
+    ~d:65536
+    "Maximum size of a request's line and headers, and of a websocket hello, \
+     in bytes. A larger request is refused."
+
+let conf_max_admin_body_size =
+  Dtools.Conf.int
+    ~p:(conf_harbor#plug "max_admin_body_size")
+    ~d:65536
+    "Maximum size of the body of an `/admin` request, such as a metadata \
+     update, in bytes. A larger request is refused."
 
 let conf_accept_timeout =
   Dtools.Conf.float
@@ -314,6 +339,14 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
   type http_verb = [ `Get | `Post | `Put | `Delete | `Head | `Options ]
   type source_type = [ `Put | `Post | `Source | `Xaudiocast | `Shout ]
 
+  (** What the server reads from a client before handing its request over is
+      bounded by [deadline], a [Unix.gettimeofday] time.
+
+      [release_slot] gives back the port slot the client holds meanwhile. *)
+  type request = { deadline : float; release_slot : unit -> unit }
+
+  type refusals = { mutable last_logged : float; mutable count : int }
+
   type verb =
     [ `Get | `Post | `Put | `Delete | `Head | `Options | `Source | `Shout ]
 
@@ -540,6 +573,10 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       simple_reply "Invalid password\r\n\r\n")
 
   exception Protocol_not_supported of string
+
+  let read_head ~request h marker =
+    Io.read ~timeout:conf_timeout#get ~deadline:request.deadline
+      ~max_size:conf_max_header_size#get ~priority:`Non_blocking h marker
 
   let ans_505 () =
     simple_reply
@@ -811,7 +848,37 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
   let webcast_unknown_mount = 4404
   let webcast_mount_taken = 4409
 
-  let handle_websocket_request ~port h mount headers =
+  (* The websocket hello carries the credentials, so it is read within the
+     request's bounds: past its deadline or its size limit, a read fails. *)
+  let hello_socket ~request (socket : Http.socket) : Http.socket =
+    let max_size = conf_max_header_size#get in
+    let received = ref 0 in
+    let refuse reason =
+      log#info "Refusing websocket hello: %s." reason;
+      failwith reason
+    in
+    object
+      method typ = socket#typ
+      method transport = socket#transport
+      method file_descr = socket#file_descr
+      method wait_for = socket#wait_for
+      method pending = socket#pending
+      method non_blocking = socket#non_blocking
+      method write = socket#write
+      method closed = socket#closed
+      method close = socket#close
+
+      method read buf ofs len =
+        let remaining = request.deadline -. Unix.gettimeofday () in
+        (try socket#wait_for `Read (Float.max 0. remaining)
+         with Tutils.Timeout _ -> refuse "timeout");
+        let n = socket#read buf ofs len in
+        received := !received + n;
+        if !received > max_size then refuse "too large";
+        n
+    end
+
+  let handle_websocket_request ~port ~request h mount headers =
     let string_value = function `String s -> Some s | _ -> None in
     let string_field name data =
       Option.bind (List.assoc_opt name data) string_value
@@ -878,7 +945,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     in
     let stype, huri, user, password =
       Scheduler.reschedule ~priority:`Threaded ();
-      read_hello socket
+      read_hello (hello_socket ~request socket)
     in
     log#info "Mime type: %s" stype;
     log#info "Mount point: %s" huri;
@@ -976,7 +1043,12 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     log#info "Returned 400 for '%s': %s." uri s;
     simple_reply (http_error_page 400 "Bad Request" s)
 
-  let admin ~icy ~port ~uri ~headers ~args h =
+  let ans_413 ~uri =
+    log#info "Returned 413 for '%s': body larger than %d bytes." uri
+      conf_max_admin_body_size#get;
+    simple_reply (http_error_page 413 "Content Too Large" "Request too large.")
+
+  let admin ~icy ~port ~uri ~request ~headers ~args h =
     let mode =
       try Hashtbl.find args "mode"
       with Not_found -> ans_400 ~uri "unrecognised command"
@@ -985,9 +1057,10 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       try int_of_string (assoc_uppercase "CONTENT-LENGTH" headers) with _ -> 0
     in
     let data =
-      if len > 0 then
-        Io.read ?timeout:(Some conf_timeout#get) ~priority:`Non_blocking h
-          (Io.Length len)
+      if len > conf_max_admin_body_size#get then ans_413 ~uri
+      else if len > 0 then
+        Io.read ~timeout:conf_timeout#get ~deadline:request.deadline
+          ~priority:`Non_blocking h (Io.Length len)
       else ""
     in
     (try
@@ -1060,7 +1133,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
                "HTTP/1.0 200 OK\r\n\r\nUpdated metadatas for mount %s" mount)
       | _ -> ans_500 uri
 
-  let handle_http_request ~hmethod ~hprotocol ~port h uri headers =
+  let handle_http_request ~hmethod ~hprotocol ~port ~request h uri headers =
     let rex = Re.Pcre.regexp "^(.+)\\?(.+)$" in
     let base_uri, query_string =
       try
@@ -1145,9 +1218,10 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       let is_admin s = try String.sub s 0 6 = "/admin" with _ -> false in
       match base_uri with
         (* Icecast *)
-        | "/admin/metadata" -> admin ~icy:false ~port ~uri ~headers ~args h
+        | "/admin/metadata" ->
+            admin ~icy:false ~port ~uri ~request ~headers ~args h
         (* Shoutcast *)
-        | "/admin.cgi" -> admin ~icy:true ~port ~uri ~headers ~args h
+        | "/admin.cgi" -> admin ~icy:true ~port ~uri ~request ~headers ~args h
         | s when is_admin s -> ans_400 ~uri "unrecognised command"
         | _ -> ans_404 uri
     with
@@ -1176,7 +1250,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
             with _ -> None
           in
           let socket = socket_with_remaining h in
-
+          request.release_slot ();
           let data =
             match (content_type, content_length, transfer_encoding) with
               | _, Some len, _ when len > 0 ->
@@ -1203,10 +1277,9 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
                smethod protocol_name (Printexc.to_string e) uri);
           ans_500 uri
 
-  let handle_client ~port ~icy h =
-    (* Read and process lines *)
+  let handle_client ~port ~icy ~request h =
     let s =
-      Io.read ?timeout:(Some conf_timeout#get) ~priority:`Non_blocking h
+      read_head ~request h
         (match icy with
           | true -> Io.Split "[\r]?\n"
           | false -> Io.Split "[\r]?\n[\r]?\n")
@@ -1283,21 +1356,25 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       | `Post when is_source -> handle_source `Post
       | `Source when not icy -> handle_source `Source
       | `Get when hprotocol = `Websocket ->
-          handle_websocket_request ~port h huri headers
+          handle_websocket_request ~port ~request h huri headers
       | `Options when huri = "*" ->
           handle_asterisk_options_request ~hprotocol ~headers h
       | (`Get | `Post | `Put | `Delete | `Options | `Head) when not icy ->
-          handle_http_request ~hmethod ~hprotocol ~port h huri headers
+          handle_http_request ~hmethod ~hprotocol ~port ~request h huri headers
       | `Shout when icy ->
           let () =
             Io.write ?timeout:(Some conf_timeout#get) ~priority:`Non_blocking h
               (Bytes.of_string "OK2\r\nicy-caps:11\r\n\r\n")
           in
-          (* Now parsing headers *)
-          let s =
-            Io.read ?timeout:(Some conf_timeout#get) ~priority:`Non_blocking h
-              (Io.Split "[\r]?\n[\r]?\n")
+          (* The ICY password line was authenticated, which may have taken
+             most of the first deadline. *)
+          let request =
+            {
+              request with
+              deadline = Unix.gettimeofday () +. conf_header_timeout#get;
+            }
           in
+          let s = read_head ~request h (Io.Split "[\r]?\n[\r]?\n") in
           let lines = Re.Pcre.split ~rex:(Re.Pcre.regexp "[\r]?\n") s in
           let headers = parse_headers lines in
           handle_source_request ~port ~auth:true ~smethod:`Shout hprotocol h
@@ -1332,76 +1409,136 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
   let signal fd =
     try ignore (Unix_utils.write fd (Bytes.of_string " ") 0 1) with _ -> ()
 
+  let log_failure ~ip = function
+    | Io.Io_error -> log#info "Client %s disconnected" ip
+    | Io.Timeout -> log#info "Timeout while communicating with client %s." ip
+    | Io.Too_large ->
+        log#info "Request from client %s is larger than %d bytes." ip
+          conf_max_header_size#get
+    | Io.Unix (c, p, m, bt) ->
+        Utils.log_exception ~log
+          ~bt:(Printexc.raw_backtrace_to_string bt)
+          (Printf.sprintf "Unix error: %s"
+             (Printexc.to_string (Unix.Unix_error (c, p, m))))
+    | Io.Unknown (exn, bt) ->
+        Utils.log_exception ~log
+          ~bt:(Printexc.raw_backtrace_to_string bt)
+          (Printf.sprintf "Unknown error: %s" (Printexc.to_string exn))
+
+  (* ICY clients get these HTTP replies too. *)
+  let failure_reply = function
+    | Io.Timeout ->
+        Close
+          (mk_simple
+             (http_error_page 408 "Request Time-out"
+                "The server timed out waiting for the request."))
+    | Io.Too_large ->
+        Close
+          (mk_simple
+             (http_error_page 431 "Request Header Fields Too Large"
+                "Request header too large."))
+    | _ -> Close (mk_simple "")
+
+  let on_error ~ip e =
+    log_failure ~ip e;
+    failure_reply e
+
+  let send_reply ~ip h r =
+    let socket = h.Io.socket in
+    let close () = try close socket with _ -> () in
+    let write s =
+      Io.write ~timeout:conf_timeout#get ~priority:`Non_blocking h
+        (Bytes.of_string s)
+    in
+    try
+      match r with
+        | Custom -> ()
+        | Relay (s, release) ->
+            (* The relaying source owns the socket: a failed reply is its
+               to handle, and closing it here would free it under it. *)
+            (try write s with Io.Error e -> ignore (on_error ~ip e));
+            release ()
+        | Close fn ->
+            (* A reply is sent in as many chunks as [fn] hands over, and
+               an empty one ends it. *)
+            let rec flush () =
+              match fn () with
+                | "" -> close ()
+                | s ->
+                    write s;
+                    flush ()
+            in
+            flush ()
+    with Io.Error e ->
+      ignore (on_error ~ip e);
+      close ()
+
+  let serve_client ~port ~icy ~ip ~release_slot socket =
+    log#info "New client on port %i: %s" port ip;
+    let request =
+      {
+        deadline = Unix.gettimeofday () +. conf_header_timeout#get;
+        release_slot;
+      }
+    in
+    let unix_socket = T.file_descr_of_socket socket in
+    Unix.setsockopt unix_socket Unix.TCP_NODELAY true;
+    let h = Io.handle Scheduler.raw socket in
+    Scheduler.run (fun () ->
+        let reply =
+          Fun.protect ~finally:release_slot (fun () ->
+              try handle_client ~port ~icy ~request h with
+                | Reply r -> r
+                | Io.Error e -> on_error ~ip e)
+        in
+        send_reply ~ip h reply)
+
+  (* Takes one of the [reading] slots of a port, if one is free, and returns
+     the function that gives it back once. *)
+  let take_slot reading =
+    if Atomic.fetch_and_add reading 1 < conf_harbor_max_conn#get then (
+      let released = Atomic.make false in
+      Some
+        (fun () ->
+          if not (Atomic.exchange released true) then Atomic.decr reading))
+    else (
+      Atomic.decr reading;
+      None)
+
+  (* Logs connections refused at a port's cap at most once a second, with how
+     many were refused since. Only the port's accept task calls it. *)
+  let log_refusal ~refusals ~port =
+    let now = Unix.gettimeofday () in
+    refusals.count <- refusals.count + 1;
+    if now -. refusals.last_logged >= 1. then (
+      log#important
+        "Port %i is saturated: %d requests already being read \
+         (settings.harbor.max_connections); %d new connection(s) closed."
+        port conf_harbor_max_conn#get refusals.count;
+      refusals.last_logged <- now;
+      refusals.count <- 0)
+
   let accept_clients ~transport ~handler ~base_port listening =
     let server = transport#server in
+    let reading = Atomic.make 0 in
+    let refusals = { last_logged = neg_infinity; count = 0 } in
     let process_client { socket = sock; port; icy } =
       try
         let socket, caller =
           server#accept ?timeout:(Some conf_accept_timeout#get) sock
         in
         let ip = Utils.name_of_sockaddr ~rev_dns:conf_revdns#get caller in
-        log#info "New client on port %i: %s" port ip;
-        let unix_socket = T.file_descr_of_socket socket in
-        Unix.setsockopt unix_socket Unix.TCP_NODELAY true;
-        let on_error e =
-          (match e with
-            | Io.Io_error -> log#info "Client %s disconnected" ip
-            | Io.Timeout ->
-                log#info "Timeout while communicating with client %s." ip
-            | Io.Unix (c, p, m, bt) ->
-                Utils.log_exception ~log
-                  ~bt:(Printexc.raw_backtrace_to_string bt)
-                  (Printf.sprintf "Unix error: %s"
-                     (Printexc.to_string (Unix.Unix_error (c, p, m))))
-            | Io.Unknown (exn, bt) ->
-                Utils.log_exception ~log
-                  ~bt:(Printexc.raw_backtrace_to_string bt)
-                  (Printf.sprintf "Unknown error: %s" (Printexc.to_string exn)));
-
-          (* Sending an HTTP response in case of timeout
-           * even though ICY connections are not HTTP.. *)
-          if e = Io.Timeout then
-            Close
-              (mk_simple
-                 (http_error_page 408 "Request Time-out"
-                    "The server timed out waiting for the request."))
-          else Close (mk_simple "")
-        in
-        let h = Io.handle Scheduler.raw socket in
-        let send r =
-          let close () = try close socket with _ -> () in
-          let write s =
-            Io.write ~timeout:conf_timeout#get ~priority:`Non_blocking h
-              (Bytes.of_string s)
-          in
-          try
-            match r with
-              | Custom -> ()
-              | Relay (s, release) ->
-                  (* The relaying source owns the socket: a failed reply is its
-                     to handle, and closing it here would free it under it. *)
-                  (try write s with Io.Error e -> ignore (on_error e));
-                  release ()
-              | Close fn ->
-                  (* A reply is sent in as many chunks as [fn] hands over, and
-                     an empty one ends it. *)
-                  let rec flush () =
-                    match fn () with
-                      | "" -> close ()
-                      | s ->
-                          write s;
-                          flush ()
-                  in
-                  flush ()
-          with Io.Error e ->
-            ignore (on_error e);
-            close ()
-        in
-        Scheduler.run (fun () ->
-            send
-              (try handle_client ~port ~icy h with
-                | Reply r -> r
-                | Io.Error e -> on_error e))
+        match take_slot reading with
+          | Some release_slot -> (
+              try serve_client ~port ~icy ~ip ~release_slot socket
+              with exn ->
+                release_slot ();
+                raise exn)
+          | None ->
+              log#info "Closing new client on port %i (%s): port saturated."
+                port ip;
+              log_refusal ~refusals ~port;
+              close socket
       with e ->
         let bt = Printexc.get_backtrace () in
         Utils.log_exception ~log ~bt
