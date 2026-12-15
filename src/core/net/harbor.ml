@@ -43,6 +43,14 @@ let conf_pass_verbose =
     ~p:(conf_harbor#plug "verbose")
     ~d:false "Display passwords, for debugging."
 
+let conf_redacted_keys =
+  Dtools.Conf.list
+    ~p:(conf_harbor#plug "redacted_keys")
+    ~d:["pass"; "password"; "authorization"; "proxy-authorization"]
+    "Query arguments, headers and JSON fields whose value is logged as \
+     `<redacted>` unless `settings.harbor.verbose` is set. Names are \
+     case-insensitive."
+
 let conf_revdns =
   Dtools.Conf.bool
     ~p:(conf_harbor#plug "reverse_dns")
@@ -108,6 +116,79 @@ let conf_accept_timeout =
     ~d:3. "Timeout for network accept operations (in seconds)."
 
 let log = Log.make ["harbor"]
+
+(* Secrets a client sends are logged as [<redacted>] unless
+   [settings.harbor.verbose] is set: every log line that can carry one goes
+   through these functions. *)
+let redacted = "<redacted>"
+let redact_secret secret = if conf_pass_verbose#get then secret else redacted
+
+let is_secret_name name =
+  let name = String.lowercase_ascii name in
+  List.exists
+    (fun key -> String.lowercase_ascii key = name)
+    conf_redacted_keys#get
+
+let redact_field (name, value) =
+  if is_secret_name name then (name, redact_secret value) else (name, value)
+
+(* Keys are url-decoded as [Liq_http.args_split] does, since an encoded
+   [pa%73s] authenticates too. *)
+let is_secret_arg key =
+  try is_secret_name (Lang_string.url_decode key) with _ -> false
+
+(* An argument can be followed by the rest of a request line, which starts at
+   the first blank. *)
+let redact_arg arg =
+  match String.index_opt arg '=' with
+    | Some equal when is_secret_arg (String.sub arg 0 equal) ->
+        let is_blank c = c = ' ' || c = '\t' in
+        let rec value_end i =
+          if i = String.length arg || is_blank arg.[i] then i
+          else value_end (i + 1)
+        in
+        let value_end = value_end equal in
+        String.sub arg 0 (equal + 1)
+        ^ redacted
+        ^ String.sub arg value_end (String.length arg - value_end)
+    | _ -> arg
+
+let redact_uri uri =
+  match String.index_opt uri '?' with
+    | Some question when not conf_pass_verbose#get ->
+        let query =
+          String.sub uri (question + 1) (String.length uri - question - 1)
+        in
+        String.sub uri 0 (question + 1)
+        ^ String.concat "&"
+            (List.map redact_arg (String.split_on_char '&' query))
+    | _ -> uri
+
+(* A request line that failed to parse can be an X-audiocast one, whose
+   second word is the password. *)
+let redact_request_line line =
+  if conf_pass_verbose#get then line
+  else (
+    match String.split_on_char ' ' line with
+      | verb :: _ :: _ -> verb ^ " " ^ redacted
+      | _ -> redacted)
+
+let rec redact_json : Json.t -> Json.t = function
+  | `Assoc fields ->
+      `Assoc
+        (List.map
+           (fun (name, value) ->
+             if is_secret_name name then (name, `String redacted)
+             else (name, redact_json value))
+           fields)
+  | `Tuple values -> `Tuple (List.map redact_json values)
+  | json -> json
+
+let redact_json_string s =
+  if conf_pass_verbose#get then s
+  else (
+    try Json.to_string ~compact:true (redact_json (Json.from_string s))
+    with _ -> redacted)
 
 module Http = Liq_http
 
@@ -600,10 +681,11 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
           | s -> raise (Protocol_not_supported s) )
     with
       | Protocol_not_supported p ->
-          log#info "Protocol not supported for request %s: %s" r p;
+          log#info "Protocol not supported for request %s: %s" (redact_uri r) p;
           ans_505 ()
       | e ->
-          log#info "Invalid request line %s: %s" r (Printexc.to_string e);
+          log#info "Invalid request line %s: %s" (redact_request_line r)
+            (Printexc.to_string e);
           simple_reply "HTTP 500 Invalid request\r\n\r\n"
 
   let parse_headers headers =
@@ -614,16 +696,12 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
         (Re.Pcre.get_substring sub 1, Re.Pcre.get_substring sub 2) :: l
       with Not_found -> l
     in
-    let f x = String.uppercase_ascii x in
     let headers = List.fold_right split_header headers [] in
-    let display_headers =
-      List.filter
-        (fun (x, _) -> conf_pass_verbose#get || f x <> "AUTHORIZATION")
-        headers
-    in
     List.iter
-      (fun (h, v) -> log#info "Header: %s, value: %s." h v)
-      display_headers;
+      (fun header ->
+        let h, v = redact_field header in
+        log#info "Header: %s, value: %s." h v)
+      headers;
     headers
 
   let auth_check ~auth_f ({ user; password; _ } as args) =
@@ -748,7 +826,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     let s, groups =
       try find_source uri source_port
       with Not_found ->
-        log#info "Request failed: no mountpoint '%s'!" uri;
+        log#info "Request failed: no mountpoint '%s'!" (redact_uri uri);
         simple_reply
           (http_error_page 404 "Not found" "This mountpoint isn't available.")
     in
@@ -777,7 +855,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
           | `Post -> "POST (source)"
           | `Xaudiocast -> "X-AUDIOCAST"
       in
-      log#info "%s request on %s." sproto uri;
+      log#info "%s request on %s." sproto (redact_uri uri);
       let stype =
         try assoc_uppercase "CONTENT-TYPE" headers with
           | Not_found when smethod = `Shout || smethod = `Xaudiocast ->
@@ -820,7 +898,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       in
       let release = s.relay { stype; headers; read; groups; uri; socket } in
       Atomic.set request.handed_over true;
-      log#info "Adding source on mountpoint %S with type %S." uri stype;
+      log#info "Adding source on mountpoint %S with type %S." (redact_uri uri)
+        stype;
       log#debug "Relaying %s." (string_of_protocol hprotocol);
       relayed reply release
     with
@@ -828,7 +907,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
           log#info "Returned 403: Mount taken";
           mount_taken_error ()
       | Not_found ->
-          log#info "Returned 404 for '%s'." uri;
+          log#info "Returned 404 for '%s'." (redact_uri uri);
           simple_reply
             (http_error_page 404 "Not found" "This mountpoint isn't available.")
       | Unknown_codec ->
@@ -840,7 +919,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       | e ->
           let bt = Printexc.get_backtrace () in
           Utils.log_exception ~log ~bt
-            (Printf.sprintf "Returned 500 for '%s': %s" uri
+            (Printf.sprintf "Returned 500 for '%s': %s" (redact_uri uri)
                (Printexc.to_string e));
           simple_reply
             (http_error_page 500 "Internal Server Error"
@@ -917,7 +996,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
         try
           match websocket_read s with
             | `Text s -> (
-                log#debug "Hello packet: %s" s;
+                if log#active 5 then
+                  log#debug "Hello packet: %s" (redact_json_string s);
                 match extract_packet s with
                   | "hello", data -> Some data
                   | _ -> None)
@@ -955,11 +1035,11 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       read_hello (hello_socket ~request socket)
     in
     log#info "Mime type: %s" stype;
-    log#info "Mount point: %s" huri;
+    log#info "Mount point: %s" (redact_uri huri);
     let source, groups =
       try find_source huri port
       with Not_found ->
-        log#info "Request failed: no mountpoint '%s'!" huri;
+        log#info "Request failed: no mountpoint '%s'!" (redact_uri huri);
         simple_reply
           (websocket_error webcast_unknown_mount
              "This mountpoint isn't available.")
@@ -1032,7 +1112,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
         Atomic.set request.handed_over true;
         release
       with Mount_taken ->
-        log#info "Request failed: mountpoint '%s' is in use." huri;
+        log#info "Request failed: mountpoint '%s' is in use." (redact_uri huri);
         simple_reply
           (websocket_error webcast_mount_taken "Mount already in use.")
     in
@@ -1041,22 +1121,22 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
   exception Handled of (http_verb * (string * string) list * http_handler)
 
   let ans_404 uri =
-    log#info "Returned 404 for '%s'." uri;
+    log#info "Returned 404 for '%s'." (redact_uri uri);
     simple_reply (http_error_page 404 "Not found" "This page isn't available.")
 
   let ans_500 uri =
-    log#info "Returned 500 for '%s'." uri;
+    log#info "Returned 500 for '%s'." (redact_uri uri);
     simple_reply
       (http_error_page 500 "Internal Server Error"
          "There was an error processing your request.")
 
   let ans_400 ~uri s =
-    log#info "Returned 400 for '%s': %s." uri s;
+    log#info "Returned 400 for '%s': %s." (redact_uri uri) s;
     simple_reply (http_error_page 400 "Bad Request" s)
 
   let ans_413 ~uri =
-    log#info "Returned 413 for '%s': body larger than %d bytes." uri
-      conf_max_admin_body_size#get;
+    log#info "Returned 413 for '%s': body larger than %d bytes."
+      (redact_uri uri) conf_max_admin_body_size#get;
     simple_reply (http_error_page 413 "Content Too Large" "Request too large.")
 
   let admin ~icy ~port ~uri ~request ~headers ~args h =
@@ -1098,7 +1178,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
                   log#critical
                     "No mime-type found for source at %s, this should not \
                      happen!"
-                    uri;
+                    (redact_uri uri);
                   simple_reply
                     (http_error_page 500 "Internal Server Error"
                        "Internal Server Error")
@@ -1107,7 +1187,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
                   log#info
                     "Returned 405 for '%s': Source format %s does not support \
                      ICY metadata update"
-                    uri f;
+                    (redact_uri uri) f;
                   simple_reply
                     (http_error_page 405 "Method Not Allowed"
                        "Method Not Allowed")
@@ -1145,7 +1225,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
       | _ -> ans_500 uri
 
   let handle_http_request ~hmethod ~hprotocol ~port ~request h uri headers =
-    let rex = Re.Pcre.regexp "^(.+)\\?(.+)$" in
+    let rex = Re.Pcre.regexp "^([^?]+)\\?(.+)$" in
     let base_uri, query_string =
       try
         let sub = Re.Pcre.exec ~rex uri in
@@ -1154,20 +1234,14 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     in
     let protocol_name = protocol_name h in
     let smethod = string_of_verb hmethod in
-    log#info "%s request on %s (protocol: %s)." smethod base_uri protocol_name;
+    log#info "%s request on %s (protocol: %s)." smethod (redact_uri base_uri)
+      protocol_name;
     let args = Http.args_split query_string in
-    (* Filter out password *)
-    let log_args =
-      if conf_pass_verbose#get then args
-      else (
-        let log_args = Hashtbl.copy args in
-        Hashtbl.remove log_args "pass";
-        log_args)
-    in
     Hashtbl.iter
       (fun key value ->
+        let key, value = redact_field (key, value) in
         log#info "Arg: %s, value: %s (protocol: %s)." key value protocol_name)
-      log_args;
+      args;
 
     (* First, try with a registered handler. *)
     let { handler; _ } =
@@ -1285,7 +1359,7 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
           let bt = Printexc.get_backtrace () in
           Utils.log_exception ~log ~bt
             (Printf.sprintf "%s request on uri '%s' with protocol %s failed: %s"
-               smethod protocol_name (Printexc.to_string e) uri);
+               smethod (redact_uri uri) protocol_name (Printexc.to_string e));
           ans_500 uri
 
   let handle_client ~port ~icy ~request h =
@@ -1303,7 +1377,9 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
     in
     log#info "Method: %s, uri: %s, protocol: %s"
       (string_of_any_verb hmethod)
-      huri
+      (match hprotocol with
+        | `Xaudiocast_uri _ -> redact_secret huri
+        | _ -> redact_uri huri)
       (string_of_protocol hprotocol);
     let headers = parse_headers (List.tl lines) in
     let hprotocol =
@@ -1334,7 +1410,8 @@ module Make (T : Transport_t) : T with type socket = T.socket = struct
               let s, _ =
                 try find_source uri port
                 with Not_found ->
-                  log#info "Request failed: no mountpoint '%s'!" uri;
+                  log#info "Request failed: no mountpoint '%s'!"
+                    (redact_uri uri);
                   simple_reply
                     (http_error_page 404 "Not found"
                        "This mountpoint isn't available.")

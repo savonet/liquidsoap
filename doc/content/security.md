@@ -33,7 +33,8 @@ vulnerability, and we handle it as one.
   defense: be careful about how your script lets others drive external
   processes.
 - **Credentials.** Default passwords such as `hackme` are placeholders:
-  change them, and send them only over encrypted transports.
+  change them, and send them only over encrypted transports. List them in
+  `settings.log.secrets` to keep them out of every log line.
 - **Network exposure.** Choose who can reach what your script opens. The
   telnet server has no authentication, and binding it to `127.0.0.1` is not
   one: anyone who can reach it can push requests, and requests can run
