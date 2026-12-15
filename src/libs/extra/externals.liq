@@ -15,9 +15,7 @@ def enable_external_ffmpeg_decoder(~binary="ffmpeg", ~mimes, ~file_extensions) =
         outfile = file.temp(cleanup=false, "ffmpeg", ".wav")
         try
           let {status = {code}} =
-            process.run(
-              "#{binary} -i #{process.quote(fname)} #{process.quote(outfile)}"
-            )
+            process.run(binary, args=["-i", fname, outfile])
           if
             code == 0
           then
@@ -85,10 +83,8 @@ def enable_external_openmpt123_decoder(
     file_extensions=file_extensions,
     fun (~rlog, ~maxtime:_, infile) ->
       begin
-        ret =
-          process.read.lines(
-            "#{binary} --info #{process.quote(infile)} 2>&1"
-          )
+        info = process.run(binary, args=["--info", infile])
+        ret = r/\r?\n/.split("#{info.stdout}\n#{info.stderr}")
         def get_meta(l, s) =
           ret = string.extract(pattern="^(\\w+).+:\\s(.+)$", s)
           if

@@ -206,11 +206,7 @@ def icecast.server.config.source_callback(command, notify) =
         if
           null.defined(command)
         then
-          ignore(
-            process.run(
-              process.quote.command(args=[record.mount], null.get(command))
-            )
-          )
+          ignore(process.run(null.get(command), args=[record.mount]))
         end
         if
           null.defined(notify)

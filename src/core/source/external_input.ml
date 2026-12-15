@@ -68,7 +68,8 @@ class virtual base ~name ~restart ~restart_on_error
           process <-
             Some
               (Process_handler.run ~priority:`Threaded ~on_stop ~on_stdout
-                 ~on_stderr ~log (command ())));
+                 ~on_stderr ~log
+                 (`Shell (command ()))));
 
       self#on_sleep (fun () ->
           match process with

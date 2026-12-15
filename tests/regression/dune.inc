@@ -3682,6 +3682,28 @@
    protocol_http_failed_download.liq)))
 
 (rule
+ (alias test_protocol_process_quote)
+ (package liquidsoap)
+ (deps
+  protocol_process_quote.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   protocol_process_quote
+   liquidsoap
+   protocol_process_quote.liq)))
+
+(rule
  (alias test_replaygain)
  (package liquidsoap)
  (deps
@@ -3800,6 +3822,42 @@
    runtime_file_descriptors
    liquidsoap
    runtime_file_descriptors.liq)))
+
+(rule
+ (alias test_sandbox_args)
+ (package liquidsoap)
+ (deps
+  sandbox_args.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} sandbox_args liquidsoap sandbox_args.liq)))
+
+(rule
+ (alias test_sandbox_args_refusal)
+ (package liquidsoap)
+ (deps
+  sandbox_args_refusal.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} sandbox_args_refusal liquidsoap sandbox_args_refusal.liq)))
 
 (rule
  (alias test_sandbox_bind_order)
@@ -5238,12 +5296,15 @@
   (alias test_probes_change_nothing)
   (alias test_process_run_timeout_while_starting)
   (alias test_protocol_http_failed_download)
+  (alias test_protocol_process_quote)
   (alias test_replaygain)
   (alias test_request_pool_concurrent)
   (alias test_resampler_drain)
   (alias test_rotate_merge_rounds)
   (alias test_rotate_under_child_clock)
   (alias test_runtime_file_descriptors)
+  (alias test_sandbox_args)
+  (alias test_sandbox_args_refusal)
   (alias test_sandbox_bind_order)
   (alias test_sandbox_cwd_binary)
   (alias test_sandbox_quoting)

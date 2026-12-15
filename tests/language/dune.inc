@@ -870,6 +870,20 @@
   (run %{run_test} process.liq liquidsoap process.liq)))
 
 (rule
+ (alias test_process_args)
+ (package liquidsoap)
+ (deps
+  process_args.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} process_args.liq liquidsoap process_args.liq)))
+
+(rule
  (alias test_rec)
  (package liquidsoap)
  (deps
@@ -1285,6 +1299,7 @@
   (alias test_pp)
   (alias test_predicate)
   (alias test_process)
+  (alias test_process_args)
   (alias test_rec)
   (alias test_record)
   (alias test_record_methods_eager)

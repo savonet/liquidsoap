@@ -873,6 +873,35 @@
   (run %{pool_test})))
 
 (executable
+ (name process_quote_test)
+ (modules process_quote_test)
+ (libraries
+  liquidsoap_core
+  liquidsoap_builtins
+  liquidsoap_optionals
+  liquidsoap_encoder_formats
+  liquidsoap_ffmpeg
+  ffmpeg-avutil
+  ffmpeg-avcodec
+  mm
+  mm.base
+  mm.audio
+  mm.video
+  mm.image
+  dtools
+  duppy.stdlib_utils
+  threads.posix
+  unix))
+
+(rule
+ (alias process_quote_test)
+ (package liquidsoap)
+ (deps
+  (:process_quote_test process_quote_test.exe))
+ (action
+  (run %{process_quote_test})))
+
+(executable
  (name request_destroy_test)
  (modules request_destroy_test)
  (libraries
@@ -1402,6 +1431,7 @@
   (alias parsesrt)
   (alias playlist_basic_test)
   (alias pool_test)
+  (alias process_quote_test)
   (alias request_destroy_test)
   (alias request_leak_test)
   (alias runtime_error_kinds_test)

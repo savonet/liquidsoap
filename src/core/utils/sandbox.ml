@@ -33,7 +33,8 @@ let conf_sandbox =
         "calls raise an error of kind `\"sandbox\"`.";
         "With `settings.sandbox.shell := false`, the command is still parsed";
         "by the outer `/bin/sh`: unquoted `$(...)` written in it runs outside";
-        "the sandbox. Quote data with `process.quote`.";
+        "the sandbox. Quote data with `process.quote`, or use `args`, which";
+        "runs the sandbox binary directly.";
       ]
 
 let tmpdir = Filename.get_temp_dir_name ()
@@ -86,6 +87,7 @@ let conf_shell =
         "When disabled, the command is still parsed by the outer `/bin/sh`:";
         "unquoted `$(...)` written in it runs outside the sandbox. Quote data";
         "with `process.quote`.";
+        "`process.run` with `args` runs its program directly, with no shell.";
       ]
 
 let conf_shell_path =
@@ -270,10 +272,26 @@ let bwrap_cmd ~pos ~rw ~ro ~network cmd =
       [args; Filename.quote conf_shell_path#get; "-c"; Filename.quote cmd]
   else Printf.sprintf "%s %s" args cmd
 
-let cmd ~pos ?(rw = conf_rw#get) ?(ro = conf_ro#get)
-    ?(network = conf_network#get) cmd =
-  if not conf_sandbox#get then cmd
+(* bwrap reads every argument before the program as one of its options. *)
+let bwrap_program ~pos ~rw ~ro ~network (program, args) =
+  if String.starts_with ~prefix:"-" program then
+    Runtime_error.raise ~pos
+      ~message:
+        (Printf.sprintf "Program %S cannot be sandboxed: it starts with `-`."
+           program)
+      "invalid";
+  let binary = binary ~pos () in
+  (binary, bwrap_args ~rw ~ro ~network () @ (program :: args))
+
+let command ~pos ?(rw = conf_rw#get) ?(ro = conf_ro#get)
+    ?(network = conf_network#get) command =
+  if not conf_sandbox#get then command
   else (
-    let cmd = bwrap_cmd ~pos ~rw ~ro ~network cmd in
-    log#debug "Command: %s" cmd;
-    cmd)
+    let command =
+      match command with
+        | `Shell cmd -> `Shell (bwrap_cmd ~pos ~rw ~ro ~network cmd)
+        | `Program program ->
+            `Program (bwrap_program ~pos ~rw ~ro ~network program)
+    in
+    log#debug "Command: %s" (Process_handler.describe command);
+    command)

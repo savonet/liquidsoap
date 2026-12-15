@@ -50,6 +50,34 @@ let () =
            Builtins_socket.Socket_value.t))
     [("stdin", Unix.stdin); ("stdout", Unix.stdout); ("stderr", Unix.stderr)]
 
+(* Windows runs a batch file through cmd.exe, which parses its arguments again.
+   It also ignores trailing dots and spaces in a file name. *)
+let is_batch_file program =
+  let rec strip_end n =
+    if n > 0 && (program.[n - 1] = '.' || program.[n - 1] = ' ') then
+      strip_end (n - 1)
+    else n
+  in
+  let program =
+    String.lowercase_ascii
+      (String.sub program 0 (strip_end (String.length program)))
+  in
+  Filename.check_suffix program ".bat" || Filename.check_suffix program ".cmd"
+
+let command ~pos ~args program =
+  match args with
+    | None -> `Shell program
+    | Some _ when Sys.win32 && is_batch_file program ->
+        Runtime_error.raise ~pos
+          ~message:
+            (Printf.sprintf
+               "%S is a batch file: Windows runs it through `cmd.exe`, which \
+                parses its arguments again. Use a command line with \
+                `process.quote` instead of `args`."
+               program)
+          "invalid"
+    | Some args -> `Program (program, args)
+
 let _ =
   let ret_t =
     Lang.method_t Lang.unit_t
@@ -84,11 +112,18 @@ let _ =
   let path_t = Lang.list_t Lang.string_t in
   Lang.add_builtin ~base:process "run" ~category:`System
     ~descr:
-      "Run a process in a shell environment. Returns the standard output, as \
-       well as standard error and status as methods. The status can be \
-       \"exit\" (the status code is set), \"killed\" or \"stopped\" (the \
-       status code is the signal), or \"exception\" (the description is set) \
-       or \"timeout\" (the description is the run time)."
+      "Run a process. Returns the standard output, as well as standard error \
+       and status as methods. The status can be \"exit\" (the status code is \
+       set), \"killed\" or \"stopped\" (the status code is the signal), or \
+       \"exception\" (the description is set) or \"timeout\" (the description \
+       is the run time).\n\n\
+       With `args`, the command is the program, run directly with these \
+       arguments: no shell is involved and nothing needs quoting. Prefer it \
+       whenever an argument comes from untrusted data, e.g. \
+       `process.run(\"ffprobe\", args=[\"-i\", file])`.\n\n\
+       Without `args`, the command is a command line run by the shell \
+       (`/bin/sh`, `cmd.exe` on Windows): any untrusted value in it must go \
+       through `process.quote`."
     [
       ("env", Lang.list_t env_t, Some (Lang.list []), Some "Process environment");
       ( "inherit_env",
@@ -124,7 +159,16 @@ let _ =
         Some Lang.null,
         Some "Cancel process after `timeout` has elapsed. Ignored if negative."
       );
-      ("", Lang.string_t, None, Some "Command to run");
+      ( "args",
+        Lang.nullable_t (Lang.list_t Lang.string_t),
+        Some Lang.null,
+        Some
+          "Arguments of the program. When set, the command is the program to \
+           run, looked up in the search path, and no shell is used." );
+      ( "",
+        Lang.string_t,
+        None,
+        Some "Command line to run, or program to run with `args`." );
     ]
     ret_t
     (fun p ->
@@ -171,10 +215,20 @@ let _ =
       in
       let env = List.map (fun (k, v) -> Printf.sprintf "%s=%s" k v) env in
       let env = Array.of_list env in
-      let cmd_value = Lang.to_string (List.assoc "" p) in
-      let cmd =
-        Sandbox.cmd ~pos:(Lang.pos p) ~rw:sandbox_rw ~ro:sandbox_ro
-          ~network:sandbox_network cmd_value
+      let args =
+        Lang.to_valued_option
+          (fun args -> List.map Lang.to_string (Lang.to_list args))
+          (List.assoc "args" p)
+      in
+      let pos = Lang.pos p in
+      let command = command ~pos ~args (Lang.to_string (List.assoc "" p)) in
+      let description = Process_handler.describe command in
+      let is_program =
+        match command with `Program _ -> true | `Shell _ -> false
+      in
+      let command =
+        Sandbox.command ~pos ~rw:sandbox_rw ~ro:sandbox_ro
+          ~network:sandbox_network command
       in
       let buflen = Utils.buflen in
       let out_buf = Buffer.create buflen in
@@ -205,10 +259,13 @@ let _ =
                 ] );
           ]
       in
-      let synchronous () =
-        let ((in_chan, out_ch, err_chan) as p) =
-          Unix.open_process_full cmd env
-        in
+      (* A program that cannot be started gets a status, as a command line
+         that the shell cannot run gets exit code 127. *)
+      let spawn_failed = function
+        | Unix.Unix_error _ -> is_program
+        | _ -> false
+      in
+      let synchronous_read ((in_chan, out_ch, err_chan) as p) =
         if stdin <> "" then output_string out_ch stdin;
         close_out out_ch;
         let pull buf ch =
@@ -225,6 +282,11 @@ let _ =
         pull out_buf in_chan;
         pull err_buf err_chan;
         (-1., Some (`Status (Unix.close_process_full p)))
+      in
+      let synchronous () =
+        match Process_handler.open_full ~env command with
+          | exception exn when spawn_failed exn -> (-1., Some (`Exception exn))
+          | p -> synchronous_read p
       in
       let asynchronous () =
         let out_pipe, in_pipe = Unix.pipe ~cloexec:true () in
@@ -251,31 +313,34 @@ let _ =
               -1.
             in
             let on_start _ = `Stop in
-            let p =
-              let log s = log#info "%s" s in
+            let process_log s = log#info "%s" s in
+            match
               Process_handler.run ~env ~on_start ~on_stop ~on_stdout ~on_stderr
-                ~log cmd
-            in
-            let timed_out =
-              try
-                Tutils.wait_for (`Read out_pipe) timeout;
-                -1.
-              with
-                | Tutils.Exit ->
-                    (try Process_handler.kill p
-                     with exn ->
-                       log#important "Error while killing process: %s"
-                         (Printexc.to_string exn));
-                    status := Some (`Exception Tutils.Exit);
-                    -1.
-                | Tutils.Timeout f ->
-                    (try Process_handler.kill p
-                     with exn ->
-                       log#important "Error while killing process: %s"
-                         (Printexc.to_string exn));
-                    f
-            in
-            (timed_out, !status))
+                ~log:process_log command
+            with
+              | exception exn when spawn_failed exn ->
+                  (-1., Some (`Exception exn))
+              | p ->
+                  let timed_out =
+                    try
+                      Tutils.wait_for (`Read out_pipe) timeout;
+                      -1.
+                    with
+                      | Tutils.Exit ->
+                          (try Process_handler.kill p
+                           with exn ->
+                             log#important "Error while killing process: %s"
+                               (Printexc.to_string exn));
+                          status := Some (`Exception Tutils.Exit);
+                          -1.
+                      | Tutils.Timeout f ->
+                          (try Process_handler.kill p
+                           with exn ->
+                             log#important "Error while killing process: %s"
+                               (Printexc.to_string exn));
+                          f
+                  in
+                  (timed_out, !status))
       in
       let sync_run = not (Tutils.started ()) in
       if sync_run && 0. < timeout then
@@ -286,19 +351,27 @@ let _ =
            in an asynchronous task using `thread.run`. If you really need this \
            value immediately as your script is starting, you should implement \
            the timeout within the process call itself."
-          cmd_value timeout;
+          description timeout;
       on_done (if sync_run then synchronous () else asynchronous ()))
 
 let process_quote =
   Lang.add_builtin ~base:process "quote" ~category:`System
     ~descr:
-      "Return a quoted copy of the given string, suitable for use as one \
-       argument in a command line, escaping all meta-characters. Warning: \
-       under Windows, the output is only suitable for use with programs that \
-       follow the standard Windows quoting conventions."
+      "Return a quoted copy of the given string, to be used as exactly one \
+       argument in a command run by `process.run`, `process.read` or the \
+       `process:` protocol.\n\n\
+       On Windows, commands run through `cmd.exe`: the quoting holds for a \
+       command without pipe (`|`), run by a program that follows the standard \
+       Windows argument conventions (not a `.bat` or `.cmd` file). A string \
+       containing a NUL, carriage return or newline character raises \
+       `error.invalid`."
     [("", Lang.string_t, None, Some "String to escape")]
     Lang.string_t
-    (fun p -> Lang.string (Filename.quote (Lang.to_string (List.assoc "" p))))
+    (fun p ->
+      let s = List.assoc "" p in
+      try Lang.string (Shell_quote.argument (Lang.to_string s))
+      with Shell_quote.Unquotable reason ->
+        raise (Error.Invalid_value (s, reason, [])))
 
 let _ =
   Lang.add_builtin ~base:process_quote "command" ~category:`System

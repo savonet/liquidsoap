@@ -45,6 +45,20 @@
 (** A process. *)
 type t
 
+(** What to run: [`Shell cmd] runs [cmd] with [/bin/sh -c] ([cmd.exe /c] on
+    Windows), [`Program (program, args)] runs [program], looked up in the search
+    path, directly with [args]. *)
+type command = [ `Shell of string | `Program of string * string list ]
+
+(** A command as a line for logs. *)
+val describe : command -> string
+
+(** [open_full ~env command] starts [command] with its standard input, output
+    and error connected to the returned channels, to be closed with
+    [Unix.close_process_full]. *)
+val open_full :
+  env:string array -> command -> in_channel * out_channel * in_channel
+
 (** Type for continuation decision. *)
 type continuation =
   [ `Continue
@@ -84,7 +98,7 @@ val run :
   ?on_stderr:pull callback ->
   ?on_stop:(status -> float) ->
   ?log:(string -> unit) ->
-  string ->
+  command ->
   t
 
 (** Change the process' asynchronous task priority. Useful when switching from

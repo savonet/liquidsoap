@@ -60,8 +60,9 @@ def icecast.server.config.exec_handler(~argvtype, ~trigger, executable) =
         end
       ignore(
         process.run(
-          env=[...environment(), ("EVENT_TRIGGER", trigger)],
-          process.quote.command(args=args, executable)
+          executable,
+          args=args,
+          env=[...environment(), ("EVENT_TRIGGER", trigger)]
         )
       )
     end

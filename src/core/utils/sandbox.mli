@@ -24,14 +24,16 @@ val conf_rw : string list Dtools.Conf.t
 val conf_ro : string list Dtools.Conf.t
 val conf_network : bool Dtools.Conf.t
 
-(** [cmd ~pos command] wraps [command] in the configured sandbox, for running
-    with [/bin/sh -c]. When sandboxing is enabled but cannot be applied, it
+(** [command ~pos command] wraps [command] in the configured sandbox. A [`Shell]
+    command line stays one, for running with [/bin/sh -c]; a [`Program] runs the
+    sandbox binary with the program and its arguments appended to the sandbox's
+    own, through no shell. When sandboxing is enabled but cannot be applied, it
     raises a runtime error of kind ["sandbox"] at [pos] rather than return
     [command] unsandboxed. *)
-val cmd :
+val command :
   pos:Pos.t list ->
   ?rw:string list ->
   ?ro:string list ->
   ?network:bool ->
-  string ->
-  string
+  Process_handler.command ->
+  Process_handler.command

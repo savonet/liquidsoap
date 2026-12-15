@@ -21,6 +21,7 @@
   - `atomic(f)`, `r.exchange(v)` and `atomic.lock()`.
   - `runtime.gc.finalise`, to release what a value holds when the script drops it.
   - `thread.task`: a background task that runs its function each time it is woken up.
+- `process.run(program, args=[...])` runs a program with no shell, so its arguments need no quoting. `process.read`, `process.read.lines` and `process.test` take `args` too, and the standard library runs its external commands this way.
 - Type system:
   - `source(_)`: a source of unknown content, e.g. to hold different sources in one list ([#5337](https://github.com/savonet/liquidsoap/pull/5337)).
   - `getter(t)` type annotations ([#5078](https://github.com/savonet/liquidsoap/pull/5078)).
@@ -86,6 +87,7 @@
 - Playlist detection uses the extension, then the content ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
 - `video.tile` only tiles video ([#5704](https://github.com/savonet/liquidsoap/pull/5704)).
 - Smaller changes:
+  - Protocols and helpers that run an external program (`ffmpeg:`, `youtube-dl:`, `text2wave:`, `pico2wave:`, `s3:`, `polly:`, ...) run it with no shell: their `path` settings name one program, not a command line.
   - `output.file` fails on `on_close` errors ([#4879](https://github.com/savonet/liquidsoap/pull/4879)).
   - `add` keeps the metadata of all its sources ([#4892](https://github.com/savonet/liquidsoap/pull/4892)).
   - `prometheus.latency` metrics end in `_ratio` ([#5470](https://github.com/savonet/liquidsoap/pull/5470)).
@@ -95,6 +97,7 @@
 
 - Harbor: an unauthenticated client could grow memory and CPU without bound, or hold a connection forever, with an oversized or trickled request, stall every new connection to an HTTPS port by trickling its TLS handshake, and, with the `tls` transport, make a domain spin and hold its connection forever by closing it without a TLS close_notify. Request heads, `/admin` bodies and websocket hellos are bounded by `settings.harbor.max_header_size`, `settings.harbor.max_admin_body_size` and the new `settings.harbor.header_timeout`, which also bounds TLS handshakes, now run beside the port's other connections rather than before them. `settings.harbor.max_connections` caps the requests a port reads at once.
 - `settings.sandbox`: data quoted with `process.quote` in a `process.run` command could run outside the sandbox, and processes ran unsandboxed when bubblewrap was unavailable or in Docker. Liquidsoap now refuses to start, and `process.run` raises an error, when an enabled sandbox cannot be applied.
+- Security: on Windows, `process.quote` did not protect its argument from `cmd.exe`, which runs every command: a value such as `x" & calc & "` ran a command, and `%VAR%` was expanded. It now escapes `cmd.exe` operators and `%`, and raises an error on a NUL, carriage return or newline character.
 - Security: `input.http`, `input.ffmpeg` and `output.url` verify the TLS server's certificate and host with FFmpeg 7 and 8, which accepted any certificate unless asked, letting an attacker able to intercept the connection feed a relay its content. A server with a self-signed certificate now needs it passed as `string_args=[("ca_file", path)]`, or verification turned off explicitly with `int_args=[("tls_verify", 0)]`. On FFmpeg builds whose TLS library does not load the system certificate authorities, FFmpeg 7.1 with OpenSSL and builds with mbedTLS, every HTTPS connection through FFmpeg now needs `ca_file`, not only self-signed servers.
 - Harbor: passwords sent by source clients reached the log at levels 4 and 5 with `settings.harbor.verbose` off: `pass` and `password` query arguments, the X-audiocast password and the websocket hello. They are now logged as `<redacted>`, as are the arguments, headers and JSON fields named in `settings.harbor.redacted_keys`.
 - Harbor: passwords sent by source clients reached the log at levels 4 and 5 with `settings.harbor.verbose` off: `pass` and `password` query arguments, the X-audiocast password and the websocket hello. They are now logged as `<redacted>`.
