@@ -302,7 +302,7 @@ class dynamic ?(name = "request.dynamic") ~retry_delay ~available ~prefetch
                 self#end_request;
                 self#log#info "Cleaning up request queue...";
                 self#clear_retrieved
-            | _ -> assert false)
+            | `Sleeping -> ())
 
     (** This method should be called whenever the feeding task has a new
         opportunity to feed the queue, in case it is sleeping. *)

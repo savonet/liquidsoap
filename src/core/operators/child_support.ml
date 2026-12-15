@@ -219,7 +219,7 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
           child_activation <- Some (self#child#wake_up (self :> Clock.source)));
       self#on_sleep (fun () ->
           Clock.deregister ~parent:self#clock self#child_clock;
-          self#child#sleep (Option.get child_activation);
+          Option.iter self#child#sleep child_activation;
           child_activation <- None;
           self#child#flush)
 

@@ -281,6 +281,18 @@ from the reason of the previous segment, or from the probe.
   the source to sleep as a safety net, and is logged: it is a bug in the
   consumer.
 - A source MUST be woken before it is first probed.
+- A source wakes up at once or fails with an error, which reaches its
+  consumer and fails the script unless the script catches it. Before the
+  error leaves, the source goes back to sleep: what its wake-up acquired is
+  released, and a later wake tries again from the start, failing again while
+  the cause remains. Its release handlers MUST therefore tolerate a wake-up
+  that stopped partway.
+
+  Reason: a script that catches the error, for instance around
+  `source.dynamic`'s `prepare`, would otherwise keep what the failed wake-up
+  acquired, and its next attempt would get a source that never started,
+  with no error.
+
 - A source built at run time is in a clock of its own until it is unified
   with its reader's. Whoever wakes it unifies it first.
 - An operator MUST NOT depend on being read to leave a state that holds back
