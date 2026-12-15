@@ -124,7 +124,7 @@ end
 # Concatenate all the elements of a list of lists.
 # @category List
 def list.flatten(l) =
-  list.fold(fun (l, s) -> list.append(l, s), [], l)
+  list.fold.right(fun (s, l) -> list.append(s, l), [], l)
 end
 
 # Filter a list according to a predicate. The order in which elements are
@@ -405,9 +405,7 @@ end
 # @param n Number of elements in the returned list.
 # @param l List whose prefix should be taken.
 def list.prefix(n, l) =
-  len = list.length(l)
-  n = n < len ? n : len
-  list.init(n, fun (n) -> list.nth(l, n))
+  list.slice(length=n, l)
 end
 
 # Pick a random element in a list.
