@@ -155,6 +155,10 @@ We also have written _the Liquidsoap book_ which is [available
 online](http://www.liquidsoap.info/book/book.pdf) and in [physical
 version](https://www.amazon.com/dp/B095PVTYR3).
 
+## Security
+
+Liquidsoap scripts are programs: security is a contract between what Liquidsoap guarantees and what your script is responsible for. See the [security model](https://www.liquidsoap.info/doc-dev/security.html) for both sides. To report a vulnerability, follow our [security policy](SECURITY.md).
+
 ## Contributing
 
 Contributions are more than welcome: you can submit
