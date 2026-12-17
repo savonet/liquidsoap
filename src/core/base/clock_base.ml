@@ -130,6 +130,7 @@ type source =
   < id : string
   ; stack : Pos.t list
   ; self_sync : self_sync
+  ; cached_self_sync : self_sync
   ; source_type : source_type
   ; active : bool
   ; activations : activation list
@@ -143,7 +144,8 @@ type source =
 
 let self_sync_type sources =
   Lazy.from_fun (fun () ->
-      if List.exists (fun s -> fst s#self_sync = `Dynamic) sources then `Dynamic
+      if List.exists (fun s -> fst s#cached_self_sync = `Dynamic) sources then
+        `Dynamic
       else `Static)
 
 let self_sync sources =
@@ -153,7 +155,7 @@ let self_sync sources =
       List.fold_left
         (fun sync_sources s ->
           if s#is_ready then (
-            match s#self_sync with
+            match s#cached_self_sync with
               | _, Some sync_source ->
                   { name = s#id; stack = s#stack; sync_source } :: sync_sources
               | _ -> sync_sources)

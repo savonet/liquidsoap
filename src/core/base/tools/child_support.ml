@@ -45,6 +45,7 @@ class virtual base ~check_self_sync children_val =
     method virtual on_wake_up : (unit -> unit) -> unit
     method virtual on_sleep : (unit -> unit) -> unit
     method virtual self_sync : [ `Dynamic | `Static ] * Clock.sync_source option
+    method virtual cached_self_sync : Clock.self_sync
     method virtual source_type : Clock.source_type
     method virtual activations : Clock.activation list
     method virtual wake_up : Clock.source -> Clock.activation

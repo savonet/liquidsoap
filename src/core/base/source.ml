@@ -210,6 +210,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method source_sync self_sync =
       if self_sync then Some self#self_sync_source else None
 
+    val mutable in_cycle = false
+    val mutable cycle_self_sync : Clock.self_sync option = None
     val mutable source_state : Clock.sync_source option = None
     method source_state = source_state
 
@@ -227,6 +229,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       fun () -> Queue.filter_out state_callbacks (fun (i, _) -> i = id)
 
     method private notify_sync_source new_state =
+      cycle_self_sync <- None;
       if sync_source_changed new_state source_state then (
         let old = source_state in
         source_state <- new_state;
@@ -235,9 +238,19 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private on_child_state_change ~child:_ ~old:_ _ =
       self#notify_sync_source (snd self#self_sync)
 
+    (* Operators read their children through this, so each source computes its
+       synchronization once per cycle instead of once per path leading to it. *)
+    method cached_self_sync =
+      match cycle_self_sync with
+        | Some v -> v
+        | None ->
+            let v = self#self_sync in
+            if in_cycle then cycle_self_sync <- Some v;
+            v
+
     initializer
       self#on_before_streaming_cycle (fun () ->
-          let sync_source = snd self#self_sync in
+          let sync_source = snd self#cached_self_sync in
           if sync_source_changed sync_source source_state then
             self#notify_sync_source sync_source)
 
@@ -494,6 +507,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private before_streaming_cycle =
       match Atomic.get streaming_state with
         | `Pending ->
+            in_cycle <- true;
             List.iter (fun fn -> fn ()) on_before_streaming_cycle;
             consumed <- 0;
             let cache = Option.value ~default:self#empty_frame _cache in
@@ -530,6 +544,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
             _cache <- Some (Frame.append (Frame.after buf n) cache)
         | _ -> ());
       List.iter (fun fn -> fn ()) on_after_streaming_cycle;
+      in_cycle <- false;
+      cycle_self_sync <- None;
       Atomic.set streaming_state `Pending
 
     (* Frame generation executes script callbacks which may read the source's
@@ -734,7 +750,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private on_position ~end_of_track buf =
       let length = Frame.position buf in
       elapsed <- elapsed + length;
-      let rem = self#remaining in
+      let rem = lazy self#remaining in
       self#set_last_metadata buf;
       let _, m =
         Option.value ~default:(0, Frame.Metadata.empty) last_metadata
@@ -743,11 +759,13 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         | { executed = true } -> false
         | { allow_partial = true } when end_of_track -> true
         | { mode = `Elapsed; position } -> position () <= elapsed
-        | { mode = `Remaining; position } -> 0 <= rem && rem <= position ()
+        | { mode = `Remaining; position } ->
+            let rem = Lazy.force rem in
+            0 <= rem && rem <= position ()
       in
       let position = function
         | { mode = `Elapsed } -> Frame.seconds_of_main elapsed
-        | { mode = `Remaining } -> Frame.seconds_of_main rem
+        | { mode = `Remaining } -> Frame.seconds_of_main (Lazy.force rem)
       in
       List.iter
         (function

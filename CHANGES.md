@@ -1,3 +1,12 @@
+# 2.4.8 (unreleased)
+
+## Fixed:
+
+- Fixed CPU usage growing exponentially with the number of nested stdlib
+  wrappers built on `source(tracks...)`, such as `amplify`, `compress` or
+  `stereo`: each source now computes its synchronization once per streaming
+  cycle (#5810)
+
 # 2.4.7 (2026-12-05)
 
 ## Fixed:
