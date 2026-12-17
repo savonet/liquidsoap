@@ -150,6 +150,12 @@ object
       implemented by the various operators. *)
   method virtual self_sync : Clock.self_sync
 
+  (** [self_sync], computed at most once per streaming cycle. *)
+  method cached_self_sync : Clock.self_sync
+
+  (** [remaining], computed at most once per streaming cycle and frame. *)
+  method cached_remaining : int
+
   method source_sync : bool -> Clock.sync_source option
 
   (** Cached sync source of this source, updated at wake_up and on changes. *)

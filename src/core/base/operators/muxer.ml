@@ -64,7 +64,8 @@ class muxer ~pos ~base tracks =
 
     method remaining =
       List.fold_left
-        (fun r s -> if r = -1 then s#remaining else min r s#remaining)
+        (fun r s ->
+          if r = -1 then s#cached_remaining else min r s#cached_remaining)
         (-1)
         (List.filter (fun (s : Source.source) -> s#is_ready) sources)
 

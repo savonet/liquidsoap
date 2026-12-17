@@ -51,7 +51,7 @@ repos:
       - id: shellcheck
         name: shellcheck
         language: docker_image
-        entry: koalaman/shellcheck --color=always
+        entry: koalaman/shellcheck:v0.11.0 --color=always
         require_serial: true
         types: [shell]
 

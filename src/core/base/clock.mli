@@ -65,6 +65,7 @@ type source =
   < id : string
   ; stack : Pos.t list
   ; self_sync : self_sync
+  ; cached_self_sync : self_sync
   ; source_type : source_type
   ; active : bool
   ; activations : activation list
