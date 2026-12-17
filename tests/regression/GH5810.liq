@@ -7,6 +7,9 @@ def f() =
   for _ = 1 to 24 do s := amplify(1., s()) end
   s = s()
 
+  # Reads remaining on every frame, as fade.out and cross do.
+  s.on_position(synchronous=true, remaining=true, position=1., fun (_, _) -> ())
+
   s.on_position(synchronous=true, position=10., fun (_, _) -> test.pass())
 
   output.dummy(s)

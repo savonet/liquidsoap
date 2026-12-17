@@ -1876,6 +1876,23 @@
  (action (run %{run_test} source_dynamic liquidsoap %{test_liq} source_dynamic.liq)))
   
 (rule
+ (alias source_dynamic_self_sync_switch)
+ (package liquidsoap)
+ 
+ (deps
+  source_dynamic_self_sync_switch.liq
+  ../media/all_media_files
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  (:test_liq ../test.liq)
+  (:run_test ../run_test.exe))
+ (action (run %{run_test} source_dynamic_self_sync_switch liquidsoap %{test_liq} source_dynamic_self_sync_switch.liq)))
+  
+(rule
  (alias track_sensitive)
  (package liquidsoap)
  
@@ -2038,6 +2055,7 @@
     (alias shoutcast-args)
     (alias source_cleanup)
     (alias source_dynamic)
+    (alias source_dynamic_self_sync_switch)
     (alias track_sensitive)
     (alias unified-pcm-types)
     (alias video-only)))

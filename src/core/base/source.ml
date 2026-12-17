@@ -212,6 +212,15 @@ class virtual operator ?(stack = []) ?clock ~name sources =
 
     val mutable in_cycle = false
     val mutable cycle_self_sync : Clock.self_sync option = None
+    val mutable sync_generation = 0
+    val mutable deferred_sync_notify : Clock.sync_source option option = None
+    val mutable cycle_remaining : int option = None
+
+    method private reset_cycle_caches =
+      cycle_self_sync <- None;
+      cycle_remaining <- None;
+      deferred_sync_notify <- None
+
     val mutable source_state : Clock.sync_source option = None
     method source_state = source_state
 
@@ -228,9 +237,14 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       Queue.push state_callbacks (id, fn);
       fun () -> Queue.filter_out state_callbacks (fun (i, _) -> i = id)
 
+    (* Parents react by asking this source whether it is ready: while its cycle
+       starts, they would re-enter it, so the notification waits for the start
+       to finish. *)
     method private notify_sync_source new_state =
+      sync_generation <- sync_generation + 1;
       cycle_self_sync <- None;
-      if sync_source_changed new_state source_state then (
+      if self#starting_cycle then deferred_sync_notify <- Some new_state
+      else if sync_source_changed new_state source_state then (
         let old = source_state in
         source_state <- new_state;
         Queue.iter state_callbacks (fun (_, fn) -> fn ~old new_state))
@@ -244,9 +258,20 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       match cycle_self_sync with
         | Some v -> v
         | None ->
+            let generation = sync_generation in
             let v = self#self_sync in
-            if in_cycle then cycle_self_sync <- Some v;
+            if in_cycle && generation = sync_generation then
+              cycle_self_sync <- Some v;
             v
+
+    (* Dropped once the source produces its frame, which moves its position. *)
+    method cached_remaining =
+      match cycle_remaining with
+        | Some r -> r
+        | None ->
+            let r = self#remaining in
+            if in_cycle then cycle_remaining <- Some r;
+            r
 
     initializer
       self#on_before_streaming_cycle (fun () ->
@@ -352,6 +377,11 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     val is_up : [ `False | `True | `Error ] Atomic.t = Atomic.make `False
     method is_up = Atomic.get is_up = `True
     val streaming_state : streaming_state Atomic.t = Atomic.make `Pending
+
+    method private starting_cycle =
+      in_cycle
+      && match Atomic.get streaming_state with `Pending -> true | _ -> false
+
     val activations : Clock.activation WeakQueue.t = WeakQueue.create ()
     method activations = WeakQueue.elements activations
 
@@ -506,35 +536,47 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     (* This is the implementation of the main streaming logic. *)
     method private before_streaming_cycle =
       match Atomic.get streaming_state with
-        | `Pending ->
+        | `Pending when not in_cycle -> (
             in_cycle <- true;
-            List.iter (fun fn -> fn ()) on_before_streaming_cycle;
-            consumed <- 0;
-            let cache = Option.value ~default:self#empty_frame _cache in
-            let cache_pos = Frame.position cache in
-            let size = Lazy.force Frame.size in
-            let can_generate_frame = self#can_generate_frame in
-            if cache_pos > 0 || can_generate_frame then
-              Atomic.set streaming_state
-                (`Ready
-                   (fun () ->
-                     let buf =
-                       if can_generate_frame && cache_pos < size then
-                         Frame.append cache self#instrumented_generate_frame
-                       else cache
-                     in
-                     let buf_pos = Frame.position buf in
-                     let buf =
-                       if size < buf_pos then (
-                         _cache <- Some (Frame.after buf size);
-                         Frame.slice buf size)
-                       else (
-                         _cache <- None;
-                         buf)
-                     in
-                     Atomic.set streaming_state (`Done buf)))
-            else Atomic.set streaming_state `Unavailable;
-            Clock.after_tick self#clock (fun () -> self#after_streaming_cycle)
+            try
+              List.iter (fun fn -> fn ()) on_before_streaming_cycle;
+              consumed <- 0;
+              let cache = Option.value ~default:self#empty_frame _cache in
+              let cache_pos = Frame.position cache in
+              let size = Lazy.force Frame.size in
+              let can_generate_frame = self#can_generate_frame in
+              if cache_pos > 0 || can_generate_frame then
+                Atomic.set streaming_state
+                  (`Ready
+                     (fun () ->
+                       let buf =
+                         if can_generate_frame && cache_pos < size then
+                           Frame.append cache self#instrumented_generate_frame
+                         else cache
+                       in
+                       let buf_pos = Frame.position buf in
+                       let buf =
+                         if size < buf_pos then (
+                           _cache <- Some (Frame.after buf size);
+                           Frame.slice buf size)
+                         else (
+                           _cache <- None;
+                           buf)
+                       in
+                       cycle_remaining <- None;
+                       Atomic.set streaming_state (`Done buf)))
+              else Atomic.set streaming_state `Unavailable;
+              Option.iter
+                (fun state ->
+                  deferred_sync_notify <- None;
+                  self#notify_sync_source state)
+                deferred_sync_notify;
+              Clock.after_tick self#clock (fun () -> self#after_streaming_cycle)
+            with exn ->
+              let bt = Printexc.get_raw_backtrace () in
+              in_cycle <- false;
+              self#reset_cycle_caches;
+              Printexc.raise_with_backtrace exn bt)
         | _ -> ()
 
     method private after_streaming_cycle =
@@ -545,7 +587,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         | _ -> ());
       List.iter (fun fn -> fn ()) on_after_streaming_cycle;
       in_cycle <- false;
-      cycle_self_sync <- None;
+      self#reset_cycle_caches;
       Atomic.set streaming_state `Pending
 
     (* Frame generation executes script callbacks which may read the source's
@@ -750,7 +792,14 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private on_position ~end_of_track buf =
       let length = Frame.position buf in
       elapsed <- elapsed + length;
-      let rem = lazy self#remaining in
+      let rem =
+        if
+          List.exists
+            (function `Position { mode = `Remaining } -> true | _ -> false)
+            on_frame
+        then self#remaining
+        else -1
+      in
       self#set_last_metadata buf;
       let _, m =
         Option.value ~default:(0, Frame.Metadata.empty) last_metadata
@@ -759,13 +808,11 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         | { executed = true } -> false
         | { allow_partial = true } when end_of_track -> true
         | { mode = `Elapsed; position } -> position () <= elapsed
-        | { mode = `Remaining; position } ->
-            let rem = Lazy.force rem in
-            0 <= rem && rem <= position ()
+        | { mode = `Remaining; position } -> 0 <= rem && rem <= position ()
       in
       let position = function
         | { mode = `Elapsed } -> Frame.seconds_of_main elapsed
-        | { mode = `Remaining } -> Frame.seconds_of_main (Lazy.force rem)
+        | { mode = `Remaining } -> Frame.seconds_of_main rem
       in
       List.iter
         (function

@@ -46,7 +46,7 @@ class virtual base ~name tracks =
       in
       List.fold_left f (-1)
         (List.map
-           (fun s -> s#remaining)
+           (fun s -> s#cached_remaining)
            (List.filter (fun (s : Source.source) -> s#is_ready) sources))
 
     method abort_track = List.iter (fun s -> s#abort_track) sources
