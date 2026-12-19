@@ -43,8 +43,9 @@ type stream = {
 
 type t = { format : string option; streams : stream list }
 
-(** Describes the container; streams whose parameters cannot be read are left
-    out with a warning, keeping their rank.
+(** Describes the container. Attached pictures (cover art) are left out and take
+    no rank: they are metadata, not video. Streams whose parameters cannot be
+    read are left out with a warning, keeping their rank.
 
     @raise Failure when no stream is described. *)
 val container :

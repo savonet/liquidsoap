@@ -333,6 +333,33 @@ val get_output : (output, _, _) stream -> output container
 (** An independent copy of the codec parameters of the stream. *)
 val get_codec_params : (_, 'media, _) stream -> 'media Avcodec.params
 
+(** The roles a container gives a stream. [`Attached_pic] marks a picture stored
+    with the media, such as cover art: FFmpeg lists it as a video stream of one
+    packet. *)
+type disposition =
+  [ `Default
+  | `Dub
+  | `Original
+  | `Comment
+  | `Lyrics
+  | `Karaoke
+  | `Forced
+  | `Hearing_impaired
+  | `Visual_impaired
+  | `Clean_effects
+  | `Attached_pic
+  | `Timed_thumbnails
+  | `Non_diegetic
+  | `Captions
+  | `Descriptions
+  | `Metadata
+  | `Dependent
+  | `Still_image
+  | `Multilayer ]
+
+(** The disposition flags set on the stream. *)
+val get_disposition : (_, _, _) stream -> disposition list
+
 (** The average frame rate of the stream; [None] when it is unset. *)
 val get_avg_frame_rate : (_, video, _) stream -> Avutil.rational option
 

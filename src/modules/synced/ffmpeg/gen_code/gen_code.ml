@@ -233,6 +233,25 @@ let hand_written_variants =
     "Support_timeline_generic";
     "Support_timeline_internal";
     "Fast";
+    "Default";
+    "Dub";
+    "Original";
+    "Comment";
+    "Lyrics";
+    "Karaoke";
+    "Forced";
+    "Hearing_impaired";
+    "Visual_impaired";
+    "Clean_effects";
+    "Attached_pic";
+    "Timed_thumbnails";
+    "Non_diegetic";
+    "Captions";
+    "Descriptions";
+    "Metadata";
+    "Dependent";
+    "Still_image";
+    "Multilayer";
   ]
 
 (* spec/build.md §3.6. *)

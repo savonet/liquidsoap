@@ -106,6 +106,7 @@
   - Raw audio drifting against video at a different sample rate.
   - Memory growth with playlists of short videos.
   - Silence after a seek.
+  - Audio files with cover art skipped by sources of audio and video: a cover is metadata, no longer a video track, copied video included.
   - Filter graphs losing their tail at end of stream.
   - `video.add_text.ffmpeg` with `%` and long scrolling text.
 - Outputs ([#5567](https://github.com/savonet/liquidsoap/pull/5567), [#5547](https://github.com/savonet/liquidsoap/pull/5547), [#5580](https://github.com/savonet/liquidsoap/pull/5580), [#5263](https://github.com/savonet/liquidsoap/pull/5263), [#5264](https://github.com/savonet/liquidsoap/pull/5264), [#5117](https://github.com/savonet/liquidsoap/pull/5117), [#5293](https://github.com/savonet/liquidsoap/pull/5293), [#5728](https://github.com/savonet/liquidsoap/pull/5728)):

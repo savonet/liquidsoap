@@ -460,6 +460,15 @@ val get_codec_params : (_, 'media, _) stream -> 'media Avcodec.params
 An independent copy of the stream's codec parameters.
 
 ```ocaml
+type disposition = [ `Default | `Attached_pic | ... ]
+val get_disposition : (_, _, _) stream -> disposition list
+```
+
+The flags set in the stream's disposition, one constructor per
+`AV_DISPOSITION_*` flag. An attached picture (cover art) is a video stream
+with `` `Attached_pic ``.
+
+```ocaml
 val get_avg_frame_rate : (_, video, _) stream -> Avutil.rational option
 val set_avg_frame_rate : (_, video, _) stream -> Avutil.rational option -> unit
 ```

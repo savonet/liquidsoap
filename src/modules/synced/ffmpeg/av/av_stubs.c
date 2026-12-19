@@ -23,6 +23,7 @@
 
 #define CUSTOM_IO_BUFFER_SIZE 32768
 #define SUBTITLE_PACKET_MAX (1024 * 1024)
+#define TABLE_LENGTH(table) (sizeof(table) / sizeof((table)[0]))
 
 /* The states of spec/avformat.md §2.1; an input is open or closed. */
 enum { CONTAINER_OPEN, CONTAINER_STARTED, CONTAINER_FAILED, CONTAINER_CLOSED };
@@ -1126,6 +1127,40 @@ CAMLprim value ocaml_av_stream_avg_frame_rate(value _container, value _index) {
   ocaml_avutil_guard_release_shared(&record->guard);
 
   CAMLreturn(some_rational_unless_unset(rate));
+}
+
+static const ocaml_ffmpeg_variant_entry disposition_entries[] = {
+    {PVV_Default, AV_DISPOSITION_DEFAULT},
+    {PVV_Dub, AV_DISPOSITION_DUB},
+    {PVV_Original, AV_DISPOSITION_ORIGINAL},
+    {PVV_Comment, AV_DISPOSITION_COMMENT},
+    {PVV_Lyrics, AV_DISPOSITION_LYRICS},
+    {PVV_Karaoke, AV_DISPOSITION_KARAOKE},
+    {PVV_Forced, AV_DISPOSITION_FORCED},
+    {PVV_Hearing_impaired, AV_DISPOSITION_HEARING_IMPAIRED},
+    {PVV_Visual_impaired, AV_DISPOSITION_VISUAL_IMPAIRED},
+    {PVV_Clean_effects, AV_DISPOSITION_CLEAN_EFFECTS},
+    {PVV_Attached_pic, AV_DISPOSITION_ATTACHED_PIC},
+    {PVV_Timed_thumbnails, AV_DISPOSITION_TIMED_THUMBNAILS},
+    {PVV_Non_diegetic, AV_DISPOSITION_NON_DIEGETIC},
+    {PVV_Captions, AV_DISPOSITION_CAPTIONS},
+    {PVV_Descriptions, AV_DISPOSITION_DESCRIPTIONS},
+    {PVV_Metadata, AV_DISPOSITION_METADATA},
+    {PVV_Dependent, AV_DISPOSITION_DEPENDENT},
+    {PVV_Still_image, AV_DISPOSITION_STILL_IMAGE},
+    {PVV_Multilayer, AV_DISPOSITION_MULTILAYER},
+};
+static const ocaml_ffmpeg_variant_table disposition_table = {
+    disposition_entries, TABLE_LENGTH(disposition_entries), "Av.disposition"};
+
+CAMLprim value ocaml_av_stream_disposition(value _container, value _index) {
+  CAMLparam2(_container, _index);
+  container *record;
+  int disposition = shared_stream(_container, _index, &record)->disposition;
+
+  ocaml_avutil_guard_release_shared(&record->guard);
+
+  CAMLreturn(ocaml_avutil_flags_of_mask(&disposition_table, disposition));
 }
 
 CAMLprim value ocaml_av_stream_time_base(value _container, value _index) {

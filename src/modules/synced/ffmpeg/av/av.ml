@@ -232,6 +232,30 @@ let get_index stream = stream.index
 let get_output stream = stream.container
 let get_codec_params stream = stream_parameters stream.container stream.index
 
+type disposition =
+  [ `Default
+  | `Dub
+  | `Original
+  | `Comment
+  | `Lyrics
+  | `Karaoke
+  | `Forced
+  | `Hearing_impaired
+  | `Visual_impaired
+  | `Clean_effects
+  | `Attached_pic
+  | `Timed_thumbnails
+  | `Non_diegetic
+  | `Captions
+  | `Descriptions
+  | `Metadata
+  | `Dependent
+  | `Still_image
+  | `Multilayer ]
+
+external stream_disposition : _ container -> int -> disposition list
+  = "ocaml_av_stream_disposition"
+
 external stream_avg_frame_rate : _ container -> int -> rational option
   = "ocaml_av_stream_avg_frame_rate"
 
@@ -253,6 +277,8 @@ external stream_pixel_aspect : _ container -> int -> rational option
 
 external stream_duration : _ container -> int -> Time_format.t -> Int64.t option
   = "ocaml_av_stream_duration"
+
+let get_disposition stream = stream_disposition stream.container stream.index
 
 let get_avg_frame_rate stream =
   stream_avg_frame_rate stream.container stream.index

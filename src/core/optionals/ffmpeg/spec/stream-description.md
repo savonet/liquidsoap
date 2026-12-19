@@ -47,7 +47,8 @@ Data streams have no time base in the model.
    [decoder.ffmpeg.description:3] Analyzing container for format: "mov,mp4,m4a,3gp,3g2,mj2", uri: "test.mp4"
    ```
 
-3. Describe the streams of each medium in container order (§3).
+3. Describe the streams of each medium in container order (§3), attached
+   pictures left out.
 4. If no stream of any medium was described: fail with an error saying that
    the container has no valid stream. This is a source fault of that input
    ([faults.md §3](../../../../spec/faults.md#3-source-faults-reach-the-script)): the caller
@@ -59,7 +60,8 @@ Data streams have no time base in the model.
 ## 3. Fields
 
 Each stream gets a field name from its medium and its rank `n` among **all**
-the container's streams of that medium, in container order, counted from 0:
+the container's streams of that medium, attached pictures excepted, in
+container order, counted from 0:
 
 | Medium   | n = 0       | n ≥ 1             |
 | -------- | ----------- | ----------------- |
@@ -71,6 +73,14 @@ the container's streams of that medium, in container order, counted from 0:
 Each medium is ranked on its own; data streams are ranked among data streams
 only. The first data stream is `data` whatever the number of subtitle
 streams.
+
+A video stream with the attached picture disposition (`Av.get_disposition`) is
+cover art: one picture, carried by the container as metadata. It is not
+content. It is left out of `streams`, logged at info level, and takes no rank:
+real video after it is `video`. Reason: mapped to a video field, its single
+frame would end the track. This holds for copied video as for decoded video:
+carrying a cover as a video stream is FFmpeg's convention, and Liquidsoap
+handles covers as metadata.
 
 Reading a stream's parameters can fail with an FFmpeg error. The stream is
 then left out of `streams`, and the failure is logged at warning level with
@@ -95,6 +105,10 @@ Conformance:
 
 - A file with streams audio, subtitle, data: fields `audio`, `subtitles`,
   `data`.
+- An MP3 file with cover art: field `audio` only. A source of audio and video
+  refuses it, as it refuses any audio file; a source of audio plays all of it.
+- A file with real video and cover art, in either order: the real video is
+  `video`, and there is no `video_2`.
 - A file with two audio streams whose first fails to describe: the second is
   `audio_2` in `get_type`, and the decoder fills `audio_2` from it.
 
