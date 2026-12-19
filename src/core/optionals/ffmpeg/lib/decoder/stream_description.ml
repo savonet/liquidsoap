@@ -110,6 +110,20 @@ let read_streams ~medium ~field_n streams params_of =
                None)
        streams)
 
+(* An attached picture holds a single frame: decoded as video, it would end the
+   track after that frame. *)
+let video_streams input =
+  let attached, video =
+    List.partition
+      (fun (_, stream, _) -> List.mem `Attached_pic (Av.get_disposition stream))
+      (Av.get_video_streams input)
+  in
+  List.iter
+    (fun (index, _, _) ->
+      log#info "Ignoring stream %d: attached picture (cover art)" index)
+    attached;
+  video
+
 let container ?format ~url input =
   let format =
     match format with
@@ -125,7 +139,7 @@ let container ?format ~url input =
   in
   let video =
     read_streams ~medium:"video" ~field_n:Frame.Fields.video_n
-      (Av.get_video_streams input) (fun stream params ->
+      (video_streams input) (fun stream params ->
         `Video (params, Av.get_avg_frame_rate stream))
   in
   let subtitles =

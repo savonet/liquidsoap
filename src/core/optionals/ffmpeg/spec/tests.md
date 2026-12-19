@@ -126,6 +126,7 @@ Each fixture has stated properties. Before a test uses a fixture, the harness ve
 | keyframe-interval videos         | H.264 with keyframes every 4 s; H.264 with keyframes every segment duration                                                                                                                    | HLS segment starts                                                                   |
 | alpha image and video            | a PNG with an alpha plane holding fully transparent and opaque regions; a VP9 stream with alpha (`yuva420p`)                                                                                   | alpha through overlay, converters, decode and encode                                 |
 | still images                     | 1280x720 and 50x50 test patterns as JPEG; a PNG frame of the long file; the same PNG named `IMG.PNG` and `img.png`                                                                             | image decoding, overlay, extension case                                              |
+| cover art files                  | an AAC file and an H.264 file, each with a PNG cover as an attached picture                                                                                                                    |                                                                                      |
 | first-file size file             | 2 s 504x504 test pattern + sine                                                                                                                                                                | frame size taken from the first decoded file                                         |
 | short codec inputs               | 1 s 44100 Hz stereo sine; 1 s 48000 Hz audio; 4 s 32 kbps mono mp3; 2 s AAC                                                                                                                    | packet and sample counts against the FFmpeg command line                             |
 | 10-hour relay input              | AAC at 44.1 kHz and 30 fps video in a 1/1000 time base (FLV), real or looped to 10 h of media                                                                                                  | drift of chunk lengths                                                               |
@@ -273,6 +274,10 @@ Items: [stream-description.md §3](stream-description.md#3-fields), [§6](stream
 Harness additions:
 
 - The description of each matrix output is compared on the values the layer decides: container format name, per stream the field name, kind, codec name, sample rate, channel count and layout, or width, height, pixel format and frame rate. Time bases are compared with the oracle's reading of the same file, not with literals (§1.5).
+
+Additional checks:
+
+1. Cover art is not video: the audio file with a cover resolves for audio, and is refused for audio and video, decoded or copied; the video file with a cover resolves for video, and is refused for `video` and `video_2`.
 
 ## 9. Encoder format
 

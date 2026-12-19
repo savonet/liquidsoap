@@ -397,9 +397,9 @@ channel layout converts (§3.1).
 When a decoder is created, each container stream is mapped to at most one
 per-stream decoder. The mapping uses the stream description of
 [stream-description.md §3](stream-description.md#3-fields): the same
-enumeration of streams, the same skipping of a stream whose parameters cannot
-be read (logged as a warning there), and the same field names (`audio`,
-`audio_2`, …). The probe and the decoder MUST derive their fields from one
+enumeration of streams, attached pictures (cover art) left out, the same
+skipping of a stream whose parameters cannot be read (logged as a warning
+there), and the same field names (`audio`, `audio_2`, …). The probe and the decoder MUST derive their fields from one
 description of the container, so the content type the probe returns and the
 fields the decoder fills name the same streams. A stream is selected when the
 requested content type has its field; the requested format picks the

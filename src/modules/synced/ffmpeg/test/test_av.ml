@@ -170,6 +170,7 @@ let requirement_3_1 () =
       ( "find_best_subtitle_stream",
         fun () -> ignore (Av.find_best_subtitle_stream input) );
       ("get_codec_params", fun () -> ignore (Av.get_codec_params video));
+      ("get_disposition", fun () -> ignore (Av.get_disposition video));
       ("get_avg_frame_rate", fun () -> ignore (Av.get_avg_frame_rate video));
       ("set_avg_frame_rate", fun () -> Av.set_avg_frame_rate video None);
       ("get_time_base", fun () -> ignore (Av.get_time_base audio));
@@ -1445,6 +1446,57 @@ let deferred_packets () =
     (List.length (video_frames (Av.open_input path)))
     "the packets written later decode"
 
+let big_endian ~bytes ~bits n =
+  String.init bytes (fun i ->
+      Char.chr ((n lsr (bits * (bytes - 1 - i))) land ((1 lsl bits) - 1)))
+
+(* An ID3v2.3 tag holding one front cover. *)
+let id3_cover png =
+  let body = "\000image/png\000\003\000" ^ png in
+  let frame =
+    "APIC"
+    ^ big_endian ~bytes:4 ~bits:8 (String.length body)
+    ^ "\000\000" ^ body
+  in
+  "ID3\003\000\000" ^ big_endian ~bytes:4 ~bits:7 (String.length frame) ^ frame
+
+let make_covered_audio name =
+  let png =
+    make_video ~frames:1
+      ~format:
+        (Av.Format.guess_output_format ~short_name:"image2pipe" () |> Option.get)
+      ~codec:"png" ~bindings:[] ~pixel_format:`Rgb24 "cover.png"
+  in
+  let plain = file ("plain-" ^ name) in
+  let output = Av.open_output plain in
+  let stream = audio_stream output in
+  for index = 0 to 49 do
+    Av.write_frame stream (silence index)
+  done;
+  Av.close output;
+  let path = file name in
+  Out_channel.with_open_bin path (fun oc ->
+      output_string oc (id3_cover (read_file png));
+      output_string oc (read_file plain));
+  path
+
+let disposition () =
+  let input = Av.open_input (make_covered_audio "covered.aac") in
+  let dispositions streams =
+    List.map (fun (_, stream, _) -> Av.get_disposition stream) streams
+  in
+  equal [[`Attached_pic]]
+    (dispositions (Av.get_video_streams input))
+    "cover art is an attached picture";
+  equal [[]] (dispositions (Av.get_audio_streams input)) "the audio is not";
+  Av.close input;
+  let input = Av.open_input (make_movie "disposition.mkv") in
+  equal false
+    (List.exists (List.mem `Attached_pic)
+       (dispositions (Av.get_video_streams input)))
+    "real video is not an attached picture";
+  Av.close input
+
 let requirements =
   [
     ("3.1", requirement_3_1);
@@ -1474,6 +1526,7 @@ let requirements =
     ("3.25", requirement_3_25);
     ("3.26", requirement_3_26);
     ("av.container-options", container_options);
+    ("av.disposition", disposition);
     ("av.deferred-packets", deferred_packets);
     ("av.formats", formats);
     ("kc.av-concurrent-use", concurrent_use);
