@@ -41,39 +41,83 @@ class soundtouch source_val rate tempo pitch =
     val mutable st = None
     method fallible = source#fallible
     method self_sync = source#self_sync
-    method private can_generate_frame = source#is_ready
+
+    method private can_generate_frame =
+      0 < Generator.length self#buffer || source#is_ready
+
     method effective_source = source#effective_source
     method remaining = -1
 
     method abort_track =
+      self#reset_processor;
       Generator.add_track_mark self#buffer;
       source#abort_track
 
     method private write_frame =
       function `Frame databuf -> self#process_frame databuf | `Flush -> ()
 
-    method process_frame databuf =
+    (* Output samples soundtouch still owes for what it was fed. *)
+    val mutable pending = 0.
+
+    method private reset_processor =
+      Option.iter Soundtouch.clear st;
+      pending <- 0.
+
+    method private receive =
       let st = Option.get st in
-      Soundtouch.set_rate st (rate ());
-      Soundtouch.set_tempo st (tempo ());
-      Soundtouch.set_pitch st (pitch ());
-      let db = AFrame.pcm databuf in
-      Soundtouch.put_samples_ni st db 0 (AFrame.position databuf);
       let available = Soundtouch.get_available_samples st in
       if available > 0 then (
         let buf = Audio.create self#audio_channels available in
         ignore (Soundtouch.get_samples_ni st buf 0 available);
+        pending <- pending -. float available;
         Generator.put self#buffer Frame.Fields.audio
-          (Content.Audio.lift_data buf));
-      let gen_pos = Generator.length self#buffer in
-      List.iter
-        (fun pos -> Generator.add_track_mark ~pos:(pos + gen_pos) self#buffer)
-        (Frame.track_marks databuf);
+          (Content.Audio.lift_data buf))
 
+    (* Flushing leaves its padding in soundtouch's count of expected samples,
+       hence the reset. *)
+    method private end_track =
+      Soundtouch.flush (Option.get st);
+      self#receive;
+      self#reset_processor
+
+    method private process_segment ~ratio databuf start stop =
+      let offset = Frame.audio_of_main start in
+      let length = Frame.audio_of_main stop - offset in
+      let origin =
+        float (Generator.length self#buffer)
+        +. (pending *. float (Frame.main_of_audio 1))
+      in
       List.iter
         (fun (pos, m) ->
-          Generator.add_metadata ~pos:(pos + gen_pos) self#buffer m)
-        (Frame.get_all_metadata databuf)
+          if start <= pos && pos < stop then (
+            let pos = int_of_float (origin +. (float (pos - start) /. ratio)) in
+            Generator.add_metadata ~pos self#buffer m))
+        (Frame.get_all_metadata databuf);
+      Soundtouch.put_samples_ni (Option.get st) (AFrame.pcm databuf) offset
+        length;
+      pending <- pending +. (float length /. ratio);
+      self#receive
+
+    (* Each track is processed on its own, so that its mark lands where its
+       audio ends. *)
+    method process_frame databuf =
+      let st = Option.get st in
+      let rate = rate () and tempo = tempo () in
+      Soundtouch.set_rate st rate;
+      Soundtouch.set_tempo st tempo;
+      Soundtouch.set_pitch st (pitch ());
+      let process = self#process_segment ~ratio:(rate *. tempo) databuf in
+      let last_mark =
+        List.fold_left
+          (fun start mark ->
+            process start mark;
+            self#end_track;
+            Generator.add_track_mark self#buffer;
+            mark)
+          0
+          (List.sort_uniq compare (Frame.track_marks databuf))
+      in
+      process last_mark (Frame.position databuf)
 
     method private generate_frame =
       let size = Lazy.force Frame.size in
@@ -82,6 +126,7 @@ class soundtouch source_val rate tempo pitch =
         self#child_tick
       done;
       consumer#set_output_enabled false;
+      if not source#is_ready then self#end_track;
       Generator.slice self#buffer size
 
     initializer
@@ -90,6 +135,7 @@ class soundtouch source_val rate tempo pitch =
             Some
               (Soundtouch.make self#audio_channels
                  (Lazy.force Frame.audio_rate));
+          self#reset_processor;
           self#log#important "Using soundtouch %s."
             (Soundtouch.get_version_string (Option.get st));
           write_frame_ref := self#write_frame)

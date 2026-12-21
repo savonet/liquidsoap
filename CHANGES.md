@@ -8,6 +8,10 @@
   once per streaming cycle (#5810)
 - Fixed a crash (`Mutex.lock: Resource deadlock avoided`) when `source.dynamic`
   switches to a source with a different `self_sync`
+- Fixed `soundtouch` and `stretch` placing track marks and metadata before the
+  end of the previous track's audio, which made `cross` start the next track
+  with the end of the previous one. `soundtouch` also no longer drops the last
+  samples of its source (#5815)
 
 # 2.4.7 (2026-12-05)
 
