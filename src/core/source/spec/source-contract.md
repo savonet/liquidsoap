@@ -403,6 +403,22 @@ Threads, atomic sections and shared state follow
   they were ready, which opened their cycle from a script's thread. A rule
   left to each caller is broken by the first one that forgets it.
 
+- **The cycle is kept lean.** A cycle is a short protected step: an observer
+  outside it reads the last settled answer, which is mostly right, and may be
+  one cycle old. A source that nothing animates is expected to stay as it was
+  last.
+  - A new method a script can call returns a settled value. Reading one MUST NOT
+    queue work for the streaming thread, nor refresh the answer.
+  - Going through the streaming thread is for what acts on the stream: seek and
+    abort. Adding a case needs a stated reason.
+  - A script that must decide on a current answer, once, about a source nothing
+    reads asks for it from a synchronous callback. An icecast mount does so for
+    its fallback.
+
+  Reason: machinery that keeps every outside answer exact runs in the cycle
+  itself, for callers that rarely need it, and each addition is one more thing
+  that can stop a stream.
+
 - A condition the seam cannot serve on a fallible stream ends the frame and
   is logged ([frame-assembly.md §7](frame-assembly.md#7-bounds)).
 - A ready source that delivers an empty segment ending `late`

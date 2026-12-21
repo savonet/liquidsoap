@@ -74,8 +74,12 @@ its reason.
     [source-contract.md §10](../core/source/spec/source-contract.md#10-callbacks).
 19. **The streaming thread never waits for a peer**, and no user code runs
     under an operator lock. Owner: [concurrency.md](concurrency.md).
+20. **From outside, a source answers with what it last settled.** Cycles are
+    short, so that answer is close enough, and asking changes nothing.
+    Going through the streaming thread is for calls that act on the stream.
+    Owner: [source-contract.md §11](../core/source/spec/source-contract.md#11-concurrency).
 
 ## Verification
 
-20. **A check counts once it was seen to fail.** Owner:
+21. **A check counts once it was seen to fail.** Owner:
     [testing.md](testing.md).
