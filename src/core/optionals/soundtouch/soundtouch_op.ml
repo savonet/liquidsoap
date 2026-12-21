@@ -51,9 +51,8 @@ class soundtouch source_val rate tempo pitch =
         pending <- pending -. float available;
         Generator.put generator Frame.Fields.audio (Content.Audio.lift_data buf))
 
-    (* Each track is stretched on its own, so that its mark lands exactly where
-       its audio ends. Flushing leaves its padding in soundtouch's count of
-       expected samples, hence the reset. *)
+    (* Flushing leaves its padding in soundtouch's count of expected samples,
+       hence the reset. *)
     method private end_track generator =
       Soundtouch.flush (Option.get st);
       self#receive generator;
@@ -83,18 +82,9 @@ class soundtouch source_val rate tempo pitch =
       Soundtouch.set_rate st rate;
       Soundtouch.set_tempo st tempo;
       Soundtouch.set_pitch st (pitch ());
-      let process = self#process_segment ~ratio:(rate *. tempo) in
-      let last_mark =
-        List.fold_left
-          (fun start mark ->
-            process generator databuf start mark;
-            self#end_track generator;
-            Generator.add_track_mark generator;
-            mark)
-          0
-          (List.sort_uniq compare (Frame.track_marks databuf))
-      in
-      process generator databuf last_mark (Frame.position databuf)
+      Child_support.process_tracks generator databuf
+        ~segment:(self#process_segment ~ratio:(rate *. tempo) generator databuf)
+        ~end_track:(fun () -> self#end_track generator)
 
     (* When the buffer holds the end of the track, soundtouch holds the start of
        the next one, which is kept. *)
