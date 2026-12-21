@@ -26,6 +26,10 @@ cycle closes. A source MUST NOT recompute one inside a cycle, whatever
 happens meanwhile: a script callback, another thread, a reader that comes
 late.
 
+**Only the streaming thread opens a cycle**, by probing or requesting. A
+caller elsewhere is given what was last settled
+([§11](#11-concurrency)).
+
 **Ready means delivering now.** A source that answers ready at the start of
 a cycle MUST deliver when it is read in that cycle, at once. Delivering is
 at least one sample, or an empty segment that asks to be read again
@@ -190,6 +194,14 @@ one of:
 - A source MUST answer `nothing` before its clock has started and while it is
   not awake.
 - A source is **ready** when its probe does not answer `nothing`.
+- A probe MAY come from any thread. Only one made on the streaming thread
+  opens the source's cycle. Any other gets the answer of the last cycle, at
+  once, and `nothing` when there was none yet; an infallible source is always
+  ready. It also requests a probe, which the streaming thread carries out
+  before its tick is over: a source nobody reads then has an answer for the
+  next caller.
+  Reason: a cycle opened outside the streaming thread races with the running
+  tick, which finds the source not ready and stops the output.
 
 A source that cannot tell `more` from `new track` before producing MAY
 answer `more` and then start a track. Its reader takes nothing of that
@@ -338,9 +350,11 @@ that source's selection, counters or track state.
   synchronous with the cycle, after its data is prepared, not with the
   event. `synchronous=false` queues `fn` on the scheduler's threaded queue.
 - **Seek** from a script or a server command never changes what a source
-  delivers in the running cycle, nor holds that cycle up. It is carried out
-  at once when the source has produced in the cycle, or no cycle is running
-  it; otherwise once the source has produced, the caller waiting for it.
+  delivers in the running cycle, nor holds that cycle up. On the streaming
+  thread it is carried out at once when the source has produced in the cycle,
+  or no cycle is running it. Otherwise the streaming thread carries it out
+  once the source has produced, or when the cycle closes, the caller waiting
+  for it. With the clock stopped it is carried out at once.
   Code on the streaming path that cannot park, such as a transition, gets 0
   and nothing is seeked: a track meant to start at a position is cued
   (`liq_cue_in`), not seeked by the operator composing it.
@@ -370,6 +384,24 @@ that source's selection, counters or track state.
 Threads, atomic sections and shared state follow
 [concurrency.md](../../../spec/concurrency.md); faults follow
 [faults.md](../../../spec/faults.md). What is particular to sources:
+
+- **A source knows who is asking.** Anyone MAY call its methods at any time;
+  the method, not its caller, tells the streaming thread from the others:
+
+  | Asked for                                | Outside the streaming thread                             |
+  | ---------------------------------------- | -------------------------------------------------------- |
+  | ready                                    | The answer of the last cycle ([§2](#2-probes)).          |
+  | sync source                              | The last one settled.                                    |
+  | remaining, effective source, composition | Computed from the answers above: no child opens a cycle. |
+  | seek, abort                              | A request ([§10](#10-callbacks), [§6](#6-abort)).        |
+  | generating a frame (`generate_frame()`)  | Nothing is generated, and it is logged.                  |
+
+  The streaming thread of a source is the one running a tick of its clock, or
+  of a clock above it. Another clock's animator is not: a predicate reading a
+  source of another clock is an outside caller.
+  Reason: an operator computing its remaining time asked its children whether
+  they were ready, which opened their cycle from a script's thread. A rule
+  left to each caller is broken by the first one that forgets it.
 
 - A condition the seam cannot serve on a fallible stream ends the frame and
   is logged ([frame-assembly.md §7](frame-assembly.md#7-bounds)).

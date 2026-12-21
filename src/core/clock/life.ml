@@ -353,14 +353,31 @@ let passive t =
     invalid_arg "Clock: only a passive clock is ticked by its controller";
   c
 
+(* The caller of [tick] is the streaming thread of a passive clock for as long
+   as the tick lasts, unless a clock above it runs the tick. *)
+let as_animator c fn st =
+  if animating c then fn st
+  else
+    Effect.Deep.try_with fn st
+      {
+        effc =
+          (fun (type a) (performed : a Effect.t) ->
+            match performed with
+              | Context ->
+                  Some
+                    (fun (k : (a, _) Effect.Deep.continuation) ->
+                      Effect.Deep.continue k (Some (c, st)))
+              | _ -> None);
+      }
+
 let tick t =
   let c = passive t in
-  exclusively c ~what:"tick" (run_tick c)
+  exclusively c ~what:"tick" (as_animator c (run_tick c))
 
 (* Activates a passive clock's pending sources outside a tick. *)
 let activate_pending t =
   let c = passive t in
-  exclusively c ~what:"activate_pending" (activate c)
+  exclusively c ~what:"activate_pending" (as_animator c (activate c))
 
 let has_work c st =
   Atomic.get c.pending <> []

@@ -29,6 +29,9 @@ state. The clock's use of the scheduler is
   without waiting for the streaming thread. What it asks of the stream is a
   request carried out by the streaming thread
   ([source-contract.md §6](../core/source/spec/source-contract.md#6-abort)).
+- A method that behaves differently on the streaming thread finds out by itself
+  where it runs. It never relies on its callers to know, nor on its
+  documentation to keep them away.
 - Script code can group writes in an atomic section. A reader running inside
   one never sees such a group part way through.
 

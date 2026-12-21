@@ -116,7 +116,8 @@
   - `output.icecast` fragmented writes stalling the connection.
   - Slow `output.file` and `output.external` writes blocking the clock.
   - Empty `$(title)` in file names.
-- Sources ([#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391)):
+- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391)):
+  - Output stopping when a script thread asks a source for `is_ready()`, `remaining()` or `duration()`.
   - CPU cost exponential in the depth of nested operators.
   - Unused `buffer`s and replaced `source.dynamic` sources never released.
   - Sources switched back in not running.

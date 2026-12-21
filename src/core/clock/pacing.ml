@@ -172,6 +172,21 @@ type _ Effect.t +=
 (* The clock whose loop runs the calling code, if any. *)
 let context () = try Effect.perform Context with Effect.Unhandled _ -> None
 
+(* Whether the calling code runs inside the loop of [c], which for a sub-clock
+   is that of a clock above it. *)
+let animating c =
+  match context () with
+    | None -> false
+    | Some (current, _) ->
+        let rec runs_on_loop c =
+          c == current
+          ||
+            match Atomic.get c.parent with
+            | Some parent -> runs_on_loop (get parent)
+            | None -> false
+        in
+        runs_on_loop c
+
 (* Moves the loop to the wanted animator when it differs from the current one. *)
 let change_animator c st =
   match Atomic.get st.animator with
