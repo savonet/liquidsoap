@@ -28,6 +28,9 @@ most checks free of animators and of real time.
   after the global stop.
 - After a forced start a passive clock is started with 0 ticks; after
   activation its output is listed.
+- Between two ticks of a passive clock, asking its sources whether they are
+  ready, for their remaining time, sync source or effective source opens no
+  cycle. Binding: a predicate evaluated once per cycle is not evaluated.
 - Each tick adds exactly one to the tick count. Stream time is ticks × frame
   duration, exactly.
 - An on-tick callback runs before an after-tick callback of the same tick,

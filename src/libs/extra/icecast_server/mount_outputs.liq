@@ -234,6 +234,21 @@ def icecast.server.mounts.create(state, p, path, template) =
   end
 
   o = icecast.server.mounts.on_server_clock(state, selector, make_output)
+
+  # The feeder's departure asks once, from any thread, whether the fallback can
+  # play. Nothing reads the fallback until then: this keeps the answer current.
+  o.on_frame(
+    synchronous=true,
+    fun () ->
+      begin
+        followed = fallback_cell.get()
+        if
+          null.defined(followed)
+        then
+          ignore(source.is_ready(null.get(followed).source))
+        end
+      end
+  )
   entry =
     {
       path = path,

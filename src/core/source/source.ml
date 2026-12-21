@@ -302,6 +302,10 @@ class virtual operator ?(stack = []) ?clock ~name sources =
 
     method private dynamic_self_sync : self_sync = (`Dynamic, own_sync_source)
     val cycle_open = Atomic.make false
+
+    (* The answer at the start of the last cycle: what a caller outside the
+       streaming thread gets. *)
+    val last_ready = Atomic.make false
     val cycle_readiness : readiness Per_cycle.t = Per_cycle.make ()
     val cycle_produced : unit Per_cycle.t = Per_cycle.make ()
     val cycle_self_sync : self_sync Per_cycle.t = Per_cycle.make ()
@@ -668,8 +672,8 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method request_seek length =
       if
         (not (Clock.started self#clock))
-        || self#produced_this_cycle
-        || (Clock.animating self#clock && not (Atomic.get cycle_open))
+        || Clock.animating self#clock
+           && (self#produced_this_cycle || not (Atomic.get cycle_open))
       then self#seek length
       else if Clock.in_animator () && not (Scheduler.parkable ()) then
         self#cannot_wait_for_seek
@@ -684,10 +688,11 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method virtual private generate_frame : Frame.t
 
     method is_ready =
-      if self#is_up && Clock.started self#clock then (
+      if not (self#is_up && Clock.started self#clock) then false
+      else if Clock.animating self#clock then (
         self#before_streaming_cycle;
         self#ready)
-      else false
+      else Atomic.get last_ready
 
     val mutable _cache = None
 
@@ -883,7 +888,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         Atomic.incr remaining_epoch;
         self#release_cycle_values;
         List.iter (fun fn -> fn ()) on_before_streaming_cycle;
-        ignore self#readiness;
+        Atomic.set last_ready self#ready;
         Atomic.set cycle_open true;
         Clock.after_segment self#clock (fun () -> self#after_streaming_cycle);
         settled_stale <- false;

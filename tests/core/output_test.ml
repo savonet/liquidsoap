@@ -8,8 +8,7 @@ class dummy ~clock ~autostart source =
     method test_wake_up = self#wake_up (self :> Clock.source)
     val mutable test_can_generate_frame = false
     method test_set_can_generate_frame = test_can_generate_frame <- true
-    method! can_generate_frame = test_can_generate_frame
-    method test_output = self#output
+    method! can_generate_frame = test_can_generate_frame && source#is_ready
   end
 
 class test_source =
@@ -37,10 +36,17 @@ let () =
   assert (not !started);
   Clock.tick clock;
   o#test_set_can_generate_frame;
-  assert o#is_ready;
   test_source#test_set_can_generate_frame;
-  assert test_source#is_ready;
-  o#test_output;
+
+  (* Outside a tick, the answer is that of the last cycle. *)
+  assert (not o#is_ready);
+  let checked = ref false in
+  Clock.after_tick clock (fun () ->
+      assert o#is_ready;
+      assert test_source#is_ready;
+      checked := true);
+  Clock.tick clock;
+  assert !checked;
   assert !started;
   o#sleep a;
   ()

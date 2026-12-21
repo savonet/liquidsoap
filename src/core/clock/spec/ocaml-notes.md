@@ -60,6 +60,11 @@ timers. Tests replace it through `Sync_source.default`.
 - A thread animator is created through `Tutils.create`, which names and tracks
   the thread.
 
+- "Which clock runs this code" is an effect (`Context`), answered by a handler
+  around the animator's loop and around the tick of a passive clock. It
+  follows a loop that changes thread, which a thread id would not. It does not
+  cross a C frame: code called back from C is taken to be outside.
+
 ## Start-up plumbing
 
 - Clock creation announces itself with an effect (`Clock_created`). The

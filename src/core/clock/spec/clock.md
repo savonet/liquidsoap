@@ -557,6 +557,10 @@ creation check.
 ## 16. Concurrency
 
 - A clock's ticks run one at a time, on whatever ticks it.
+- Code can ask whether it runs inside a tick of a given clock. It does when
+  that clock's animator runs it, when its controller does during a tick or an
+  activation of a passive clock, or when either holds for a clock above it.
+  Between two ticks, the controller of a passive clock is outside.
 - Everything that changes the streaming state is applied by whatever ticks the
   clock, or by the caller of `stop` when nothing does, between two steps that
   read it: sync source changes

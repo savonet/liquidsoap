@@ -423,7 +423,11 @@ let source_methods : source_meth list =
       value =
         (fun s ->
           val_fun [] (fun _ ->
-              ignore s#peek_frame;
+              if Clock.animating s#clock then ignore s#peek_frame
+              else
+                s#log#important
+                  "generate_frame() ignored: it was not called from a \
+                   synchronous streaming callback.";
               unit));
     };
     {
