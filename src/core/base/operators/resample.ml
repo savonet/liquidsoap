@@ -73,9 +73,10 @@ class resample ~field ~ratio source =
       in
       let offset = Frame_settings.main_of_audio offset in
       let length = Frame_settings.main_of_audio length in
+      let origin = Generator.length self#buffer in
       Generator.put self#buffer field
         (Content.Audio.lift_data ~offset ~length pcm);
-      let convert x = int_of_float (float x *. ratio) in
+      let convert x = origin + int_of_float (float x *. ratio) in
       List.iter
         (fun (pos, m) ->
           Generator.add_metadata ~pos:(convert pos) self#buffer m)

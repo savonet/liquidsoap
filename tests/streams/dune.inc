@@ -1856,6 +1856,64 @@
  (action (run %{run_test} sine.detect.pcm_s16.liq liquidsoap %{test_liq} sine.detect.pcm_s16.liq)))
   
 (rule
+ (alias soundtouch-track-boundary)
+ (package liquidsoap)
+ (deps
+  soundtouch-track-boundary.liq
+  ./file1.mp3
+  ./file2.mp3
+  ./file3.mp3
+  ./jingle1.mp3
+  ./jingle2.mp3
+  ./jingle3.mp3
+  ./file1.png
+  ./file2.png
+  ./jingles
+  ./playlist
+  ./huge_playlist
+  ./replaygain_track_gain.mp3
+  ./r128_track_gain.mp3
+  ./replaygain_r128_track_gain.mp3
+  ./replaygain_track_gain.opus
+  ./r128_track_gain.opus
+  ./replaygain_r128_track_gain.opus
+  ./without_replaygain_track_gain.mp3
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (:test_liq ../test.liq)
+  (:run_test ../run_test.exe))
+ (action (run %{run_test} soundtouch-track-boundary.liq liquidsoap %{test_liq} soundtouch-track-boundary.liq)))
+  
+(rule
+ (alias soundtouch-track-duration)
+ (package liquidsoap)
+ (deps
+  soundtouch-track-duration.liq
+  ./file1.mp3
+  ./file2.mp3
+  ./file3.mp3
+  ./jingle1.mp3
+  ./jingle2.mp3
+  ./jingle3.mp3
+  ./file1.png
+  ./file2.png
+  ./jingles
+  ./playlist
+  ./huge_playlist
+  ./replaygain_track_gain.mp3
+  ./r128_track_gain.mp3
+  ./replaygain_r128_track_gain.mp3
+  ./replaygain_track_gain.opus
+  ./r128_track_gain.opus
+  ./replaygain_r128_track_gain.opus
+  ./without_replaygain_track_gain.mp3
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (:test_liq ../test.liq)
+  (:run_test ../run_test.exe))
+ (action (run %{run_test} soundtouch-track-duration.liq liquidsoap %{test_liq} soundtouch-track-duration.liq)))
+  
+(rule
  (alias soundtouch-tracks)
  (package liquidsoap)
  (deps
@@ -2124,6 +2182,8 @@
     (alias sine.detect.full_conv)
     (alias sine.detect.pcm_f32)
     (alias sine.detect.pcm_s16)
+    (alias soundtouch-track-boundary)
+    (alias soundtouch-track-duration)
     (alias soundtouch-tracks)
     (alias source-cue)
     (alias srt_listen_callback)
