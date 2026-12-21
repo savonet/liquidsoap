@@ -357,7 +357,8 @@ let passive t =
    as the tick lasts, unless a clock above it runs the tick. *)
 let as_animator c fn st =
   if animating c then fn st
-  else
+  else (
+    let running = c :: context () in
     Effect.Deep.try_with fn st
       {
         effc =
@@ -366,9 +367,9 @@ let as_animator c fn st =
               | Context ->
                   Some
                     (fun (k : (a, _) Effect.Deep.continuation) ->
-                      Effect.Deep.continue k (Some (c, st)))
+                      Effect.Deep.continue k running)
               | _ -> None);
-      }
+      })
 
 let tick t =
   let c = passive t in
@@ -434,7 +435,7 @@ let animated c st fn () =
             | Context ->
                 Some
                   (fun (k : (a, unit) Effect.Deep.continuation) ->
-                    Effect.Deep.continue k (Some (c, st)))
+                    Effect.Deep.continue k [c])
             | Hop animator ->
                 Some
                   (fun (k : (a, unit) Effect.Deep.continuation) ->

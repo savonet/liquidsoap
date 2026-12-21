@@ -303,10 +303,12 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private dynamic_self_sync : self_sync = (`Dynamic, own_sync_source)
     val cycle_open = Atomic.make false
 
-    (* The answer at the start of the last cycle: what a caller outside the
-       streaming thread gets. *)
-    val last_ready = Atomic.make false
-    val probe_requested = Atomic.make false
+    (* The answer at the start of the last cycle, if any: what a caller outside
+       the streaming thread gets. *)
+    val last_ready : bool option Atomic.t = Atomic.make None
+
+    (* The tick in which a probe was last requested: one is enough. *)
+    val probe_requested = Atomic.make (-1)
     val cycle_readiness : readiness Per_cycle.t = Per_cycle.make ()
     val cycle_produced : unit Per_cycle.t = Per_cycle.make ()
     val cycle_self_sync : self_sync Per_cycle.t = Per_cycle.make ()
@@ -598,8 +600,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       self#on_wake_up (fun () -> settled_self_sync <- Some self#self_sync);
       self#on_sleep (fun () ->
           settled_self_sync <- None;
-          Atomic.set last_ready false;
-          Atomic.set probe_requested false)
+          Atomic.set last_ready None)
 
     (** Streaming *)
 
@@ -701,22 +702,31 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         self#ready)
       else (
         self#request_probe;
-        (not self#fallible) || Atomic.get last_ready)
+        match Atomic.get last_ready with
+          | Some ready -> ready
+          | None -> not self#fallible)
 
     (* A source nobody reads opens no cycle of its own: the streaming thread
-       probes it before the tick is over, for the next caller. Script code the
-       probe runs may raise: that is no reason to stop the clock. *)
+       probes it before the tick is over, for the next caller. The clock at the
+       top is the one sure to tick: that of an operator nobody reads does not.
+
+       The probe answers an outside caller: nothing it raises may stop the
+       clock. *)
     method private request_probe =
+      let clock = Clock.top self#clock in
       let probe () =
-        Atomic.set probe_requested false;
-        try ignore self#is_ready
-        with Runtime_error.Runtime_error _ as exn ->
-          self#log#important "Error while checking if %s is ready: %s" self#id
-            (Printexc.to_string exn)
+        try ignore self#is_ready with
+          | Clock.Stop_signal -> raise Clock.Stop_signal
+          | exn ->
+              let bt = Printexc.get_raw_backtrace () in
+              Utils.log_exception ~log:self#log
+                ~bt:(Printexc.raw_backtrace_to_string bt)
+                (Printf.sprintf "Error while checking if %s is ready: %s"
+                   self#id (Printexc.to_string exn))
       in
-      if not (Atomic.exchange probe_requested true) then (
-        try Clock.on_tick self#clock probe
-        with Clock.Not_running _ -> Atomic.set probe_requested false)
+      let tick = Clock.tick_count clock in
+      if Atomic.exchange probe_requested tick <> tick then (
+        try Clock.on_tick clock probe with Clock.Not_running _ -> ())
 
     val mutable _cache = None
 
@@ -912,7 +922,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         Atomic.incr remaining_epoch;
         self#release_cycle_values;
         List.iter (fun fn -> fn ()) on_before_streaming_cycle;
-        Atomic.set last_ready self#ready;
+        Atomic.set last_ready (Some self#ready);
         Atomic.set cycle_open true;
         Clock.after_segment self#clock (fun () -> self#after_streaming_cycle);
         settled_stale <- false;

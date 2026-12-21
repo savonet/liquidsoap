@@ -83,10 +83,11 @@ let stop_reason t =
   match lifecycle (get t) with `Stopped reason -> Some reason | _ -> None
 
 let started t = state (get t) = `Started
-let in_animator () = Pacing.context () <> None
+let in_animator () = Pacing.context () <> []
 let animating t = Pacing.animating (get t)
 let pending t = Atomic.get (get t).pending
 let on_tick t fn = push (running_streaming (get t)).on_tick fn
+let rec top t = match parent t with Some parent -> top parent | None -> t
 let after_tick t fn = push (running_streaming (get t)).after_tick fn
 let after_segment t fn = push (running_streaming (get t)).after_segment fn
 

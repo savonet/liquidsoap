@@ -14,8 +14,8 @@
 
     [wanted_animator] chooses between a scheduler task and a thread. The
     [Context] and [Hop] effects reach the handler that [Life] installs around
-    the loop: [Context] gives the clock of the running tick, [Hop] continues the
-    tick on another animator. *)
+    the loop: [Context] gives the clocks of the running ticks, [Hop] continues
+    the tick on another animator. *)
 
 open Settings
 open Status
@@ -163,29 +163,28 @@ let wanted_animator c st =
   else if Time.(lease_left st > zero) then (`Thread, "lease")
   else (`Task, "rests")
 
-(* [Context] asks for the clock whose loop runs the calling code; [Hop]
+(* [Context] asks for the clocks whose loop runs the calling code, innermost
+   first: a passive clock may be ticked from a callback of another clock; [Hop]
    continues that loop on another animator. *)
 type _ Effect.t +=
-  | Context : (clock * streaming) option Effect.t
+  | Context : clock list Effect.t
   | Hop : animator -> unit Effect.t
 
-(* The clock whose loop runs the calling code, if any. *)
-let context () = try Effect.perform Context with Effect.Unhandled _ -> None
+(* The clocks whose loop runs the calling code. *)
+let context () = try Effect.perform Context with Effect.Unhandled _ -> []
 
 (* Whether the calling code runs inside the loop of [c], which for a sub-clock
    is that of a clock above it. *)
 let animating c =
-  match context () with
-    | None -> false
-    | Some (current, _) ->
-        let rec runs_on_loop c =
-          c == current
-          ||
-            match Atomic.get c.parent with
-            | Some parent -> runs_on_loop (get parent)
-            | None -> false
-        in
-        runs_on_loop c
+  let running = context () in
+  let rec runs_on_loop c =
+    List.memq c running
+    ||
+      match Atomic.get c.parent with
+      | Some parent -> runs_on_loop (get parent)
+      | None -> false
+  in
+  running <> [] && runs_on_loop c
 
 (* Moves the loop to the wanted animator when it differs from the current one. *)
 let change_animator c st =

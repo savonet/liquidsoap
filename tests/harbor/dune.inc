@@ -583,6 +583,23 @@
    icecast_server_events.liq)))
 
 (rule
+ (alias test_icecast_server_late_fallback)
+ (package liquidsoap)
+ (deps
+  icecast_server_late_fallback.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   icecast_server_late_fallback.liq
+   liquidsoap
+   icecast_server_late_fallback.liq)))
+
+(rule
  (alias test_icecast_server_listeners)
  (package liquidsoap)
  (deps
@@ -851,6 +868,7 @@
   (alias test_http3)
   (alias test_icecast_server_config_file)
   (alias test_icecast_server_events)
+  (alias test_icecast_server_late_fallback)
   (alias test_icecast_server_listeners)
   (alias test_icecast_server_logs)
   (alias test_icecast_server_matroska_video)
