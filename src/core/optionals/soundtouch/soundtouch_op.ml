@@ -48,10 +48,25 @@ class soundtouch source_val rate tempo pitch =
     method effective_source = source#effective_source
     method remaining = -1
 
+    (* A skip comes from any thread while soundtouch is only used from the
+       streaming one, which applies it before reading what follows. The mark
+       comes from the source. *)
+    val pending_abort_track = Atomic.make false
+
     method abort_track =
-      self#reset_processor;
-      Generator.add_track_mark self#buffer;
+      Atomic.set pending_abort_track true;
       source#abort_track
+
+    (* Metadata of audio that soundtouch still held is dropped with it. *)
+    method private apply_abort_track =
+      if Atomic.exchange pending_abort_track false then (
+        self#reset_processor;
+        let length = Generator.length self#buffer in
+        let metadata = Generator.get_field self#buffer Frame.Fields.metadata in
+        Content.Metadata.set_data metadata
+          (List.filter
+             (fun (pos, _) -> pos < length)
+             (Content.Metadata.get_data metadata)))
 
     method private write_frame =
       function `Frame databuf -> self#process_frame databuf | `Flush -> ()
@@ -101,6 +116,7 @@ class soundtouch source_val rate tempo pitch =
     (* Each track is processed on its own, so that its mark lands where its
        audio ends. *)
     method process_frame databuf =
+      self#apply_abort_track;
       let st = Option.get st in
       let rate = rate () and tempo = tempo () in
       Soundtouch.set_rate st rate;
@@ -120,6 +136,7 @@ class soundtouch source_val rate tempo pitch =
       process last_mark (Frame.position databuf)
 
     method private generate_frame =
+      self#apply_abort_track;
       let size = Lazy.force Frame.size in
       consumer#set_output_enabled true;
       while Generator.length self#buffer < size && source#is_ready do
