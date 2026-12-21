@@ -56,6 +56,22 @@ let conf_max_buffer =
      operators that legitimately produce a lot of data on a single child clock \
      tick."
 
+(** Feed a frame track by track to a processor that holds data back. [segment]
+    processes the data between two positions and [end_track] outputs what is
+    still held, so that each mark lands where the audio of its track ends. *)
+let process_tracks ~segment ~end_track generator frame =
+  let start =
+    List.fold_left
+      (fun start mark ->
+        segment start mark;
+        end_track ();
+        Generator.add_track_mark generator;
+        mark)
+      0
+      (List.sort_uniq compare (Frame.track_marks frame))
+  in
+  segment start (Frame.position frame)
+
 (** Output wrapping a child source: on each tick of its (child) clock, it
     processes the child's frame into the generator installed by the controlling
     operator. [process_frame] can be overridden to transform the data instead of
@@ -265,7 +281,10 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
       while self#child#is_ready && Generator.length child_buffer < size do
         self#child_tick
       done;
-      if Generator.length child_buffer < size then self#child_tick_down;
+      (* A buffer holding exactly one frame is the last call as well: once it is
+         empty, a child that is down is no longer read. *)
+      if Generator.length child_buffer <= size && not self#child#is_ready then
+        self#child_tick_down;
       let frame =
         get_partial_frame (Generator.slice ~peek:true child_buffer size)
       in

@@ -27,7 +27,7 @@ class resample ~field ~ratio source =
   let source_val = Lang.source source in
   object (self)
     inherit operator ~name:"stretch" []
-    inherit Child_support.base ~check_self_sync:true source_val
+    inherit Child_support.base ~check_self_sync:true source_val as super
     method private self_sync = source#cached_self_sync
     method fallible = source#fallible
 
@@ -54,27 +54,52 @@ class resample ~field ~ratio source =
             Some (Audio_converter.Samplerate.create self#audio_channels);
           self#child#set_process_frame (fun generator -> function
             | `Frame frame -> self#process_frame generator frame
-            | `Flush -> ()))
+            | `Flush -> ());
+          self#child#set_on_track_end (fun () ->
+              self#end_track self#child_buffer))
+
+    method private put generator pcm offset length =
+      Generator.put generator field
+        (Content.Audio.lift_data
+           ~offset:(Frame_settings.main_of_audio offset)
+           ~length:(Frame_settings.main_of_audio length)
+           pcm)
+
+    method private end_track generator =
+      let tail = Audio_converter.Samplerate.drain (Option.get converter) in
+      self#put generator tail 0 (Audio.length tail)
+
+    method private process_segment ~ratio generator frame start stop =
+      let origin = Generator.length generator in
+      List.iter
+        (fun (pos, m) ->
+          if start <= pos && pos < stop then (
+            let pos = origin + int_of_float (float (pos - start) *. ratio) in
+            Generator.add_metadata ~pos generator m))
+        (Frame.get_all_metadata frame);
+      let offset = Frame_settings.audio_of_main start in
+      let length = Frame_settings.audio_of_main stop - offset in
+      if length > 0 then (
+        let pcm, offset, length =
+          Audio_converter.Samplerate.resample (Option.get converter) ratio
+            (Content.Audio.get_data (Frame.get frame field))
+            offset length
+        in
+        self#put generator pcm offset length)
 
     method private process_frame generator frame =
-      let ratio = ratio () in
-      let content = Content.Audio.get_data (Frame.get frame field) in
-      let converter = Option.get converter in
-      let pcm, offset, length =
-        Audio_converter.Samplerate.resample converter ratio content 0
-          (Audio.length content)
-      in
-      let offset = Frame_settings.main_of_audio offset in
-      let length = Frame_settings.main_of_audio length in
-      Generator.put generator field
-        (Content.Audio.lift_data ~offset ~length pcm);
-      let convert x = int_of_float (float x *. ratio) in
-      List.iter
-        (fun (pos, m) -> Generator.add_metadata ~pos:(convert pos) generator m)
-        (Frame.get_all_metadata frame);
-      List.iter
-        (fun pos -> Generator.add_track_mark ~pos:(convert pos) generator)
-        (Frame.track_marks frame)
+      Child_support.process_tracks generator frame
+        ~segment:(self#process_segment ~ratio:(ratio ()) generator frame)
+        ~end_track:(fun () -> self#end_track generator)
+
+    (* When the buffer holds the end of the track, the converter holds the start
+       of the next one, which is kept. *)
+    method! abort_track =
+      if Generator.remaining self#child_buffer <= 0 then
+        Option.iter
+          (fun converter -> ignore (Audio_converter.Samplerate.drain converter))
+          converter;
+      super#abort_track
 
     method private generate_frame = self#child_get_frame ()
   end

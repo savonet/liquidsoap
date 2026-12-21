@@ -27,7 +27,7 @@ class soundtouch source_val rate tempo pitch =
   let source = Lang.to_source source_val in
   object (self)
     inherit operator ~name:"soundtouch" []
-    inherit Child_support.base ~check_self_sync:true source_val
+    inherit Child_support.base ~check_self_sync:true source_val as super
     val mutable st = None
     method fallible = source#fallible
     method private self_sync = source#cached_self_sync
@@ -35,27 +35,62 @@ class soundtouch source_val rate tempo pitch =
     method effective_source = source#effective_source
     method private compute_remaining = -1
 
-    method process_frame generator databuf =
+    (* Output samples soundtouch still owes for what it was fed. *)
+    val mutable pending = 0.
+
+    method private reset_processor =
+      Option.iter Soundtouch.clear st;
+      pending <- 0.
+
+    method private receive generator =
       let st = Option.get st in
-      Soundtouch.set_rate st (rate ());
-      Soundtouch.set_tempo st (tempo ());
-      Soundtouch.set_pitch st (pitch ());
-      let db = AFrame.pcm databuf in
-      Soundtouch.put_samples_ni st db 0 (AFrame.position databuf);
       let available = Soundtouch.get_available_samples st in
       if available > 0 then (
         let buf = Audio.create self#audio_channels available in
         ignore (Soundtouch.get_samples_ni st buf 0 available);
-        Generator.put generator Frame.Fields.audio (Content.Audio.lift_data buf));
-      let gen_pos = Generator.length generator in
-      List.iter
-        (fun pos -> Generator.add_track_mark ~pos:(pos + gen_pos) generator)
-        (Frame.track_marks databuf);
+        pending <- pending -. float available;
+        Generator.put generator Frame.Fields.audio (Content.Audio.lift_data buf))
 
+    (* Flushing leaves its padding in soundtouch's count of expected samples,
+       hence the reset. *)
+    method private end_track generator =
+      Soundtouch.flush (Option.get st);
+      self#receive generator;
+      self#reset_processor
+
+    method private process_segment ~ratio generator databuf start stop =
+      let offset = Frame.audio_of_main start in
+      let length = Frame.audio_of_main stop - offset in
+      let origin =
+        float (Generator.length generator)
+        +. (pending *. float (Frame.main_of_audio 1))
+      in
       List.iter
         (fun (pos, m) ->
-          Generator.add_metadata ~pos:(pos + gen_pos) generator m)
-        (Frame.get_all_metadata databuf)
+          if start <= pos && pos < stop then (
+            let pos = int_of_float (origin +. (float (pos - start) /. ratio)) in
+            Generator.add_metadata ~pos generator m))
+        (Frame.get_all_metadata databuf);
+      Soundtouch.put_samples_ni (Option.get st) (AFrame.pcm databuf) offset
+        length;
+      pending <- pending +. (float length /. ratio);
+      self#receive generator
+
+    method process_frame generator databuf =
+      let st = Option.get st in
+      let rate = rate () and tempo = tempo () in
+      Soundtouch.set_rate st rate;
+      Soundtouch.set_tempo st tempo;
+      Soundtouch.set_pitch st (pitch ());
+      Child_support.process_tracks generator databuf
+        ~segment:(self#process_segment ~ratio:(rate *. tempo) generator databuf)
+        ~end_track:(fun () -> self#end_track generator)
+
+    (* When the buffer holds the end of the track, soundtouch holds the start of
+       the next one, which is kept. *)
+    method! abort_track =
+      if Generator.remaining self#child_buffer <= 0 then self#reset_processor;
+      super#abort_track
 
     method private generate_frame = self#child_get_frame ()
 
@@ -65,11 +100,14 @@ class soundtouch source_val rate tempo pitch =
             Some
               (Soundtouch.make self#audio_channels
                  (Lazy.Mutexed.force Frame.audio_rate));
+          self#reset_processor;
           self#log#important "Using soundtouch %s."
             (Soundtouch.get_version_string (Option.get st));
           self#child#set_process_frame (fun generator -> function
             | `Frame databuf -> self#process_frame generator databuf
-            | `Flush -> ()))
+            | `Flush -> ());
+          self#child#set_on_track_end (fun () ->
+              self#end_track self#child_buffer))
   end
 
 let _ =

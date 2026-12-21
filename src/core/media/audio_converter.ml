@@ -97,19 +97,27 @@ module Samplerate = struct
     in
     { channels; converter = converter channels; last_ratio = None }
 
-  let resample t ratio data ofs len =
-    if t.channels <> Array.length data then raise Invalid_data;
-    if ratio = 1. then (Audio.copy data ofs len, 0, len)
-    else (
-      t.last_ratio <- Some ratio;
-      t.converter.convert ratio data ofs len)
-
   let drain t =
     match t.last_ratio with
       | None -> Array.make t.channels [||]
       | Some ratio ->
           t.last_ratio <- None;
           t.converter.drain ratio
+
+  let resample t ratio data ofs len =
+    if t.channels <> Array.length data then raise Invalid_data;
+    if ratio = 1. then (
+      (* The converter is bypassed: what it held from a previous ratio comes
+         first. *)
+      let data =
+        Array.map2
+          (fun held pcm -> Array.append held (Array.sub pcm ofs len))
+          (drain t) data
+      in
+      (data, 0, Audio.length data))
+    else (
+      t.last_ratio <- Some ratio;
+      t.converter.convert ratio data ofs len)
 
   (** Log which converter is used at start. *)
   let () =

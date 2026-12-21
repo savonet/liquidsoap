@@ -82,7 +82,11 @@ let convert t ratio data offset length =
   in
   (data, 0, Audio.length data)
 
-let flush t = guarded t (fun () -> drain t)
+(* A flushed resampler still holds a few samples, hence the reset. *)
+let flush t =
+  let tail = guarded t (fun () -> drain t) in
+  t.resampler <- None;
+  tail
 
 let () =
   Plug.register Audio_converter.Samplerate.converters "ffmpeg"
