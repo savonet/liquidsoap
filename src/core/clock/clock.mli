@@ -124,10 +124,6 @@ val in_animator : unit -> bool
     sub-clock is that of the clock at the top of its tree. *)
 val animating : t -> bool
 
-(** The clock at the top of this clock's tree, whose ticks do not depend on
-    anything reading an operator. *)
-val top : t -> t
-
 (** [None] unless the clock is stopped. *)
 val stop_reason : t -> stop_reason option
 

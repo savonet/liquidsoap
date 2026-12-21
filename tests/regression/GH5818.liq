@@ -23,29 +23,16 @@ merged =
     source.tracks(sine(duration=60.)).{metadata = track.metadata.merge([m])}
   )
 
-# Kept awake by the fallback, which never reads them. The second one is on the
-# clock of an operator, which does not tick while the operator is not read.
-unread = sine(duration=60.)
-below_unread = sine(duration=60.)
-main =
-  fallback(
-    [
-      (sine() : source),
-      unread,
-      cross(fun (a, b) -> add([a.source, b.source]), below_unread)
-    ]
-  )
-
 # Declared infallible, with nothing to deliver.
 let {metadata = no_metadata} = source.tracks((request.queue() : source))
 never_ready =
   source(source.tracks(sine()).{metadata = track.metadata.merge([no_metadata])})
 
-clock.assign_new(sync="passive", [muxed, added, merged, main, never_ready])
+clock.assign_new(sync="passive", [muxed, added, merged, never_ready])
 c = clock(muxed.clock)
 list.iter(
   fun (s) -> ignore(output.dummy(fallible=true, s)),
-  [muxed, added, merged, (main : source), never_ready]
+  [muxed, added, merged, never_ready]
 )
 
 def check_opens_nothing(name, ask) =
@@ -123,32 +110,6 @@ def check() =
       "a source with nothing to deliver is ready"
     )
   end
-
-  def check_probed(named) =
-    let (name, s) = named
-    ignore(source.is_ready(s))
-    c.tick()
-    if
-      not source.is_ready(s)
-    then
-      test.fail(
-        "#{name} is not probed when asked for"
-      )
-    end
-  end
-  list.iter(
-    check_probed,
-    [
-      (
-        "a source nobody reads",
-        unread
-      ),
-      (
-        "a source below an operator nobody reads",
-        below_unread
-      )
-    ]
-  )
 
   before = evaluated()
   c.tick()

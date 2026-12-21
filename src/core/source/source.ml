@@ -303,28 +303,22 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     method private dynamic_self_sync : self_sync = (`Dynamic, own_sync_source)
     val cycle_open = Atomic.make false
 
-    (* The answer at the start of the last cycle, if any: what a caller outside
-       the streaming thread gets. *)
-    val last_ready : bool option Atomic.t = Atomic.make None
-
-    (* The tick in which a probe was last requested: one is enough. *)
-    val probe_requested = Atomic.make (-1)
+    (* The answer at the start of the last cycle: what a caller outside the
+       streaming thread gets. *)
+    val last_ready = Atomic.make false
     val cycle_readiness : readiness Per_cycle.t = Per_cycle.make ()
     val cycle_produced : unit Per_cycle.t = Per_cycle.make ()
     val cycle_self_sync : self_sync Per_cycle.t = Per_cycle.make ()
 
-    (* Outside a cycle, or the streaming thread, this is the last answer
-       settled: computing one would ask the children whether they are ready and
-       open their cycle early. *)
+    (* Outside a cycle this is the last answer settled: computing one would
+       ask the children whether they are ready and open their cycle early. *)
     method cached_self_sync =
-      match Per_cycle.find cycle_self_sync with
-        | Some settled when Atomic.get cycle_open -> settled
-        | _ when Atomic.get cycle_open && Clock.animating self#clock ->
-            self#per_cycle cycle_self_sync (fun () -> self#self_sync)
-        | _ -> (
-            match self#current_settled with
-              | Some settled -> settled
-              | None -> self#self_sync)
+      if Atomic.get cycle_open then
+        self#per_cycle cycle_self_sync (fun () -> self#self_sync)
+      else (
+        match self#current_settled with
+          | Some settled -> settled
+          | None -> self#self_sync)
 
     method sync_source =
       if Atomic.get cycle_open then snd self#cached_self_sync
@@ -598,9 +592,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
 
     initializer
       self#on_wake_up (fun () -> settled_self_sync <- Some self#self_sync);
-      self#on_sleep (fun () ->
-          settled_self_sync <- None;
-          Atomic.set last_ready None)
+      self#on_sleep (fun () -> settled_self_sync <- None)
 
     (** Streaming *)
 
@@ -700,33 +692,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
       else if Clock.animating self#clock then (
         self#before_streaming_cycle;
         self#ready)
-      else (
-        self#request_probe;
-        match Atomic.get last_ready with
-          | Some ready -> ready
-          | None -> not self#fallible)
-
-    (* A source nobody reads opens no cycle of its own: the streaming thread
-       probes it before the tick is over, for the next caller. The clock at the
-       top is the one sure to tick: that of an operator nobody reads does not.
-
-       The probe answers an outside caller: nothing it raises may stop the
-       clock. *)
-    method private request_probe =
-      let clock = Clock.top self#clock in
-      let probe () =
-        try ignore self#is_ready with
-          | Clock.Stop_signal -> raise Clock.Stop_signal
-          | exn ->
-              let bt = Printexc.get_raw_backtrace () in
-              Utils.log_exception ~log:self#log
-                ~bt:(Printexc.raw_backtrace_to_string bt)
-                (Printf.sprintf "Error while checking if %s is ready: %s"
-                   self#id (Printexc.to_string exn))
-      in
-      let tick = Clock.tick_count clock in
-      if Atomic.exchange probe_requested tick <> tick then (
-        try Clock.on_tick clock probe with Clock.Not_running _ -> ())
+      else Atomic.get last_ready
 
     val mutable _cache = None
 
@@ -922,7 +888,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         Atomic.incr remaining_epoch;
         self#release_cycle_values;
         List.iter (fun fn -> fn ()) on_before_streaming_cycle;
-        Atomic.set last_ready (Some self#ready);
+        Atomic.set last_ready self#ready;
         Atomic.set cycle_open true;
         Clock.after_segment self#clock (fun () -> self#after_streaming_cycle);
         settled_stale <- false;

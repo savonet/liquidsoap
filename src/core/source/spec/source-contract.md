@@ -196,13 +196,10 @@ one of:
 - A source is **ready** when its probe does not answer `nothing`.
 - A probe MAY come from any thread. Only one made on the streaming thread
   opens the source's cycle. Any other gets the answer of the last cycle, at
-  once. When there was none yet, that is `nothing`, unless the source is
-  infallible. It also requests a probe, which the streaming thread carries out
-  before the tick of the clock at the top is over: a source nobody reads then
-  has an answer for the next caller, below an unread operator included. An
-  error that probe raises is logged and stops nothing.
-  A script that decides on one answer about a source it does not read keeps
-  it probed from a synchronous callback.
+  once, and changes nothing: `nothing` when there was none yet.
+  Cycles are short, so that answer is current for any source its clock
+  animates, active ones such as network inputs included, read or not. A
+  source that nothing animates keeps its last one.
   Reason: a cycle opened outside the streaming thread races with the running
   tick, which finds the source not ready and stops the output.
 

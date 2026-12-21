@@ -2,11 +2,11 @@ val wanted_animator :
   State.clock -> State.streaming -> [> `Task | `Thread ] * string
 
 type _ Effect.t +=
-  | Context : State.clock list Effect.t
+  | Context : (State.clock * State.streaming) option Effect.t
   | Hop : Status.animator -> unit Effect.t
 
-(** The clocks whose ticks run the calling computation, innermost first. *)
-val context : unit -> State.clock list
+(** The clock whose animator runs the calling computation, if any. *)
+val context : unit -> (State.clock * State.streaming) option
 
 (** Whether the calling code runs inside the loop of this clock, which for a
     sub-clock is that of a clock above it. *)

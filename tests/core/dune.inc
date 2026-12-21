@@ -812,36 +812,6 @@
   (run %{output_test})))
 
 (executable
- (name outside_probe_test)
- (modules outside_probe_test)
- (libraries
-  liquidsoap_core
-  liquidsoap_builtins
-  liquidsoap_optionals
-  liquidsoap_encoder_formats
-  liquidsoap_ffmpeg
-  ffmpeg-avutil
-  ffmpeg-avcodec
-  mm
-  mm.base
-  mm.audio
-  mm.video
-  mm.image
-  dtools
-  duppy
-  duppy.stdlib_utils
-  threads.posix
-  unix))
-
-(rule
- (alias outside_probe_test)
- (package liquidsoap)
- (deps
-  (:outside_probe_test outside_probe_test.exe))
- (action
-  (run %{outside_probe_test})))
-
-(executable
  (name parsesrt)
  (modules parsesrt)
  (libraries
@@ -1506,7 +1476,6 @@
   (alias nullable_of_nullable)
   (alias output_encoded_test)
   (alias output_test)
-  (alias outside_probe_test)
   (alias parsesrt)
   (alias playlist_basic_test)
   (alias pool_test)
