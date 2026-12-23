@@ -770,6 +770,23 @@
    icecast_server_sources.liq)))
 
 (rule
+ (alias test_icecast_server_unwoken_fallback)
+ (package liquidsoap)
+ (deps
+  icecast_server_unwoken_fallback.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   icecast_server_unwoken_fallback.liq
+   liquidsoap
+   icecast_server_unwoken_fallback.liq)))
+
+(rule
  (alias test_icecast_server_url_auth_wire)
  (package liquidsoap)
  (deps
@@ -879,6 +896,7 @@
   (alias test_icecast_server_shutdown)
   (alias test_icecast_server_source_reconnect)
   (alias test_icecast_server_sources)
+  (alias test_icecast_server_unwoken_fallback)
   (alias test_icecast_server_url_auth_wire)
   (alias test_input_harbor_accept)
   (alias test_post)

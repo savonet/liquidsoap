@@ -192,6 +192,12 @@ def icecast.server.mounts.create(state, p, path, template) =
   fallback_ref = fallback_cell.{set = set_fallback}
 
   nothing = source.fail()
+  followed_fallback =
+    icecast.server.mounts.follow(
+      on_select=on_select,
+      "#{id}.fallback",
+      fun () -> null.map(fun (f) -> f.source, fallback_ref.get()) ?? nothing
+    )
   selector =
     fallback(
       id="#{id}.selector",
@@ -201,11 +207,7 @@ def icecast.server.mounts.create(state, p, path, template) =
           "#{id}.feeder",
           fun () -> null.map(fun (f) -> f.source, feeder_ref.get()) ?? nothing
         ),
-        icecast.server.mounts.follow(
-          on_select=on_select,
-          "#{id}.fallback",
-          fun () -> null.map(fun (f) -> f.source, fallback_ref.get()) ?? nothing
-        )
+        followed_fallback
       ]
     )
   entry_ref = ref(null)
@@ -236,19 +238,9 @@ def icecast.server.mounts.create(state, p, path, template) =
   o = icecast.server.mounts.on_server_clock(state, selector, make_output)
 
   # The feeder's departure asks once, from any thread, whether the fallback can
-  # play. Nothing reads the fallback until then: this keeps the answer current.
-  o.on_frame(
-    synchronous=true,
-    fun () ->
-      begin
-        followed = fallback_cell.get()
-        if
-          null.defined(followed)
-        then
-          ignore(source.is_ready(null.get(followed).source))
-        end
-      end
-  )
+  # play. Probing its branch wakes it while the feeder plays, so the answer is
+  # current.
+  o.on_frame(synchronous=true, {ignore(source.is_ready(followed_fallback))})
   entry =
     {
       path = path,

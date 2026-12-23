@@ -30,7 +30,8 @@ they differ; rules that depend on it say what each value does.
   a new mount. Having a fallback configured
   is not enough: the fallback must have something to send. A fallback that is a
   Liquidsoap source is judged when the mount's feeder leaves: one that is not
-  ready then has nothing to send. Removing the
+  ready then has nothing to send. It is kept awake while the feeder plays, so
+  that it can be ready then. Removing the
   fallback of a mount whose feeder is gone, by reload or by an admin request, is
   one way to reach this state.
 - A mount's removal is reported as any disconnection ([sources.md
