@@ -1,8 +1,8 @@
 (lang dune 3.23)
-(version 0.2.2)
+(version 0.2.3)
 (name ladspa)
 (source (github savonet/ocaml-ladspa))
-(license LGPL-2.1)
+(license LGPL-2.1-or-later)
 (authors "The Savonet Team <contact@liquidsoap.info>")
 (maintainers "The Savonet Team <contact@liquidsoap.info>")
 
@@ -16,6 +16,6 @@
  (allow_empty)
  (depends
   dune-configurator
-  (ocaml (>= 4.08))
+  (ocaml (>= 4.14))
   conf-ladspa)
 )

@@ -5,26 +5,15 @@
 > [savonet/liquidsoap](https://github.com/savonet/liquidsoap) under
 > `src/modules/synced/samplerate/` and will be mirrored here automatically.
 
-This package contains an OCaml interface for the [samplerate
-library](http://libsndfile.github.io/libsamplerate/).
+OCaml bindings for [libsamplerate](http://libsndfile.github.io/libsamplerate/), a library for converting the sample rate of audio.
 
 Please read the COPYING file before using this software.
 
 ## Prerequisites
 
-- ocaml
-- libsamplerate
-- findlib
-- dune >= 2.0
-
-## Compilation
-
-```
-$ dune build
-```
-
-This should build both the native and the byte-code version of the extension
-library.
+- OCaml >= 4.14
+- libsamplerate (e.g. `apt install libsamplerate0-dev` or `brew install libsamplerate`)
+- dune >= 3.23
 
 ## Installation
 
@@ -34,18 +23,13 @@ Via `opam`:
 $ opam install samplerate
 ```
 
-Via `dune` (for developers):
+## Building from source
 
 ```
+$ dune build
 $ dune install
 ```
 
-## Bugs
+## Contact
 
-Please report any issue in [the dedicated
-bugtracker](https://github.com/savonet/ocaml-samplerate/issues).
-
-## Author
-
-This author of this software may be contacted by electronic mail at the
-following address: contact@liquidsoap.info.
+contact@liquidsoap.info

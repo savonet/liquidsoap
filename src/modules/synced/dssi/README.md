@@ -11,10 +11,10 @@ Please read the COPYING file before using this software.
 
 ## Prerequisites
 
-- OCaml >= 4.08
+- OCaml >= 4.14
 - DSSI development headers (e.g. `apt install libdssi-dev` or via `conf-dssi`)
 - LADSPA OCaml bindings (`ladspa` opam package)
-- dune >= 3.0
+- dune >= 3.23
 
 ## Installation
 

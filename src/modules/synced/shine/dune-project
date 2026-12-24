@@ -2,7 +2,7 @@
 (version 0.3.0)
 (name shine)
 (source (github savonet/ocaml-shine))
-(license GPL-2.0)
+(license GPL-2.0-or-later)
 (authors "Romain Beauxis <toots@rastageeks.org>")
 (maintainers "The Savonet Team <contact@liquidsoap.info>")
 

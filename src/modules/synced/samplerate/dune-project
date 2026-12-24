@@ -16,6 +16,7 @@
  (description "Bindings for the samplerate library which provides functions for changing samplerate of audio data")
  (allow_empty)
  (depends
+  (ocaml (>= 4.14))
   conf-samplerate
   conf-pkg-config
   dune

@@ -5,28 +5,17 @@
 > [savonet/liquidsoap](https://github.com/savonet/liquidsoap) under
 > `src/modules/synced/ao/` and will be mirrored here automatically.
 
-This package contains an OCaml interface for the cross-platform
-audio output library, otherwise known as libao.
+OCaml bindings for [libao](https://xiph.org/ao/), a cross-platform audio output library.
 
 Please read the COPYING file before using this software.
 
-# Prerequisites:
+## Prerequisites
 
-- ocaml
-- libao
-- findlib
-- dune >= 2.0
+- OCaml >= 4.14
+- libao (e.g. `apt install libao-dev` or `brew install libao`)
+- dune >= 3.23
 
-# Compilation:
-
-```
-$ dune build
-```
-
-This should build both the native and the byte-code version of the
-extension library.
-
-# Installation:
+## Installation
 
 Via `opam`:
 
@@ -34,13 +23,13 @@ Via `opam`:
 $ opam install ao
 ```
 
-Via `dune` (for developers):
+## Building from source
 
 ```
+$ dune build
 $ dune install
 ```
 
-# Author:
+## Contact
 
-This author of this software may be contacted by electronic mail
-at the following address: contact@liquidsoap.info.
+contact@liquidsoap.info

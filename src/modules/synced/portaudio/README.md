@@ -13,7 +13,7 @@ Please read the COPYING file before using this software.
 
 - OCaml >= 4.14
 - portaudio (e.g. `apt install portaudio19-dev` or `brew install portaudio`)
-- dune >= 3.0
+- dune >= 3.23
 
 ## Installation
 

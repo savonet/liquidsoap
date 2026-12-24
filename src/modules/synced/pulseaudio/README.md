@@ -13,7 +13,7 @@ Please read the COPYING file before using this software.
 
 - OCaml >= 4.14
 - libpulse and libpulse-simple (e.g. `apt install libpulse-dev`)
-- dune >= 3.0
+- dune >= 3.23
 
 ## Installation
 

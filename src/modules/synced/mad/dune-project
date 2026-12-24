@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 0.5.3)
+(version 0.5.4)
 (name mad)
 (source (github savonet/ocaml-mad))
 (license GPL-2.0-only)

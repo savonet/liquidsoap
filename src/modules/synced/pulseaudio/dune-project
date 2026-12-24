@@ -15,6 +15,7 @@
  (synopsis "Bindings to Pulseaudio client library")
  (allow_empty)
  (depends
+  (ocaml (>= 4.14))
   conf-pulseaudio
   conf-pkg-config
   dune-configurator)

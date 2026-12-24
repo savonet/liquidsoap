@@ -1,3 +1,7 @@
+0.2.5 (2026-12-24)
+=====
+* Fix out-of-bounds read when `channels_matrix` is set.
+
 0.2.4 (2022-01-03)
 ======
 * Get rid of naked pointers.
@@ -52,5 +56,5 @@
 * Added function to get the default driver
 0.1.7
 =====
-* Released by Bárğur Árantsson <bardur@imada.sdu.dk> at
+* Released by BÃ¡rÃ°ur Ãrantsson <bardur@imada.sdu.dk> at
    http://www.imada.sdu.dk/~bardur/personal/45-programs

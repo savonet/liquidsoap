@@ -5,46 +5,31 @@
 > [savonet/liquidsoap](https://github.com/savonet/liquidsoap) under
 > `src/modules/synced/alsa/` and will be mirrored here automatically.
 
-This package contains an OCaml interface for the ALSA library, otherwise known
-as libasound2.
+OCaml bindings for [ALSA](https://www.alsa-project.org/), the Advanced Linux Sound Architecture.
+
+Please read the COPYING file before using this software.
 
 ## Prerequisites
 
-- ocaml >= 3.0.6 (haven't tried earlier versions)
-- libasound2 >= 1.0.14a (haven't tried earlier versions)
-- findlib >= 0.8.1 (haven't tried earlier versions)
-- dune >= 2.0
-
-## Compilation
-
-```sh
-dune build
-```
-
-This should build both the native and the byte-code version of the
-extension library.
+- OCaml >= 4.14
+- ALSA (e.g. `apt install libasound2-dev`), Linux only
+- dune >= 3.23
 
 ## Installation
 
 Via `opam`:
 
-```sh
-opam install alsa
+```
+$ opam install alsa
 ```
 
-Via `dune` (for developers):
+## Building from source
 
-```sh
-dune install
+```
+$ dune build
+$ dune install
 ```
 
-This should install the library file (using ocamlfind) in the appropriate place.
+## Contact
 
-## License
-
-Please see the COPYING file.
-
-## Author
-
-This author of this software may be contacted by electronic mail at the
-following address: contact@liquidsoap.info.
+contact@liquidsoap.info

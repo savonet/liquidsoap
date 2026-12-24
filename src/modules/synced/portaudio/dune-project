@@ -15,6 +15,7 @@
  (synopsis "Bindings for the portaudio library which provides high-level functions for using soundcards")
  (allow_empty)
  (depends
+  (ocaml (>= 4.14))
   conf-portaudio
   conf-pkg-config
   dune-configurator)

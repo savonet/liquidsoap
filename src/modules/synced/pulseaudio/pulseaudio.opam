@@ -9,6 +9,7 @@ homepage: "https://github.com/savonet/ocaml-pulseaudio"
 bug-reports: "https://github.com/savonet/ocaml-pulseaudio/issues"
 depends: [
   "dune" {>= "3.23"}
+  "ocaml" {>= "4.14"}
   "conf-pulseaudio"
   "conf-pkg-config"
   "dune-configurator"

@@ -1,6 +1,7 @@
-0.3.4 (unreleased)
+0.3.4 (2026-12-24)
 =====
-* Remove dynamic loader.
+* Remove the dynamic loader.
+* Fix values not being protected from the GC in the encoder.
 
 0.3.3 (04-01-2022)
 =====

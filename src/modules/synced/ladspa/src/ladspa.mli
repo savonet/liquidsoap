@@ -16,26 +16,11 @@
  * You should have received a copy of the GNU Lesser General Public License
  * along with ocaml-ladspa; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
- *
- * As a special exception to the GNU Library General Public License, you may
- * link, statically or dynamically, a "work that uses the Library" with a publicly
- * distributed version of the Library to produce an executable file containing
- * portions of the Library, and distribute that executable file under terms of
- * your choice, without any of the additional requirements listed in clause 6
- * of the GNU Library General Public License.
- * By "a publicly distributed version of the Library", we mean either the unmodified
- * Library as distributed by The Savonet Team, or a modified version of the Library that is
- * distributed under the conditions defined in clause 3 of the GNU Library General
- * Public License. This exception does not however invalidate any other reasons why
- * the executable file might be covered by the GNU Library General Public License.
- *
  *)
 
-(**
-  * Functions for using LADSPA plugins.
-  *
-  * @author Samuel Mimram
-  *)
+(** Functions for using LADSPA plugins.
+
+    @author Samuel Mimram *)
 
 (** Version number. *)
 val version : unit -> string
@@ -72,16 +57,15 @@ module Descriptor : sig
   (** Retrieve all the descriptors of a plugin. *)
   val descriptors : Plugin.t -> t array
 
-  (** This numeric identifier indicates the plugin type uniquely. Plugin *
-      programmers may reserve ranges of IDs from a central body to avoid *
+  (** This numeric identifier indicates the plugin type uniquely. Plugin
+      programmers may reserve ranges of IDs from a central body to avoid
       clashes. Hosts may assume that IDs are below 0x1000000. *)
   val unique_id : t -> int
 
   (** This identifier can be used as a unique, case-sensitive identifier for the
-      * plugin type within the plugin file. Plugin types should be identified by
-      * file and label rather than by index or plugin name, which may be changed
-      * in new plugin versions. Labels must not contain white-space characters.
-  *)
+      plugin type within the plugin file. Plugin types should be identified by
+      file and label rather than by index or plugin name, which may be changed
+      in new plugin versions. Labels must not contain white-space characters. *)
   val label : t -> string
 
   (** Name of the plugin (e.g. "Sine Oscillator"). *)

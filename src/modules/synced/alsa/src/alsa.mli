@@ -32,7 +32,7 @@ exception Buffer_xrun
 exception Bad_state
 
 (** A suspend event occurred (stream is suspended and waiting for an application
-    * recovery). *)
+    recovery). *)
 exception Suspended
 
 (** Input/output error. *)
@@ -44,9 +44,9 @@ exception Device_busy
 (** Function was called with an invalid argument. *)
 exception Invalid_argument
 
-(** This error can happen when device is physically * removed (for example some
-    hotplug devices like USB * or PCMCIA, CardBus or ExpressCard can be removed
-    on the fly). *)
+(** This error can happen when device is physically removed (for example some
+    hotplug devices like USB or PCMCIA, CardBus or ExpressCard can be removed on
+    the fly). *)
 exception Device_removed
 
 exception Interrupted
@@ -54,8 +54,8 @@ exception Unknown_error of int
 
 type direction = Dir_down | Dir_eq | Dir_up
 
-(** Get an error message corresponding to an error. * Raise the given exception
-    if it is not known. *)
+(** Get an error message corresponding to an error. Raise the given exception if
+    it is not known. *)
 val string_of_error : exn -> string
 
 (** Do not report errors on stderr. *)
@@ -202,10 +202,10 @@ module Pcm : sig
   (** Set the format of audio data. *)
   val set_format : handle -> params -> fmt -> unit
 
-  (** [set_rate_near handle params rate dir] sets the sampling rate (in Hz). *
-      If the rate is not available, [dir] is used to determine the direction of
-      * the nearest available sampling rate to use . The actual sampling rate
-      used * is returned. *)
+  (** [set_rate_near handle params rate dir] sets the sampling rate (in Hz). If
+      the rate is not available, [dir] is used to determine the direction of the
+      nearest available sampling rate to use . The actual sampling rate used is
+      returned. *)
   val set_rate_near : handle -> params -> int -> direction -> int
 
   (** Set the number of channels. *)

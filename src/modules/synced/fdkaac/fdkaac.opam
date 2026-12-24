@@ -11,6 +11,7 @@ homepage: "https://github.com/savonet/ocaml-fdkaac"
 bug-reports: "https://github.com/savonet/ocaml-fdkaac/issues"
 depends: [
   "dune" {>= "3.23"}
+  "ocaml" {>= "4.14"}
   "conf-fdkaac"
   "conf-pkg-config"
   "dune-configurator"

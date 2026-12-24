@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 0.8.7)
+(version 0.8.8)
 (name mm)
 (source (github savonet/ocaml-mm))
 (license LGPL-2.1-or-later)

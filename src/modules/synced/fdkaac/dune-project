@@ -16,6 +16,7 @@
  (description "The FDK AAC Codec Library For Android contains an encoder implementation of the Advanced Audio Coding (AAC) audio codec.")
  (allow_empty)
  (depends
+  (ocaml (>= 4.14))
   conf-fdkaac
   conf-pkg-config
   dune-configurator)

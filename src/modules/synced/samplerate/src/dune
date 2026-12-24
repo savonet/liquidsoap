@@ -4,7 +4,6 @@
  (synopsis "OCaml bindings for samplerate")
  (enabled_if
   (= %{read:./detect/samplerate_available} true))
- (libraries bigarray)
  (modules samplerate)
  (foreign_stubs
   (language c)

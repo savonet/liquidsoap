@@ -13,7 +13,7 @@ Please read the COPYING file before using this software.
 
 - OCaml >= 4.14
 - fdk-aac >= 0.1.1 (e.g. `apt install libfdk-aac-dev` or `brew install fdk-aac`)
-- dune >= 3.0
+- dune >= 3.23
 
 ## Installation
 

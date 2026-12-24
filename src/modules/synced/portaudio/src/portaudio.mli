@@ -31,17 +31,15 @@
  *
  *)
 
-(**
-  * Bindings for the portaudio portable audio library.
-  *
-  * @author Samuel Mimram
-  * @author Niki Yoshiuchi
-  *)
+(** Bindings for the portaudio portable audio library.
+
+    @author Samuel Mimram
+    @author Niki Yoshiuchi *)
 
 (** {2 Exceptions} *)
 
 (** An error occurred. In the future, this exception should be replaced by more
-    * specific exceptions. Use [string_of_error] to get a description of the *
+    specific exceptions. Use [string_of_error] to get a description of the
     error. *)
 exception Error of int
 
@@ -63,10 +61,10 @@ val get_version : unit -> int
 val get_version_string : unit -> string
 
 (** Initialize the portaudio library. Should be called before calling any other
-    * function. *)
+    function. *)
 val init : unit -> unit
 
-(** Stop using the library. This function should be called before ending the *
+(** Stop using the library. This function should be called before ending the
     program and no other portaudio function should be called after. *)
 val terminate : unit -> unit
 
@@ -137,8 +135,8 @@ val format_int24 : (int32, Bigarray.int32_elt) sample_format
 (** See {!Portaudio.format_float32}. *)
 val format_int32 : (int32, Bigarray.int32_elt) sample_format
 
-(** The stream uses floats in the range of [-1.,1.] to represent audio data. *
-    The underlying type is a 32 bit float. *)
+(** The stream uses floats in the range of [-1.,1.] to represent audio data. The
+    underlying type is a 32 bit float. *)
 val format_float32 : (float, Bigarray.float32_elt) sample_format
 
 type ('a, 'b) stream_parameters = {
@@ -160,11 +158,10 @@ type ('a, 'b, 'c, 'd) callback =
   int
 
 (** [open_stream inparam outparam interleaved rate bufframes callback flags]
-    opens a new * stream with input stream of format [inparam], output stream of
-    format * [outparam] using interleaved or non-interleaved [interleaved]
-    buffers * at [rate] samples per second, with [bufframes] frames per buffer *
-    passed the callback function [callback] (0 means leave this choice to *
-    portaudio). *)
+    opens a new stream with input stream of format [inparam], output stream of
+    format [outparam] using interleaved or non-interleaved [interleaved] buffers
+    at [rate] samples per second, with [bufframes] frames per buffer passed the
+    callback function [callback] (0 means leave this choice to portaudio). *)
 val open_stream :
   ('a, 'b) stream_parameters option ->
   ('c, 'd) stream_parameters option ->
@@ -176,10 +173,10 @@ val open_stream :
   ('a, 'b, 'c, 'd) stream
 
 (** [open_default_stream callback format interleaved inchans outchans rate
-     bufframes] * opens default stream with [callback] as callback function,
-    handling samples in * [format] format using interleaved or non-interleaved
-    buffers [interleaved] with * [inchans] input channels and [outchans] output
-    channels * at [rate] samples per seconds with handling buffers of size
+     bufframes] opens default stream with [callback] as callback function,
+    handling samples in [format] format using interleaved or non-interleaved
+    buffers [interleaved] with [inchans] input channels and [outchans] output
+    channels at [rate] samples per seconds with handling buffers of size
     [bufframes]. *)
 val open_default_stream :
   ?callback:('a, 'b, 'a, 'b) callback ->
