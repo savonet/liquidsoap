@@ -1,18 +1,14 @@
-# 0.4.0 (unreleased)
+# 0.4.0 (2026-12-24)
 
-- Breaking: `Error` carries the system error behind a failure, when there is
-  one: `Error of errno * Unix.error option * string`.
+- Breaking: `Error` carries the underlying system error, if any:
+  `Error of errno * Unix.error option * string`.
 - Require OCaml 5.1.
-- Added `tsbpdmode`, `getrejectreason` and `live_max_payload_size`.
-- Fix `peerlatency`, which raised `Not_found`.
+- Add `tsbpdmode`, `getrejectreason` and `live_max_payload_size`.
+- Fix heap corruption when a buffer was collected during a libsrt call.
+- Fix `peerlatency` and `streamid`, which could not be read.
 - Fix `Poll.update_usock` dropping the socket from `Poll.sockets`.
-- Fix concurrent `close` and `listen_callback` racing on the callback table.
-- Fix heap corruption: buffers passed to libsrt calls, which run without the
-  runtime lock, could be freed by a collection on another thread before the
-  call returned.
-- Fix reading the `streamid` option, which always failed for a non-empty id.
-- Log handler: append in constant time, so a log flood does not stall
-  libsrt's threads; fix the copied `area` and `line` fields.
+- Fix race between `close` and `listen_callback`.
+- Fix log handler stalling libsrt's threads under heavy logging.
 
   # 0.3.4 (2025-05-01)
 
