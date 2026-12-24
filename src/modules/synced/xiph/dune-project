@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 1.0.0)
+(version 1.1.0)
 (name ogg)
 (source (github savonet/ocaml-xiph))
 (license LGPL-2.1-only)
