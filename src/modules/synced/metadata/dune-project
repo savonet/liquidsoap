@@ -1,5 +1,5 @@
 (lang dune 3.6)
-(version 0.3.2)
+(version 0.3.3)
 (name metadata)
 (source (github savonet/ocaml-metadata))
 (license GPL-3.0-or-later)

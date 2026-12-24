@@ -29,7 +29,7 @@
     (camomile-embedded (>= 2.1.0))
     uri
     (mem_usage (>= 0.1.1))
-    (metadata (>= 0.3.0))
+    (metadata (>= 0.3.3))
     magic-mime
     menhir
     dune-build-info

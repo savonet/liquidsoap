@@ -1,3 +1,7 @@
+# 0.3.3 (2026-12-24)
+
+- Add the `TDRC` (recording time) ID3v2 frame.
+
 # 0.3.2 (2025-01-04)
 
 - Improve mp4 parsing (#7).
