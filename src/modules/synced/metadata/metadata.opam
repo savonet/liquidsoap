@@ -9,7 +9,7 @@ license: "GPL-3.0-or-later"
 homepage: "https://github.com/savonet/ocaml-metadata"
 bug-reports: "https://github.com/savonet/ocaml-metadata/issues"
 depends: [
-  "dune" {>= "3.6"}
+  "dune" {>= "3.23"}
   "ocaml" {>= "4.14.0"}
   "odoc" {with-doc}
 ]
@@ -27,3 +27,4 @@ build: [
   ]
 ]
 dev-repo: "git+https://github.com/savonet/ocaml-metadata.git"
+x-maintenance-intent: ["(latest)"]

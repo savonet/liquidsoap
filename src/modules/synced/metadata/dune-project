@@ -1,4 +1,4 @@
-(lang dune 3.6)
+(lang dune 3.23)
 (version 0.3.3)
 (name metadata)
 (source (github savonet/ocaml-metadata))
