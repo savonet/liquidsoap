@@ -9,6 +9,7 @@ license: "LGPL-2.1"
 homepage: "https://github.com/savonet/ocaml-soundtouch"
 bug-reports: "https://github.com/savonet/ocaml-soundtouch/issues"
 depends: [
+  "ocaml" {>= "4.14"}
   "conf-soundtouch"
   "conf-pkg-config"
   "dune" {>= "3.23"}

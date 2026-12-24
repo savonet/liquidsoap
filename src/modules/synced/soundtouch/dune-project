@@ -15,6 +15,7 @@
  (synopsis "Bindings for the soundtouch library which provides functions for changing pitch and timestretching audio data")
  (allow_empty)
  (depends
+  (ocaml (>= 4.14))
   conf-soundtouch
   conf-pkg-config
   dune

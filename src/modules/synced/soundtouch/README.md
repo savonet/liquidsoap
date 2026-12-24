@@ -5,51 +5,31 @@
 > [savonet/liquidsoap](https://github.com/savonet/liquidsoap) under
 > `src/modules/synced/soundtouch/` and will be mirrored here automatically.
 
-# ocaml-soundtouch
-
-This package contains an OCaml interface for sound stretching library,
-otherwise known as libsoundtouch.
+OCaml bindings for [SoundTouch](https://www.surina.net/soundtouch/), a library for changing the tempo, pitch and playback rate of audio.
 
 Please read the COPYING file before using this software.
 
-## Prerequisites:
+## Prerequisites
 
-- ocaml
-- libsoundtouch
-- findlib
-- dune >= 2.0
-
-## Compilation
-
-```sh
-dune build
-```
-
-This should build both the native and the byte-code version of the
-extension library.
+- OCaml >= 4.14
+- SoundTouch (e.g. `apt install libsoundtouch-dev` or `brew install sound-touch`)
+- dune >= 3.23
 
 ## Installation
 
 Via `opam`:
 
-```sh
-opam install gstreamer
+```
+$ opam install soundtouch
 ```
 
-Via `dune` (for developers):
+## Building from source
 
-```sh
-dune install
+```
+$ dune build
+$ dune install
 ```
 
-This should install the library file (using ocamlfind) in the
-appropriate place.
+## Contact
 
-## License
-
-Please see the COPYING file.
-
-## Author
-
-This author of this software may be contacted by electronic mail at the
-following address: contact@liquidsoap.info.
+contact@liquidsoap.info

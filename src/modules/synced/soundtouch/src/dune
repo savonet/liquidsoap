@@ -4,7 +4,6 @@
  (synopsis "OCaml bindings for soundtouch")
  (enabled_if
   (= %{read:./detect/soundtouch_available} true))
- (libraries unix)
  (modules soundtouch)
  (foreign_stubs
   (language cxx)
