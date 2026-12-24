@@ -2,7 +2,7 @@
 (version 0.1.6)
 (name pulseaudio)
 (source (github savonet/ocaml-pulseaudio))
-(license LGPL-2.1)
+(license LGPL-2.1-only)
 (authors "The Savonet Team <contact@liquidsoap.info>")
 (maintainers "The Savonet Team <contact@liquidsoap.info>")
 
