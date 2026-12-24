@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 0.3.7)
+(version 0.3.8)
 (name lame)
 (source (github savonet/ocaml-lame))
 (license GPL-2.0-or-later)

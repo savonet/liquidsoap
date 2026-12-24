@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 0.2.3)
+(version 0.3.0)
 (name shine)
 (source (github savonet/ocaml-shine))
 (license GPL-2.0)

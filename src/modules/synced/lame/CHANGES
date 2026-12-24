@@ -1,7 +1,7 @@
-0.3.8 (unreleased)
+0.3.8 (2026-12-24)
 =====
-* Allocate the encoder's output buffer on the heap: `LAME_MAXMP3BUFFER` is 144KB,
-  more than a musl thread stack can hold, which segfaulted on Alpine.
+* Add `lametag_frame`.
+* Fix stack overflow in the encoder on Alpine (musl).
 
 0.3.7 (05-07-2023)
 ======
