@@ -32,7 +32,12 @@
 #include <caml/threads.h>
 
 #include <assert.h>
+/* The pkg-config flags of LAME 4 point inside the lame/ header directory. */
+#if __has_include(<lame/lame.h>)
 #include <lame/lame.h>
+#else
+#include <lame.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

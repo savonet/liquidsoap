@@ -2,6 +2,7 @@
 =====
 * Add `lametag_frame`.
 * Fix stack overflow in the encoder on Alpine (musl).
+* Fix build with LAME 4 when its headers are outside the default search path.
 
 0.3.7 (05-07-2023)
 ======
