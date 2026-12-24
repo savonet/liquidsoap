@@ -12,7 +12,7 @@ Please read the COPYING file before using this software.
 ## Prerequisites
 
 - OCaml >= 4.14
-- fdk-aac >= 0.1.1 (e.g. `apt install libfdk-aac-dev` or `brew install fdk-aac`)
+- fdk-aac >= 0.1.1 (e.g. `apt install libfdk-aac-dev`, or built from source on macOS)
 - dune >= 3.23
 
 ## Installation
