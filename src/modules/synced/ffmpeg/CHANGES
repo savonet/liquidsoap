@@ -1,64 +1,26 @@
-2.0.0 (unreleased)
+2.0.0 (2026-12-24)
 ======
-* Rewrite the bindings from a written specification, kept in `spec/`. The API
-  is unchanged except for the points below.
-* Require FFmpeg 7.1 or later. One source tree builds against FFmpeg 7.1, 8
-  and 9.
-* Using a value while another thread is inside a blocking call on it raises
-  instead of racing.
-* Planes returned by `Video.frame_visit` stay valid for as long as the program
-  holds them, including after a later call makes the frame writable.
-* `Channel_layout.get_default` returns FFmpeg's unspecified layout for a
-  channel count that has no native layout, and raises `Not_found` only for a
-  count below 1.
-* `Swscale` ignores the buffers after the ones a pixel format needs.
+* Rewrite the bindings from a written specification, kept in `spec/`.
+* Require FFmpeg 7.1 and OCaml 5.3 or later.
+
+Breaking:
+* `Avdevice` keeps only `init`: open devices with `Av.open_input` and
+  `Av.open_output`.
+* `Av.write_frame` takes `?on_packet` in place of `?on_keyframe`.
+* Remove `Av.set_input_metadata`, `Av.reopen_output_stream`,
+  `Av.get_container_stream_time_base`, `Avutil.Frame.copy`,
+  `Avutil.Audio.frame_copy_samples` and
+  `Avutil.Channel_layout.get_native_id`.
+* Using a value while another thread is inside a blocking call on it raises.
+
+New:
+* Read and write side data on frames, packets and codec parameters.
+* Show videos upright from their display matrix and cropping.
+* Control the output header, muxer options and encoder flush: `Av.write_header`,
+  `Av.set_output_option`, `Av.flush_encoder`.
+* Set the codec tag of copied streams, and force key frames.
+* Read more codec parameters: extradata, profile, level, color, etc.
 * Report native memory to the OCaml GC.
-* Add `Av.output_wants_global_header`.
-* Add `Av.get_disposition`, which tells cover art from video.
-* Add side data: every kind FFmpeg defines is readable and writable on
-  frames, packets and codec parameters (`Frame.side_data`,
-  `Packet.raw_side_data`, `Avcodec.params_side_data`), and encoders take
-  `?side_data`.
-* Add `Avutil.Display_matrix`, and `Avfilter.Utils.display_layout` and
-  `convert_display`, which show a video upright from its display matrix and
-  cropping.
-* Add `Avutil.Video.frame_format` and `Avutil.Audio.frame_format`: what a
-  consumer of frames is configured for, with `same_frame_format` to tell when
-  it needs setting up again, and `Avfilter.Utils.video_buffer_args`.
-* `Av.write_frame` takes `?on_packet`, called before each packet reaches the
-  muxer with its key flag and timestamps, in place of `?on_keyframe`, which
-  reported key packets only and without their time. A packet whose write
-  fails raises the write's `Error`, also when `on_packet` raised.
-* Add `Av.write_header`, which writes the header of an output before its
-  first packet.
-* Add `Av.set_output_option`, which sets a muxer option of an open output,
-  also after its header is written, such as the mpegts muxer's
-  `mpegts_flags=+resend_headers` between two packets.
-* Add `Av.flush_encoder`, which drains the encoder of a stream before
-  `close`, reporting each packet to `?on_packet` as `Av.write_frame` does.
-* `Av.codec_attr` reads the H.264 profile and level from an `avcC` record, the
-  extradata of H.264 in mp4 and matroska, too.
-* Add `Avutil.Video.frame_force_keyframe`, which makes the encoder start a key
-  frame at that picture, and `Avutil.Video.frame_set_colors`.
-* Add `BitstreamFilter.init ?time_base`, the input time base of the filter,
-  and `BitstreamFilter.time_base_out`.
-* Add `Packet_side_data.kinds` and `Frame_side_data.kinds`, every side-data
-  kind of the installed headers, to look a kind up by name.
-* Add codec parameter readers: `Avcodec.params_extradata`, `params_profile`,
-  `params_level`, `params_block_align`, `params_bits_per_coded_sample`,
-  `Video.get_video_delay`, `get_field_order` and `get_color`,
-  `Audio.get_initial_padding`, and
-  `Subtitle.get_width` and `get_height`.
-* Add `Avcodec.flag_global_header`, `Av.get_input_start_time`,
-  `Av.Format.input_ts_discont` and `Avutil.Log.set_callback_with_level`.
-* `Av.open_input_stream` takes the per-stream configuration `Av.open_input`
-  takes (`?configure_audio_stream`, `?configure_video_stream`,
-  `?configure_subtitle_stream`). Both also configure the streams that probing
-  adds, as MPEG-TS does.
-* Add `Avcodec.decoder_option_errors`, which checks decoder options against a
-  codec, names and values, without opening a decoder.
-* Add a conformance test suite, run with `dune build @ffmpeg_citest`.
-* Remove the examples.
 
 1.4.0 (2026-09-28)
 ======
