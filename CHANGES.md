@@ -2,6 +2,16 @@
 
 ## New:
 
+- Source composition: each source says how it takes over and hands over, instead of the `switch`, `fallback`, `rotate` or `random` it is in. See [source composition](doc/content/composition.md) ([#5074](https://github.com/savonet/liquidsoap/pull/5074), [#5077](https://github.com/savonet/liquidsoap/pull/5077), [#4893](https://github.com/savonet/liquidsoap/pull/4893), [#5377](https://github.com/savonet/liquidsoap/pull/5377)).
+  - `composition_type`: `"live"` or `"file"`, detected for each source, picks its defaults. A live source cuts in; two file sources wait for the end of the track.
+  - Methods set on a source, e.g. `jingles.{single = true}`:
+    - `track_sensitive`: `false` lets the source cut in or be cut mid-track. Not read by `rotate` and `random`.
+    - `single`: never play the source for two tracks in a row.
+    - `replay_metadata`: replay the last metadata when the source is selected again.
+    - `weight`: tracks per turn in `rotate`, odds in `random`.
+    - `on_select`: builds the transition into the source, from `{ending, starting, replay_metadata}`.
+    - `on_leave`: called when the source is left, with `{preempted, source}`.
+  - `source.composition.file` and `source.composition.live` replace the defaults of each type.
 - `icecast.server`: an Icecast-compatible streaming server ([#4915](https://github.com/savonet/liquidsoap/pull/4915), [#5414](https://github.com/savonet/liquidsoap/pull/5414), [#5451](https://github.com/savonet/liquidsoap/pull/5451), [#5580](https://github.com/savonet/liquidsoap/pull/5580)).
   - Source authentication, mount points and relays.
   - Per-listener encoding.
@@ -43,13 +53,14 @@
   - Callbacks, requests, harbor clients and `thread.run` handlers run on several cores.
   - Clocks run as scheduler tasks instead of one thread each.
   - `settings.scheduler.legacy` and `settings.clock.task := false` restore the previous behavior.
-- Source composition rework. See [source composition](doc/content/composition.md) and the [migration notes](doc/content/migrating.md) ([#5074](https://github.com/savonet/liquidsoap/pull/5074), [#5077](https://github.com/savonet/liquidsoap/pull/5077), [#4893](https://github.com/savonet/liquidsoap/pull/4893), [#5377](https://github.com/savonet/liquidsoap/pull/5377), [#5656](https://github.com/savonet/liquidsoap/pull/5656)).
-  - `switch`, `fallback`, `rotate` and `random` use per-source composition methods instead of list parameters.
+- `switch`, `fallback`, `rotate` and `random` take their settings from their sources, with the new composition API. See the [migration notes](doc/content/migrating.md) ([#5074](https://github.com/savonet/liquidsoap/pull/5074), [#5077](https://github.com/savonet/liquidsoap/pull/5077), [#4893](https://github.com/savonet/liquidsoap/pull/4893), [#5377](https://github.com/savonet/liquidsoap/pull/5377)).
+  - Removed from the operators: `track_sensitive`, `transitions`, `transition_length`, `override`, `replay_metadata`, `single`, `weights` and `all_predicates`. `fallback(track_sensitive=false, [live, music])` becomes `fallback([live, music])`.
+  - By default, a PCM audio source cut mid-track fades out under the new one, for `settings.source.composition.max_fade` seconds at most (default: `1.`), and a file source then skips to its next track. Other content switches at once, as does `on_select = source.composition.legacy_on_select`.
   - A source stops at its track end; what follows is chosen when it is read past it.
-  - Switching fades into a playing track.
+- Crossfades and fades ([#5656](https://github.com/savonet/liquidsoap/pull/5656)).
   - `cross` was rebuilt from a specification, with a single `duration`.
-  - `fade.in` and `fade.out` follow their arguments.
-  - Script code that raises inside the stream is logged; the stream goes on.
+  - `fade.in` and `fade.out` follow their arguments; `allow_metadata_override=true` lets `liq_fade_*` metadata change them.
+- Script code that raises inside the stream is logged; the stream goes on.
 - Removed ([#5392](https://github.com/savonet/liquidsoap/pull/5392), [#5444](https://github.com/savonet/liquidsoap/pull/5444), [#5545](https://github.com/savonet/liquidsoap/issues/5545), [#5096](https://github.com/savonet/liquidsoap/pull/5096)):
   - Daemon mode.
   - `input.udp` and `output.udp`.
