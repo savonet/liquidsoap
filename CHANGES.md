@@ -21,12 +21,12 @@
   - `atomic(f)`, `r.exchange(v)` and `atomic.lock()`.
   - `runtime.gc.finalise`, to release what a value holds when the script drops it.
   - `thread.task`: a background task that runs its function each time it is woken up.
-- `process.run(program, args=[...])` runs a program with no shell, so its arguments need no quoting. `process.read`, `process.read.lines` and `process.test` take `args` too, and the standard library runs its external commands this way.
+- `process.run(program, args=[...])` runs a program with no shell, so its arguments need no quoting. `process.read`, `process.read.lines` and `process.test` take `args` too ([#5803](https://github.com/savonet/liquidsoap/pull/5803)).
 - Type system:
   - `source(_)`: a source of unknown content, e.g. to hold different sources in one list ([#5337](https://github.com/savonet/liquidsoap/pull/5337)).
   - `getter(t)` type annotations ([#5078](https://github.com/savonet/liquidsoap/pull/5078)).
   - `%typeof(e)`: the type of `e`, without evaluating it ([#5614](https://github.com/savonet/liquidsoap/pull/5614)).
-- `settings.log.secrets`: values replaced by `<redacted>` in every log line, like the secrets of a CI workflow.
+- `settings.log.secrets`: values replaced by `<redacted>` in every log line ([#5801](https://github.com/savonet/liquidsoap/pull/5801)).
 - Fedora packages and a dnf repository ([#5473](https://github.com/savonet/liquidsoap/pull/5473)).
 - JACK I/O uses native OCaml bindings; `bjack` is no longer needed ([#5028](https://github.com/savonet/liquidsoap/pull/5028)).
 - `output.harbor` encoder mode: one encoder per listener ([#5003](https://github.com/savonet/liquidsoap/pull/5003)).
@@ -43,13 +43,6 @@
   - Callbacks, requests, harbor clients and `thread.run` handlers run on several cores.
   - Clocks run as scheduler tasks instead of one thread each.
   - `settings.scheduler.legacy` and `settings.clock.task := false` restore the previous behavior.
-- FFmpeg layer rewrite; script syntax is unchanged ([#5541](https://github.com/savonet/liquidsoap/pull/5541), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5388](https://github.com/savonet/liquidsoap/pull/5388), [#5469](https://github.com/savonet/liquidsoap/pull/5469), [#2333](https://github.com/savonet/liquidsoap/issues/2333), [#3329](https://github.com/savonet/liquidsoap/issues/3329), [#4502](https://github.com/savonet/liquidsoap/issues/4502), [#2358](https://github.com/savonet/liquidsoap/issues/2358), [#5665](https://github.com/savonet/liquidsoap/issues/5665)).
-  - Copied streams start on keyframes and stay in sync across switches.
-  - `%video.raw` keeps the input frame rate unless `framerate` is set.
-  - Configuration errors fail at startup instead of retrying.
-  - Filter graphs are shared across outputs.
-  - Thread counts are picked automatically.
-  - FFmpeg logs go through liquidsoap's logger.
 - Source composition rework. See [source composition](doc/content/composition.md) and the [migration notes](doc/content/migrating.md) ([#5074](https://github.com/savonet/liquidsoap/pull/5074), [#5077](https://github.com/savonet/liquidsoap/pull/5077), [#4893](https://github.com/savonet/liquidsoap/pull/4893), [#5377](https://github.com/savonet/liquidsoap/pull/5377), [#5656](https://github.com/savonet/liquidsoap/pull/5656)).
   - `switch`, `fallback`, `rotate` and `random` use per-source composition methods instead of list parameters.
   - A source stops at its track end; what follows is chosen when it is read past it.
@@ -57,6 +50,20 @@
   - `cross` was rebuilt from a specification, with a single `duration`.
   - `fade.in` and `fade.out` follow their arguments.
   - Script code that raises inside the stream is logged; the stream goes on.
+- Removed ([#5392](https://github.com/savonet/liquidsoap/pull/5392), [#5444](https://github.com/savonet/liquidsoap/pull/5444), [#5545](https://github.com/savonet/liquidsoap/issues/5545), [#5096](https://github.com/savonet/liquidsoap/pull/5096)):
+  - Daemon mode.
+  - `input.udp` and `output.udp`.
+  - The `faad` decoder.
+  - Deprecated operator callback arguments.
+  - All deprecated functions; `deprecations.liq` from the migration notes brings them back.
+  - The `canvas` content type, renamed `yuv420p`.
+- FFmpeg layer rewrite; script syntax is unchanged ([#5541](https://github.com/savonet/liquidsoap/pull/5541), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5388](https://github.com/savonet/liquidsoap/pull/5388), [#5469](https://github.com/savonet/liquidsoap/pull/5469), [#2333](https://github.com/savonet/liquidsoap/issues/2333), [#3329](https://github.com/savonet/liquidsoap/issues/3329), [#4502](https://github.com/savonet/liquidsoap/issues/4502), [#2358](https://github.com/savonet/liquidsoap/issues/2358), [#5665](https://github.com/savonet/liquidsoap/issues/5665)).
+  - Copied streams start on keyframes and stay in sync across switches.
+  - `%video.raw` keeps the input frame rate unless `framerate` is set.
+  - Configuration errors fail at startup instead of retrying.
+  - Filter graphs are shared across outputs.
+  - Thread counts are picked automatically.
+  - FFmpeg logs go through liquidsoap's logger.
 - Encoder specification. See [encoding formats](doc/content/encoding_formats.md) ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#2841](https://github.com/savonet/liquidsoap/issues/2841)).
   - Invalid parameters fail at `--check`.
   - Formats this build cannot encode fail at `--check`.
@@ -64,6 +71,7 @@
   - `output.file` with `%mp3` writes an ID3v2 tag and an Info frame.
   - `%ffmpeg` MP4 is fragmented when not written to a file.
   - `export_cover_metadata` defaults to `false`.
+- Outputs require exactly the tracks their format encodes ([#5627](https://github.com/savonet/liquidsoap/pull/5627)).
 - Harbor ([#5414](https://github.com/savonet/liquidsoap/pull/5414), [#5580](https://github.com/savonet/liquidsoap/pull/5580), [#5625](https://github.com/savonet/liquidsoap/pull/5625)).
   - `output.harbor` callbacks receive listener records; `accept` filters them.
   - Mounts match literally.
@@ -74,41 +82,40 @@
   - Bindings without `let` accept patterns.
   - String interpolation accepts any expression.
   - Integers are cast to floats implicitly.
-- Removed ([#5392](https://github.com/savonet/liquidsoap/pull/5392), [#5444](https://github.com/savonet/liquidsoap/pull/5444), [#5545](https://github.com/savonet/liquidsoap/issues/5545), [#5096](https://github.com/savonet/liquidsoap/pull/5096)):
-  - Daemon mode.
-  - `input.udp` and `output.udp`.
-  - The `faad` decoder.
-  - Deprecated operator callback arguments.
-  - All deprecated functions; `deprecations.liq` from the migration notes brings them back.
-  - The `canvas` content type, renamed `yuv420p`.
-- Liquidsoap requires OCaml 5.5 ([#5366](https://github.com/savonet/liquidsoap/pull/5366)).
-- Outputs require exactly the tracks their format encodes ([#5627](https://github.com/savonet/liquidsoap/pull/5627)).
 - YAML uses `miniyaml`: integers parse as `int`; anchors and tags are rejected ([#5233](https://github.com/savonet/liquidsoap/pull/5233)).
 - Playlist detection uses the extension, then the content ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
 - `video.tile` only tiles video ([#5704](https://github.com/savonet/liquidsoap/pull/5704)).
+- Liquidsoap requires OCaml 5.5 ([#5366](https://github.com/savonet/liquidsoap/pull/5366)).
 - Smaller changes:
-  - Protocols and helpers that run an external program (`ffmpeg:`, `youtube-dl:`, `text2wave:`, `pico2wave:`, `s3:`, `polly:`, ...) run it with no shell: their `path` settings name one program, not a command line.
+  - `ffmpeg:`, `youtube-dl:`, `s3:`, `polly:` and the other protocols running an external program use no shell: their `path` settings name one program, not a command line ([#5803](https://github.com/savonet/liquidsoap/pull/5803)).
   - `output.file` fails on `on_close` errors ([#4879](https://github.com/savonet/liquidsoap/pull/4879)).
   - `add` keeps the metadata of all its sources ([#4892](https://github.com/savonet/liquidsoap/pull/4892)).
   - `prometheus.latency` metrics end in `_ratio` ([#5470](https://github.com/savonet/liquidsoap/pull/5470)).
   - `file.write(atomic=true)` writes its temporary file next to the destination ([#5668](https://github.com/savonet/liquidsoap/pull/5668)).
 
+## Security:
+
+- TLS servers are verified by `input.http`, `input.ffmpeg` and `output.url`; FFmpeg 7 and 8 accepted any certificate ([#5797](https://github.com/savonet/liquidsoap/pull/5797)).
+  - A self-signed server needs `string_args=[("ca_file", path)]`, or `int_args=[("tls_verify", 0)]` to turn verification off.
+  - With FFmpeg 7.1 and OpenSSL, or FFmpeg with mbedTLS, every HTTPS server needs `ca_file`: these builds do not load the system authorities.
+- Harbor bounds what a client can use before it is authenticated: memory, CPU, connection time and TLS handshakes ([#5795](https://github.com/savonet/liquidsoap/pull/5795), [#5800](https://github.com/savonet/liquidsoap/pull/5800)).
+  - Limits: `settings.harbor.max_header_size`, `max_admin_body_size`, `max_connections` and `header_timeout`.
+- `settings.sandbox` fails closed: liquidsoap refuses to start, and `process.run` raises, when the sandbox cannot be applied. Quoted data could also run outside of it ([#5796](https://github.com/savonet/liquidsoap/pull/5796)).
+- `process.quote` protects its argument from `cmd.exe` on Windows, where a value could run a command ([#5803](https://github.com/savonet/liquidsoap/pull/5803)).
+- `http.*` requests follow at most 10 redirects, only to `http` or `https`, and drop credentials when leaving the original host ([#5802](https://github.com/savonet/liquidsoap/pull/5802)).
+  - `settings.http.allow_insecure_https_redirect` allows redirects from `https` to `http`.
+- Source client passwords no longer reach the log. `settings.harbor.redacted_keys` names the arguments, headers and JSON fields to redact ([#5801](https://github.com/savonet/liquidsoap/pull/5801)).
+
 ## Fixed:
 
-- Harbor: an unauthenticated client could grow memory and CPU without bound, or hold a connection forever, with an oversized or trickled request, stall every new connection to an HTTPS port by trickling its TLS handshake, and, with the `tls` transport, make a domain spin and hold its connection forever by closing it without a TLS close_notify. Request heads, `/admin` bodies and websocket hellos are bounded by `settings.harbor.max_header_size`, `settings.harbor.max_admin_body_size` and the new `settings.harbor.header_timeout`, which also bounds TLS handshakes, now run beside the port's other connections rather than before them. `settings.harbor.max_connections` caps the requests a port reads at once.
-- `settings.sandbox`: data quoted with `process.quote` in a `process.run` command could run outside the sandbox, and processes ran unsandboxed when bubblewrap was unavailable or in Docker. Liquidsoap now refuses to start, and `process.run` raises an error, when an enabled sandbox cannot be applied.
-- Security: on Windows, `process.quote` did not protect its argument from `cmd.exe`, which runs every command: a value such as `x" & calc & "` ran a command, and `%VAR%` was expanded. It now escapes `cmd.exe` operators and `%`, and raises an error on a NUL, carriage return or newline character.
-- Security: `input.http`, `input.ffmpeg` and `output.url` verify the TLS server's certificate and host with FFmpeg 7 and 8, which accepted any certificate unless asked, letting an attacker able to intercept the connection feed a relay its content. A server with a self-signed certificate now needs it passed as `string_args=[("ca_file", path)]`, or verification turned off explicitly with `int_args=[("tls_verify", 0)]`. On FFmpeg builds whose TLS library does not load the system certificate authorities, FFmpeg 7.1 with OpenSSL and builds with mbedTLS, every HTTPS connection through FFmpeg now needs `ca_file`, not only self-signed servers.
-- Harbor: passwords sent by source clients reached the log at levels 4 and 5 with `settings.harbor.verbose` off: `pass` and `password` query arguments, the X-audiocast password and the websocket hello. They are now logged as `<redacted>`, as are the arguments, headers and JSON fields named in `settings.harbor.redacted_keys`.
-- Harbor: passwords sent by source clients reached the log at levels 4 and 5 with `settings.harbor.verbose` off: `pass` and `password` query arguments, the X-audiocast password and the websocket hello. They are now logged as `<redacted>`.
-- Security: `http.get`, `http.post` and the other `http.*` requests followed any redirect: to `file://` URLs, letting a server make Liquidsoap read a local file and hand its content to `http.*.stream` callbacks, without limit on redirect loops, and with the request's `Authorization` and `Cookie` headers forwarded to whatever host the redirect named. Redirects are now limited to 10, only to `http` or `https`, never from `https` to plain `http` unless `settings.http.allow_insecure_https_redirect` is set, and drop those headers when they leave the requested scheme, host and port.
-- FFmpeg ([#5720](https://github.com/savonet/liquidsoap/issues/5720), [#5732](https://github.com/savonet/liquidsoap/pull/5732), [#5324](https://github.com/savonet/liquidsoap/pull/5324), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5671](https://github.com/savonet/liquidsoap/pull/5671), [#5674](https://github.com/savonet/liquidsoap/pull/5674), [#5814](https://github.com/savonet/liquidsoap/pull/5814)):
-  - Raw audio drifting against video at a different sample rate.
-  - Memory growth with playlists of short videos.
-  - Silence after a seek.
-  - Audio files with cover art skipped by sources of audio and video: a cover is metadata, no longer a video track, copied video included.
-  - Filter graphs losing their tail at end of stream.
-  - `video.add_text.ffmpeg` with `%` and long scrolling text.
+- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391), [#5800](https://github.com/savonet/liquidsoap/pull/5800)):
+  - Output stopping when a script thread asks a source for `is_ready()`, `remaining()` or `duration()`.
+  - CPU cost exponential in the depth of nested operators.
+  - Unused `buffer`s and replaced `source.dynamic` sources never released.
+  - Sources switched back in not running.
+  - Retrying a source that failed to start returning a dead source instead of the error.
+  - `blank.strip`, `delay`, `smooth_add`, `insert_metadata`.
+  - `input.harbor` refusing X-audiocast source clients.
 - Outputs ([#5567](https://github.com/savonet/liquidsoap/pull/5567), [#5547](https://github.com/savonet/liquidsoap/pull/5547), [#5580](https://github.com/savonet/liquidsoap/pull/5580), [#5263](https://github.com/savonet/liquidsoap/pull/5263), [#5264](https://github.com/savonet/liquidsoap/pull/5264), [#5117](https://github.com/savonet/liquidsoap/pull/5117), [#5293](https://github.com/savonet/liquidsoap/pull/5293), [#5728](https://github.com/savonet/liquidsoap/pull/5728)):
   - Late `output.harbor` and `output.srt` listeners getting an unreadable stream start.
   - ICY titles changing ahead of their stream position.
@@ -116,13 +123,13 @@
   - `output.icecast` fragmented writes stalling the connection.
   - Slow `output.file` and `output.external` writes blocking the clock.
   - Empty `$(title)` in file names.
-- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391)):
-  - Output stopping when a script thread asks a source for `is_ready()`, `remaining()` or `duration()`.
-  - CPU cost exponential in the depth of nested operators.
-  - Unused `buffer`s and replaced `source.dynamic` sources never released.
-  - Sources switched back in not running.
-  - Retrying a source that failed to start returning a dead source instead of the error.
-  - `blank.strip`, `delay`, `smooth_add`, `insert_metadata`.
+- FFmpeg ([#5720](https://github.com/savonet/liquidsoap/issues/5720), [#5732](https://github.com/savonet/liquidsoap/pull/5732), [#5324](https://github.com/savonet/liquidsoap/pull/5324), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5671](https://github.com/savonet/liquidsoap/pull/5671), [#5674](https://github.com/savonet/liquidsoap/pull/5674), [#5814](https://github.com/savonet/liquidsoap/pull/5814)):
+  - Raw audio drifting against video at a different sample rate.
+  - Memory growth with playlists of short videos.
+  - Silence after a seek.
+  - Audio files with cover art skipped by sources of audio and video: a cover is metadata, no longer a video track, copied video included.
+  - Filter graphs losing their tail at end of stream.
+  - `video.add_text.ffmpeg` with `%` and long scrolling text.
 - Encoders and decoders ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#5322](https://github.com/savonet/liquidsoap/pull/5322), [#5701](https://github.com/savonet/liquidsoap/pull/5701), [#3010](https://github.com/savonet/liquidsoap/issues/3010), [#3584](https://github.com/savonet/liquidsoap/issues/3584), [#2013](https://github.com/savonet/liquidsoap/issues/2013), [#5732](https://github.com/savonet/liquidsoap/pull/5732)):
   - Streams losing their last samples.
   - Incomplete file headers (WAV, FLAC, AVI, MP3).
@@ -130,18 +137,17 @@
   - Wrong Opus pre-skip.
   - Chained Ogg/FLAC streams stopping after their first track.
   - `mad` seeking.
-- Video ([#3180](https://github.com/savonet/liquidsoap/issues/3180), [#3606](https://github.com/savonet/liquidsoap/issues/3606), [#3197](https://github.com/savonet/liquidsoap/issues/3197), [#5636](https://github.com/savonet/liquidsoap/pull/5636)):
-  - `video.fade.in` and `video.fade.out` showing no fade.
-  - `video.tile` scaling its first track.
-  - Image requests ignoring their `x`/`y` metadata.
-  - Video-only generators crashing with an audio output.
-- `input.harbor`: X-audiocast source clients (`SOURCE password /mount`) were refused on lowercase mounts and answered with a server error on others.
 - Requests, files and processes ([#5639](https://github.com/savonet/liquidsoap/pull/5639), [#5637](https://github.com/savonet/liquidsoap/pull/5637), [#5630](https://github.com/savonet/liquidsoap/issues/5630), [#5708](https://github.com/savonet/liquidsoap/issues/5708), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5533](https://github.com/savonet/liquidsoap/pull/5533)):
   - Race on the request pool.
   - `playlist` watch reloads deleting queued `tmp:` files.
   - `process.run` timeouts and `Bad file descriptor` errors.
   - Leftover temporary files.
   - Connection stall on Windows.
+- Video ([#3180](https://github.com/savonet/liquidsoap/issues/3180), [#3606](https://github.com/savonet/liquidsoap/issues/3606), [#3197](https://github.com/savonet/liquidsoap/issues/3197), [#5636](https://github.com/savonet/liquidsoap/pull/5636)):
+  - `video.fade.in` and `video.fade.out` showing no fade.
+  - `video.tile` scaling its first track.
+  - Image requests ignoring their `x`/`y` metadata.
+  - Video-only generators crashing with an audio output.
 - Language ([#5641](https://github.com/savonet/liquidsoap/pull/5641), [#5284](https://github.com/savonet/liquidsoap/issues/5284), [#5601](https://github.com/savonet/liquidsoap/pull/5601), [#5711](https://github.com/savonet/liquidsoap/pull/5711), [#5534](https://github.com/savonet/liquidsoap/pull/5534), [#5368](https://github.com/savonet/liquidsoap/pull/5368)):
   - Internal errors can be caught by scripts.
   - Invalid UTF-8 swallowing the characters that follow.
@@ -153,10 +159,118 @@
 - Scripts typecheck about four times faster ([#5600](https://github.com/savonet/liquidsoap/pull/5600)).
 - Running scripts use about 10 MiB less memory ([#5710](https://github.com/savonet/liquidsoap/pull/5710), [#5711](https://github.com/savonet/liquidsoap/pull/5711), [#5712](https://github.com/savonet/liquidsoap/pull/5712)).
 - `string.contains(substring=...)` on strings of a few kilobytes runs in microseconds instead of seconds ([#5805](https://github.com/savonet/liquidsoap/pull/5805)).
-- Standard library functions that were quadratic in their input:
+- Standard library functions that were quadratic in their input ([#5806](https://github.com/savonet/liquidsoap/pull/5806)):
   - Harbor request bodies, which timed out on uploads of a few dozen megabytes.
   - Internal autocue on long files.
   - `list.flatten`, `list.prefix` and `string.getter.flush`.
+
+---
+
+# 2.4.7 (2026-12-05)
+
+## Fixed:
+
+- Security: `harbor.http.static`, and with it `output.harbor.hls`, no longer
+  serves files outside its directory. A request containing `..` segments, also
+  percent-encoded, let any client read any file the liquidsoap process could
+  open. Symbolic links pointing outside the directory are no longer followed.
+  Added `file.realpath`.
+- Security: `http.transport.ssl` now checks that the server's certificate
+  matches the host it connects to. Any certificate from a trusted authority was
+  accepted for any server, letting an attacker able to intercept the connection
+  capture `output.icecast` source passwords and streams. Hosts given as IP
+  addresses must use their canonical form.
+
+- Fixed `fade.out` with `track_sensitive=true` playing the end of a track at
+  full volume when the track ends in the middle of a frame, e.g. with a
+  `liq_cue_out` that is not a multiple of the frame duration. `amplify` now
+  applies a change of its coefficient on a frame with a track mark only from
+  the track mark on: the end of the previous track keeps the previous
+  coefficient (#5527)
+
+- Fixed replacing an `input.external` source whose process had already exited
+  raising `Process_handler.Finished` (#5764)
+
+---
+
+# 2.4.6 (2026-10-08)
+
+## Fixed:
+
+- Fixed `fade.in`/`fade.out` amplifying by infinity while a `liq_fade_*_delay` was
+  pending on a track whose fade duration is `0.`.
+- Fixed `fade.out` with `track_sensitive=true` muting the whole next track
+  after a skip (#5514)
+- Fixed `output.icecast` with `chunked=true` never reconnecting after the
+  server went away (#5519)
+- `cross` and `crossfade` with their default `deduplicate=true` no longer drop
+  the metadata of a track that repeats the one before it, e.g. a single file on
+  a loop, which silenced the handlers a script registers after the operator.
+  `cross` now marks the outgoing track's metadata where it replays it into the
+  transition, so the repeat it is meant to remove is told apart from a fresh
+  announcement rather than guessed at by comparing values (#5360)
+- `metadata.deduplicate` no longer compares across a track mark, for the same
+  reason (#5360)
+- `cross` and `crossfade` now fire `on_track` on every crossing. The default
+  transition mixes the two tracks and carries no track mark of its own, so
+  handlers registered after a crossfade only ever saw the first track (#5379)
+- Fixed a synchronous callback hanging or looping forever when it reads the
+  frame of the source it is registered on, e.g. calling `s.time()` inside
+  `s.on_metadata(synchronous=true, ...)` (#5361)
+- Fixed `file.watch` losing track of a file that gets replaced rather than
+  written in place: an inotify watch follows the inode, so a writer doing the
+  usual write-to-temporary-then-rename silenced the watcher for good. The
+  containing directory is watched instead. `playlist` with `reload_mode="watch"`
+  also waits for a burst of events to settle before reloading, so a writer that
+  truncates before writing no longer triggers two racing reloads and plays
+  tracks out of order (#3343)
+- Anything logged while evaluating the script, deprecation warnings in
+  particular, was silently dropped when liquidsoap exited before reaching the
+  streaming loop, e.g. on `No output defined, nothing to do.` (#3375)
+- Liquidsoap no longer exits when started as `root`: it now logs a warning
+  instead. Container detection through `/proc/1/cgroup` does not work under
+  cgroup v2, which made the check fire on plain `docker run` (#3406)
+- Fixed `output.file` and the other piped outputs ignoring the delay returned by
+  `reopen_on_error` when the failure happened while opening the file: the output
+  stays `Idle` in that case and retried on every streaming cycle (#2437)
+- `output.file` reports `Unix` errors, e.g. `Permission denied` when creating the
+  destination directory, as `system` errors, like it already did for `Sys_error`
+  (#2437)
+- `rotate` and `random` name the switch they build internally after themselves,
+  e.g. `schedule_rotate`, instead of leaving it with an anonymous id (#3851)
+- Fixed `clock.create` documenting and reporting sync modes, `"CPU"` and
+  `"unsynced"`, that it does not accept. The accepted values are `"auto"`,
+  `"cpu"`, `"none"` and `"passive"`
+- Added Unifier path compression to avoid unbounded deref cost growth (#5257)
+- Fixed unbounded buffer growth (#5287)
+- Fixed `sequence` dropping the first chunk of a source, along with its
+  metadata, when the source it follows leaves no room in the current frame.
+  This showed up as the track after a `cross`/`crossfade` transition built with
+  `sequence` keeping the previous track's metadata until the next track
+  boundary (#5296).
+- Fixed ICY metadata negotiation in `output.harbor`: the `Icy-MetaData` request
+  header was looked up before normalization, so clients never received
+  in-stream metadata (thanks to @uhthomas, #5279)
+- Fixed `srt` restart logic (#5309)
+- Fixed HLS segment boundaries drifting away from `segment_duration`: a segment
+  closing on a stale split position re-anchored the next boundary on it instead
+  of the segment grid. The drift rate depends on the encoder's frame size, so
+  variants using different codecs, e.g. HE-AAC and AAC-LC, diverged from each
+  other without bound (#5319).
+- Fixed a clock's `on_error` handler being defeated by the shutdown of the
+  source it just contained: putting the failed source to sleep runs its cleanup,
+  e.g. `output.file.hls` closing its current segment when `persist_at` is set,
+  and an error raised there escaped uncaught and killed the process. Shutdown
+  errors are logged instead (#5260)
+- Fixed `switch` and `sequence` not notifying their new sync source when
+  switching child, leaving the clock synced on the source they just left
+- Fixed the type unifier retaining collapsed variables forever, by merging
+  unified variables using union by rank (#5342)
+- Fixed Audioscrobbler base url (#5404, @iibaranov-IG)
+- Errors raised by the OCaml code behind a builtin, such as `file.ls` on an
+  unreadable directory, are now runtime errors that `try ... catch` can handle,
+  instead of aborting the script (#5454)
+- Fixed `input.harbor` socket cleanup (#5479)
 
 ---
 
@@ -193,7 +307,7 @@
 
 ---
 
-# 2.4.4 (2024-04-20)
+# 2.4.4 (2026-04-20)
 
 ## Fixed:
 
@@ -204,7 +318,7 @@
 
 ---
 
-# 2.4.3 (2024-04-11)
+# 2.4.3 (2026-04-11)
 
 ## New:
 
@@ -254,7 +368,7 @@
 
 ---
 
-# 2.4.2 (2025-01-17)
+# 2.4.2 (2026-01-17)
 
 ## New:
 
@@ -280,7 +394,7 @@
 
 ---
 
-# 2.4.1 (2025-01-10)
+# 2.4.1 (2026-01-10)
 
 ## New:
 
