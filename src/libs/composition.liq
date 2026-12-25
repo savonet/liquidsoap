@@ -16,8 +16,8 @@ let settings.source.composition.max_fade =
 # content: the starting source plays right away and the ending one is mixed
 # underneath it, unless both control their own latency: they cannot be read
 # together, so the switch is immediate. If the ending source has at most
-# `settings.source.composition.max_fade` seconds remaining, it finishes
-# naturally; otherwise it fades out over `max_fade` seconds. Any other content
+# `settings.source.composition.max_fade` seconds remaining, it fades out over
+# what remains of it; otherwise it fades out over `max_fade` seconds. Any other content
 # switches immediately: the body is typed for PCM audio, and the runtime type checks
 # reject any source it builds from other content. When `replay_metadata` is
 # true, replays the latest metadata on the starting source.
