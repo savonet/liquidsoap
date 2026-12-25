@@ -2,6 +2,10 @@
 
 ## New:
 
+- Multicore scheduling ([#5539](https://github.com/savonet/liquidsoap/pull/5539), [#5493](https://github.com/savonet/liquidsoap/pull/5493), [#5359](https://github.com/savonet/liquidsoap/pull/5359), [#5397](https://github.com/savonet/liquidsoap/pull/5397), [#3830](https://github.com/savonet/liquidsoap/issues/3830)).
+  - Callbacks, requests, harbor clients and `thread.run` handlers run on several cores.
+  - Clocks run as scheduler tasks instead of one thread each.
+  - `settings.scheduler.legacy` and `settings.clock.task := false` restore the previous behavior.
 - Source composition: each source says how it takes over and hands over, instead of the `switch`, `fallback`, `rotate` or `random` it is in. See [source composition](doc/content/composition.md) ([#5074](https://github.com/savonet/liquidsoap/pull/5074), [#5077](https://github.com/savonet/liquidsoap/pull/5077), [#4893](https://github.com/savonet/liquidsoap/pull/4893), [#5377](https://github.com/savonet/liquidsoap/pull/5377)).
   - `composition_type`: `"live"` or `"file"`, detected for each source, picks its defaults. A live source cuts in; two file sources wait for the end of the track.
   - Methods set on a source, e.g. `jingles.{single = true}`:
@@ -37,7 +41,9 @@
   - `getter(t)` type annotations ([#5078](https://github.com/savonet/liquidsoap/pull/5078)).
   - `%typeof(e)`: the type of `e`, without evaluating it ([#5614](https://github.com/savonet/liquidsoap/pull/5614)).
 - `settings.log.secrets`: values replaced by `<redacted>` in every log line ([#5801](https://github.com/savonet/liquidsoap/pull/5801)).
-- Fedora packages and a dnf repository ([#5473](https://github.com/savonet/liquidsoap/pull/5473)).
+- Package repositories for Debian, Ubuntu, Fedora and Alpine, at https://repo.liquidsoap.info. See [installing](doc/content/install.md#package-repositories) ([#5419](https://github.com/savonet/liquidsoap/pull/5419), [#5473](https://github.com/savonet/liquidsoap/pull/5473)).
+  - `apt`, `dnf` and `apk` install liquidsoap and keep it up to date, with one channel per release.
+  - Fedora packages are new.
 - JACK I/O uses native OCaml bindings; `bjack` is no longer needed ([#5028](https://github.com/savonet/liquidsoap/pull/5028)).
 - `output.harbor` encoder mode: one encoder per listener ([#5003](https://github.com/savonet/liquidsoap/pull/5003)).
 - `cross.plan` and `cross.apply`: the fade placement of `cross`, reusable in custom transitions ([#5656](https://github.com/savonet/liquidsoap/pull/5656)).
@@ -49,17 +55,10 @@
 
 ## Changed:
 
-- Multicore scheduling ([#5539](https://github.com/savonet/liquidsoap/pull/5539), [#5493](https://github.com/savonet/liquidsoap/pull/5493), [#5359](https://github.com/savonet/liquidsoap/pull/5359), [#5397](https://github.com/savonet/liquidsoap/pull/5397), [#3830](https://github.com/savonet/liquidsoap/issues/3830)).
-  - Callbacks, requests, harbor clients and `thread.run` handlers run on several cores.
-  - Clocks run as scheduler tasks instead of one thread each.
-  - `settings.scheduler.legacy` and `settings.clock.task := false` restore the previous behavior.
-- `switch`, `fallback`, `rotate` and `random` take their settings from their sources, with the new composition API. See the [migration notes](doc/content/migrating.md) ([#5074](https://github.com/savonet/liquidsoap/pull/5074), [#5077](https://github.com/savonet/liquidsoap/pull/5077), [#4893](https://github.com/savonet/liquidsoap/pull/4893), [#5377](https://github.com/savonet/liquidsoap/pull/5377)).
-  - Removed from the operators: `track_sensitive`, `transitions`, `transition_length`, `override`, `replay_metadata`, `single`, `weights` and `all_predicates`. `fallback(track_sensitive=false, [live, music])` becomes `fallback([live, music])`.
-  - By default, a PCM audio source cut mid-track fades out under the new one, for `settings.source.composition.max_fade` seconds at most (default: `1.`), and a file source then skips to its next track. Other content switches at once, as does `on_select = source.composition.legacy_on_select`.
-  - A source stops at its track end; what follows is chosen when it is read past it.
 - Crossfades and fades ([#5656](https://github.com/savonet/liquidsoap/pull/5656)).
   - `cross` was rebuilt from a specification, with a single `duration`.
   - `fade.in` and `fade.out` follow their arguments; `allow_metadata_override=true` lets `liq_fade_*` metadata change them.
+- Handlers that used to run one at a time can run at the same time: a script sharing state between them may need `atomic`. See the [migration notes](doc/content/migrating.md).
 - Script code that raises inside the stream is logged; the stream goes on.
 - Removed ([#5392](https://github.com/savonet/liquidsoap/pull/5392), [#5444](https://github.com/savonet/liquidsoap/pull/5444), [#5545](https://github.com/savonet/liquidsoap/issues/5545), [#5096](https://github.com/savonet/liquidsoap/pull/5096)):
   - Daemon mode.
