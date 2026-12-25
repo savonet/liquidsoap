@@ -136,12 +136,12 @@ and through the [package repositories](#package-repositories) described above.
 ## Docker
 
 We provide production-ready docker images via [Docker hub](https://hub.docker.com/r/savonet/liquidsoap).
-Docker images are tagged with a release tag (e.g. `v2.4.7`) and with the sha of their git commit (e.g. `a24bf49`).
+Docker images are tagged with a release tag (e.g. `v2.5.0`) and with the sha of their git commit (e.g. `a24bf49`).
 
-For instance, to fetch release `2.4.7`, you would do:
+For instance, to fetch release `2.5.0`, you would do:
 
 ```shell
-docker pull savonet/liquidsoap:v2.4.7
+docker pull savonet/liquidsoap:v2.5.0
 ```
 
 Please note that images tagged with a release tag may change while images tagged with a commit sha will not.
@@ -225,13 +225,43 @@ export LIBRARY_PATH=/opt/homebrew/lib
 
 ## Installing from source
 
-To install liquidsoap from a local source checkout using opam, pin the repository and let opam handle the build and install:
+Start from a checkout of the repository:
 
 ```shell
 git clone https://github.com/savonet/liquidsoap.git
 cd liquidsoap
+```
+
+What comes next depends on the code you build.
+
+### A release or a rolling release
+
+Release tags such as `v2.5.0`, release branches such as `v2.5.x-latest` and rolling release tags such as `rolling-release-v2.5.x` build against the optional packages published on opam, such as `ffmpeg`, `lame` or `srt`. You most likely do not need to pin them: pin liquidsoap's own packages and install it.
+
+```shell
+git checkout v2.5.x-latest
 opam pin -ny .
 opam install liquidsoap
 ```
 
-For a developer build using dune directly, see the [build instructions](./build.md).
+### The `main` branch, for development
+
+To work on the latest `main` code, we recommend building with `dune` directly, as explained in the [build instructions](./build.md). The optional packages in `src/modules/synced/` are then built from your checkout, and nothing needs to be pinned.
+
+### The `main` branch, installed with opam
+
+Installing `main` with opam is mostly useful to run it in production, for instance when it is close to a new `X.Y.0` release. `main` may rely on changes to the optional packages in `src/modules/synced/` which are not published on opam yet, so you most likely need to pin the ones you use, along with liquidsoap's packages:
+
+```shell
+opam pin -ny .
+opam pin -ny src/modules/synced/ffmpeg
+opam install liquidsoap ffmpeg
+```
+
+To pin all of them at once, then install liquidsoap with the ones you want:
+
+```shell
+opam pin -ny .
+for dir in src/modules/synced/*/; do opam pin -ny "$dir"; done
+opam install liquidsoap ffmpeg lame srt
+```

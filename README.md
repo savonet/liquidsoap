@@ -63,12 +63,12 @@ The `./liquidsoap` wrapper at the repo root runs the binary straight from the bu
 
 ### Install from source via opam
 
-To register the local source tree with opam without installing it yet (useful when you want to test against local changes before publishing):
-
 ```sh
 opam pin -ny .
 opam install liquidsoap
 ```
+
+On `main`, also pin the packages of `src/modules/synced/` you use, see [installing from source](doc/content/install.md#installing-from-source).
 
 ## Release Details
 
