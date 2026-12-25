@@ -15,7 +15,8 @@
  (depends
   (ocaml (>= 4.12))
   dune
-  dune-configurator)
+  dune-configurator
+  (conf-linux-libc-dev (= :os linux)))
  (depopts
   alsa
   ao

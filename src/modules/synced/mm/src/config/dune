@@ -56,3 +56,51 @@
    from
    (mm.theora -> setup_theora.enabled.ml)
    (-> setup_theora.disabled.ml))))
+
+; Each file needs its own name: `select` requires <module>.<variant>.ml, and two
+; executables cannot share a stub.
+
+(rule
+ (copy endianness.c endianess_setup.c))
+
+(rule
+ (copy setup_enabled.ml setup_alsa.enabled.ml))
+
+(rule
+ (copy setup_disabled.ml setup_alsa.disabled.ml))
+
+(rule
+ (copy setup_enabled.ml setup_ao.enabled.ml))
+
+(rule
+ (copy setup_disabled.ml setup_ao.disabled.ml))
+
+(rule
+ (copy setup_enabled.ml setup_mad.enabled.ml))
+
+(rule
+ (copy setup_disabled.ml setup_mad.disabled.ml))
+
+(rule
+ (copy setup_enabled.ml setup_oss.enabled.ml))
+
+(rule
+ (copy setup_disabled.ml setup_oss.disabled.ml))
+
+(rule
+ (copy setup_enabled.ml setup_pulseaudio.enabled.ml))
+
+(rule
+ (copy setup_disabled.ml setup_pulseaudio.disabled.ml))
+
+(rule
+ (copy setup_enabled.ml setup_sdl.enabled.ml))
+
+(rule
+ (copy setup_disabled.ml setup_sdl.disabled.ml))
+
+(rule
+ (copy setup_enabled.ml setup_theora.enabled.ml))
+
+(rule
+ (copy setup_disabled.ml setup_theora.disabled.ml))

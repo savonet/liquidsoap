@@ -12,6 +12,7 @@ depends: [
   "ocaml" {>= "4.12"}
   "dune" {>= "3.23"}
   "dune-configurator"
+  "conf-linux-libc-dev" {os = "linux"}
   "odoc" {with-doc}
 ]
 depopts: ["alsa" "ao" "mad" "pulseaudio" "ocamlsdl" "theora"]
@@ -34,6 +35,3 @@ build: [
 ]
 dev-repo: "git+https://github.com/savonet/ocaml-mm.git"
 x-maintenance-intent: ["(latest)"]
-depexts: [
-  ["linux-headers"] {os-family = "alpine"}
-]

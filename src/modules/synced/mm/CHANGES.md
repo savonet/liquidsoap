@@ -1,6 +1,7 @@
 # 0.8.8 (2026-12-24)
 
 - Faster YUV420 image blending on x86, using SSE2.
+- Fix build from opam on Windows.
 
 # 0.8.7 (2026-09-28)
 
