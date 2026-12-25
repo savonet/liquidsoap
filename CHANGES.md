@@ -2,11 +2,11 @@
 
 ## New:
 
-- Multicore scheduling ([#5539](https://github.com/savonet/liquidsoap/pull/5539), [#5493](https://github.com/savonet/liquidsoap/pull/5493), [#5359](https://github.com/savonet/liquidsoap/pull/5359), [#5397](https://github.com/savonet/liquidsoap/pull/5397), [#3830](https://github.com/savonet/liquidsoap/issues/3830)).
+- Multicore scheduling ([#5539](https://github.com/savonet/liquidsoap/pull/5539), [#5493](https://github.com/savonet/liquidsoap/pull/5493), [#5359](https://github.com/savonet/liquidsoap/pull/5359), [#5397](https://github.com/savonet/liquidsoap/pull/5397)).
   - Callbacks, requests, harbor clients and `thread.run` handlers run on several cores.
   - Clocks run as scheduler tasks instead of one thread each.
   - `settings.scheduler.legacy` and `settings.clock.task := false` restore the previous behavior.
-- Source composition: each source says how it takes over and hands over, instead of the `switch`, `fallback`, `rotate` or `random` it is in. See [source composition](doc/content/composition.md) ([#5074](https://github.com/savonet/liquidsoap/pull/5074), [#5077](https://github.com/savonet/liquidsoap/pull/5077), [#4893](https://github.com/savonet/liquidsoap/pull/4893), [#5377](https://github.com/savonet/liquidsoap/pull/5377)).
+- Source composition: each source says how it takes over and hands over, instead of the `switch`, `fallback`, `rotate` or `random` it is in. See [source composition](doc/content/composition.md) ([#5077](https://github.com/savonet/liquidsoap/pull/5077)).
   - `composition_type`: `"live"` or `"file"`, detected for each source, picks its defaults. A live source cuts in; two file sources wait for the end of the track.
   - Methods set on a source, e.g. `jingles.{single = true}`:
     - `track_sensitive`: `false` lets the source cut in or be cut mid-track. Not read by `rotate` and `random`.
@@ -55,7 +55,7 @@
 
 ## Changed:
 
-- Crossfades and fades ([#5656](https://github.com/savonet/liquidsoap/pull/5656)).
+- Crossfades and fades ([#5656](https://github.com/savonet/liquidsoap/pull/5656), [#4893](https://github.com/savonet/liquidsoap/pull/4893)).
   - `cross` was rebuilt from a specification, with a single `duration`.
   - `fade.in` and `fade.out` follow their arguments; `allow_metadata_override=true` lets `liq_fade_*` metadata change them.
 - Handlers that used to run one at a time can run at the same time: a script sharing state between them may need `atomic`. See the [migration notes](doc/content/migrating.md).
@@ -92,7 +92,7 @@
   - Bindings without `let` accept patterns.
   - String interpolation accepts any expression.
   - Integers are cast to floats implicitly.
-- YAML uses `miniyaml`: integers parse as `int`; anchors and tags are rejected ([#5233](https://github.com/savonet/liquidsoap/pull/5233)).
+- YAML uses `miniyaml`: integers parse as `int`; anchors and tags are rejected ([#5386](https://github.com/savonet/liquidsoap/pull/5386)).
 - Playlist detection uses the extension, then the content ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
 - `video.tile` only tiles video ([#5704](https://github.com/savonet/liquidsoap/pull/5704)).
 - Liquidsoap requires OCaml 5.5 ([#5366](https://github.com/savonet/liquidsoap/pull/5366)).
@@ -118,7 +118,7 @@
 
 ## Fixed:
 
-- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391), [#5800](https://github.com/savonet/liquidsoap/pull/5800)):
+- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391), [#5800](https://github.com/savonet/liquidsoap/pull/5800), [#5743](https://github.com/savonet/liquidsoap/pull/5743)):
   - Output stopping when a script thread asks a source for `is_ready()`, `remaining()` or `duration()`.
   - CPU cost exponential in the depth of nested operators.
   - Unused `buffer`s and replaced `source.dynamic` sources never released.
@@ -126,6 +126,7 @@
   - Retrying a source that failed to start returning a dead source instead of the error.
   - `blank.strip`, `delay`, `smooth_add`, `insert_metadata`.
   - `input.harbor` refusing X-audiocast source clients.
+  - An unsynced clock using a whole core while none of its sources is ready.
 - Outputs ([#5567](https://github.com/savonet/liquidsoap/pull/5567), [#5547](https://github.com/savonet/liquidsoap/pull/5547), [#5580](https://github.com/savonet/liquidsoap/pull/5580), [#5263](https://github.com/savonet/liquidsoap/pull/5263), [#5264](https://github.com/savonet/liquidsoap/pull/5264), [#5117](https://github.com/savonet/liquidsoap/pull/5117), [#5293](https://github.com/savonet/liquidsoap/pull/5293), [#5728](https://github.com/savonet/liquidsoap/pull/5728)):
   - Late `output.harbor` and `output.srt` listeners getting an unreadable stream start.
   - ICY titles changing ahead of their stream position.
@@ -133,6 +134,8 @@
   - `output.icecast` fragmented writes stalling the connection.
   - Slow `output.file` and `output.external` writes blocking the clock.
   - Empty `$(title)` in file names.
+  - ID3 metadata missing from the first MPEG-TS HLS segment.
+  - Race when registering harbor endpoints and mounts.
 - FFmpeg ([#5720](https://github.com/savonet/liquidsoap/issues/5720), [#5732](https://github.com/savonet/liquidsoap/pull/5732), [#5324](https://github.com/savonet/liquidsoap/pull/5324), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5671](https://github.com/savonet/liquidsoap/pull/5671), [#5674](https://github.com/savonet/liquidsoap/pull/5674), [#5814](https://github.com/savonet/liquidsoap/pull/5814)):
   - Raw audio drifting against video at a different sample rate.
   - Memory growth with playlists of short videos.
@@ -140,7 +143,7 @@
   - Audio files with cover art skipped by sources of audio and video: a cover is metadata, no longer a video track, copied video included.
   - Filter graphs losing their tail at end of stream.
   - `video.add_text.ffmpeg` with `%` and long scrolling text.
-- Encoders and decoders ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#5322](https://github.com/savonet/liquidsoap/pull/5322), [#5701](https://github.com/savonet/liquidsoap/pull/5701), [#3010](https://github.com/savonet/liquidsoap/issues/3010), [#3584](https://github.com/savonet/liquidsoap/issues/3584), [#2013](https://github.com/savonet/liquidsoap/issues/2013), [#5732](https://github.com/savonet/liquidsoap/pull/5732)):
+- Encoders and decoders ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#5322](https://github.com/savonet/liquidsoap/pull/5322), [#5701](https://github.com/savonet/liquidsoap/pull/5701), [#3010](https://github.com/savonet/liquidsoap/issues/3010), [#3584](https://github.com/savonet/liquidsoap/issues/3584)):
   - Streams losing their last samples.
   - Incomplete file headers (WAV, FLAC, AVI, MP3).
   - `%mp3` segfault on musl.
@@ -153,11 +156,12 @@
   - `process.run` timeouts and `Bad file descriptor` errors.
   - Leftover temporary files.
   - Connection stall on Windows.
-- Video ([#3180](https://github.com/savonet/liquidsoap/issues/3180), [#3606](https://github.com/savonet/liquidsoap/issues/3606), [#3197](https://github.com/savonet/liquidsoap/issues/3197), [#5636](https://github.com/savonet/liquidsoap/pull/5636)):
+- Video ([#3180](https://github.com/savonet/liquidsoap/issues/3180), [#3606](https://github.com/savonet/liquidsoap/issues/3606), [#3197](https://github.com/savonet/liquidsoap/issues/3197), [#5636](https://github.com/savonet/liquidsoap/pull/5636), [#5732](https://github.com/savonet/liquidsoap/pull/5732)):
   - `video.fade.in` and `video.fade.out` showing no fade.
   - `video.tile` scaling its first track.
   - Image requests ignoring their `x`/`y` metadata.
   - Video-only generators crashing with an audio output.
+  - PNG images with transparency failing to load with SDL.
 - Language ([#5641](https://github.com/savonet/liquidsoap/pull/5641), [#5284](https://github.com/savonet/liquidsoap/issues/5284), [#5601](https://github.com/savonet/liquidsoap/pull/5601), [#5711](https://github.com/savonet/liquidsoap/pull/5711), [#5534](https://github.com/savonet/liquidsoap/pull/5534), [#5368](https://github.com/savonet/liquidsoap/pull/5368)):
   - Internal errors can be caught by scripts.
   - Invalid UTF-8 swallowing the characters that follow.
