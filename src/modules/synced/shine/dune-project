@@ -17,6 +17,7 @@
   "shine is a super fast mp3 encoding library implemented in fixed-point arithmetic.")
  (allow_empty)
  (depends
+  (ocaml (>= 4.12))
   conf-shine
   conf-pkg-config
   dune

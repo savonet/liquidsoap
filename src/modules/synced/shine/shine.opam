@@ -10,6 +10,7 @@ license: "GPL-2.0-or-later"
 homepage: "https://github.com/savonet/ocaml-shine"
 bug-reports: "https://github.com/savonet/ocaml-shine/issues"
 depends: [
+  "ocaml" {>= "4.12"}
   "conf-shine"
   "conf-pkg-config"
   "dune" {>= "3.23"}
