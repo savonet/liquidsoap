@@ -65,7 +65,7 @@ thread.when(
               label="cron",
               "Executing cron.tab entry #{cron} (id: #{id})"
             )
-            thread.run(fast=false, handler)
+            thread.run(handler)
           end
         end,
       cron.tab()

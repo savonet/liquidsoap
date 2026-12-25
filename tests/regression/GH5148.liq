@@ -25,7 +25,7 @@ def f() =
     0.001
   end
 
-  thread.run.recurrent(fast=true, delay=0.5, hammer)
+  thread.run.recurrent(delay=0.5, hammer)
 end
 
 test.check(f)

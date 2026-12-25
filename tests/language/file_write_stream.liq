@@ -68,7 +68,7 @@ def concurrent(dir) =
     then
       test.equal(file.exists(target), false)
       for _ = 1 to threads do
-        thread.run.recurrent(fast=false, delay=0., on_error=null, closer)
+        thread.run.recurrent(delay=0., on_error=null, closer)
 
       end
       closers_started := true
@@ -85,10 +85,10 @@ def concurrent(dir) =
   end
 
   for index = 0 to threads - 1 do
-    thread.run.recurrent(fast=false, delay=0., on_error=null, writer(index))
+    thread.run.recurrent(delay=0., on_error=null, writer(index))
 
   end
-  thread.run.recurrent(fast=true, delay=0., on_error=null, check)
+  thread.run.recurrent(delay=0., on_error=null, check)
 end
 
 def f() =
