@@ -131,7 +131,7 @@ o.on_stop(synchronous=true, on_stop)
 
 ### Keeping deprecated APIs while porting
 
-[deprecations.liq](https://github.com/savonet/liquidsoap/blob/main/doc/content/liq/deprecations.liq) brings back the removed deprecated functions and the `on_start`, `on_stop`, `on_connect`, `on_disconnect`, `on_error`, `on_reopen` and `on_socket` operator arguments. Copy it next to your script and include it:
+[deprecations.liq](https://github.com/savonet/liquidsoap/blob/main/doc/content/liq/deprecations.liq) brings back the removed deprecated functions and the `on_start`, `on_stop`, `on_connect`, `on_disconnect`, `on_error`, `on_reopen` and `on_socket` operator arguments, and the `fast` argument of `thread.run` and `thread.run.recurrent`. Copy it next to your script and include it:
 
 ```liquidsoap
 %include "deprecations.liq"
@@ -360,7 +360,7 @@ See [sharing state between tasks](./scheduling.md#sharing-state-between-tasks) f
 
 `settings.scheduler.generic_queues`, `settings.scheduler.fast_queues` and `settings.scheduler.non_blocking_queues` are deprecated: the scheduler sizes itself from its workload, up to `settings.scheduler.domains` domains. They only configure the legacy scheduler, and setting them without it logs a warning. `settings.scheduler.blocking_tasks` caps how many slow tasks run at once.
 
-The `fast` argument of `thread.run` and `thread.run.recurrent` is removed: every task runs on a thread of the scheduler, whether it returns quickly or not. Remove it from the calls in your script.
+The `fast` argument of `thread.run` and `thread.run.recurrent` is removed: every task runs on a thread of the scheduler, whether it returns quickly or not. Remove it from the calls in your script, or include [deprecations.liq](#keeping-deprecated-apis-while-porting) while porting.
 
 If concurrent execution breaks a script and it cannot be fixed right away, `settings.scheduler.legacy := true` brings back the previous behavior, threads and queues included. It is a fail-safe and will be removed in a later version.
 

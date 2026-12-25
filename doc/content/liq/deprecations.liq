@@ -70,10 +70,45 @@ def playlist.safe(
   )
 end
 
+def deprecated.fast(name, (fast:bool?)) =
+  if
+    null.defined(fast)
+  then
+    log.severe(
+      label="lang.deprecated",
+      "WARNING: the \"fast\" argument of \"#{name}\" was removed in Liquidsoap \
+       2.5.0: every task runs on a thread of the scheduler."
+    )
+  end
+end
+
+# Deprecated: every task runs on a thread of the scheduler.
+def replaces thread.run(
+  ~fast=null,
+  ~delay=0.,
+  ~on_error=null,
+  ~every=null,
+  ~domain=null,
+  f
+) =
+  deprecated.fast("thread.run", fast)
+  thread.run(delay=delay, on_error=on_error, every=every, domain=domain, f)
+end
+
+# Deprecated: every task runs on a thread of the scheduler.
+def replaces thread.run.recurrent(
+  ~fast=null,
+  %argsof(thread.run.recurrent),
+  f
+) =
+  deprecated.fast("thread.run.recurrent", fast)
+  thread.run.recurrent(%argsof(thread.run.recurrent), f)
+end
+
 # Deprecated: this function has been replaced by `thread.run.recurrent`.
-def add_timeout(delay, f) =
+def add_timeout(~fast=null, delay, f) =
   deprecated("add_timeout", "thread.run.recurrent")
-  thread.run.recurrent(delay=delay, f)
+  thread.run.recurrent(fast=fast, delay=delay, f)
 end
 
 # Deprecated: this function has been replaced by `thread.when`.
