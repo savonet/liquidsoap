@@ -22,7 +22,7 @@ def worker() =
   ref.incr(done_count)
 end
 
-for _ = 1 to workers do thread.run(fast=true, worker)  end
+for _ = 1 to workers do thread.run(worker)  end
 
 def check() =
   if

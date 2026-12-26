@@ -1,6 +1,5 @@
 # Run a function in a separate thread.
 # @category Programming
-# @param ~fast Whether the thread is supposed to return quickly or not. Typically, blocking tasks (e.g. fetching data over the internet) should not be considered to be fast. When set to `false` its priority will be lowered below that of request resolutions and fast timeouts.
 # @param ~delay Delay (in seconds) after which the thread should be launched.
 # @param ~every How often (in seconds) the thread should be run. If negative or `null`, run once.
 # @param ~domain Domain to run on, as reported by `runtime.domain()`. Every rerun stays there.
@@ -8,7 +7,6 @@
 #                  all raised errors are silenced unless re-raised by the callback.
 # @param f Function to execute.
 def replaces thread.run(
-  ~fast=true,
   ~delay=0.,
   ~on_error=null,
   ~every=null,
@@ -33,13 +31,7 @@ def replaces thread.run(
       on_error
     )
 
-  thread.run.recurrent(
-    fast=fast,
-    delay=delay,
-    on_error=on_error,
-    domain=domain,
-    f
-  )
+  thread.run.recurrent(delay=delay, on_error=on_error, domain=domain, f)
 end
 
 # Unless told not to, we want to batch thread.when calls when the getter is a fixed
@@ -91,7 +83,7 @@ def thread.when.add_to_batch(~every, check) =
 
       every
     end
-    thread.run.recurrent(fast=true, delay=0., on_error=null, check_tasks)
+    thread.run.recurrent(delay=0., on_error=null, check_tasks)
     thread.when.batches := [(every, tasks), ...current_batches]
   end
 end
@@ -159,7 +151,7 @@ def thread.when(
   then
     thread.when.add_to_batch(every=getter.get(every), fun () -> ignore(check()))
   else
-    thread.run.recurrent(fast=fast, delay=0., on_error=on_error, check)
+    thread.run.recurrent(delay=0., on_error=on_error, check)
   end
 end
 

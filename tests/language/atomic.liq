@@ -27,10 +27,7 @@ def once_guard() =
     (-1.)
   end
 
-  for _ = 1 to 6 do
-    thread.run.recurrent(fast=true, delay=0., on_error=null, init)
-
-  end
+  for _ = 1 to 6 do thread.run.recurrent(delay=0., on_error=null, init)  end
 
   def check() =
     if
@@ -44,7 +41,7 @@ def once_guard() =
       0.
     end
   end
-  thread.run.recurrent(fast=true, delay=0., on_error=null, check)
+  thread.run.recurrent(delay=0., on_error=null, check)
 end
 
 # A thread holding one lock must not keep a section on another lock out.
@@ -91,9 +88,9 @@ def independent_locks() =
     end
   end
 
-  thread.run.recurrent(fast=false, delay=0., on_error=null, holder)
-  thread.run.recurrent(fast=false, delay=0., on_error=null, enter)
-  thread.run.recurrent(fast=true, delay=0., on_error=null, check)
+  thread.run.recurrent(delay=0., on_error=null, holder)
+  thread.run.recurrent(delay=0., on_error=null, enter)
+  thread.run.recurrent(delay=0., on_error=null, check)
 end
 
 # Two writers keep `a` and `b` equal; a reader that ever sees them apart proves
@@ -134,9 +131,9 @@ def concurrent(~lock, next) =
     end
   end
 
-  thread.run.recurrent(fast=true, delay=0., on_error=null, bump)
-  thread.run.recurrent(fast=true, delay=0., on_error=null, bump)
-  thread.run.recurrent(fast=true, delay=0., on_error=null, check)
+  thread.run.recurrent(delay=0., on_error=null, bump)
+  thread.run.recurrent(delay=0., on_error=null, bump)
+  thread.run.recurrent(delay=0., on_error=null, check)
 end
 
 def f() =
