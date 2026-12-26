@@ -694,6 +694,9 @@ let () =
         flush_all ();
         exit 1);
 
+      (* Loading the script leaves tens of megabytes of garbage. *)
+      Utils.release_memory ();
+
       check_directories ();
       start_log ();
 

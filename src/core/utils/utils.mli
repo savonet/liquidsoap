@@ -166,6 +166,11 @@ val id3v2_of_metadata :
     not depend on the environment. *)
 external force_locale : string -> unit = "liquidsoap_set_locale"
 
+(** Collect all garbage and give the freed memory back to the system, where the
+    C library allows it. Stops all domains: call it only when nothing streams.
+*)
+val release_memory : unit -> unit
+
 val name_of_sockaddr :
   ?rev_dns:bool -> ?show_port:bool -> Unix.sockaddr -> string
 

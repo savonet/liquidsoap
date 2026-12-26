@@ -101,6 +101,11 @@ end
 
 (* Force locale *)
 external force_locale : string -> unit = "liquidsoap_set_locale"
+external malloc_trim : unit -> unit = "liquidsoap_malloc_trim"
+
+let release_memory () =
+  Gc.full_major ();
+  malloc_trim ()
 
 let buflen = try int_of_string (Sys.getenv "LIQ_BUFLEN") with _ -> 1024
 let () = force_locale "C"

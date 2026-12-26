@@ -19,9 +19,13 @@
 #include <caml/misc.h>
 #include <caml/mlvalues.h>
 #include <caml/osdeps.h>
+#include <caml/threads.h>
 #include <caml/unixsupport.h>
 #include <errno.h>
 #include <locale.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <stddef.h>
 #include <stdio.h>
 #include <time.h>
@@ -107,6 +111,18 @@ CAMLprim value liquidsoap_set_current_thread_name(value _name) {
   }
 #endif
   pthread_setname_np(pthread_self(), str);
+#endif
+  CAMLreturn(Val_unit);
+}
+
+/* glibc keeps freed memory for later allocations. Other C libraries have no
+   equivalent call. */
+CAMLprim value liquidsoap_malloc_trim(value _unit) {
+  CAMLparam1(_unit);
+#ifdef __GLIBC__
+  caml_release_runtime_system();
+  malloc_trim(0);
+  caml_acquire_runtime_system();
 #endif
   CAMLreturn(Val_unit);
 }
