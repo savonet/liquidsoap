@@ -437,7 +437,7 @@ fires for every mount the pattern matches ([§5](#5-mount)).
 | `relay`                                          | future work     | [future-work.md](future-work.md).                             |
 | `directory`, `yp-directory`                      | not implemented | YP directory registration ([future-work.md](future-work.md)). |
 | `security`                                       | incompatible    | `chroot` and user change belong to the service manager.       |
-| `master` and the KH master/slave elements (§3.2) | future work     | [future-work.md](future-work.md).                             |
+| `master` and the KH load sharing elements (§3.2) | future work     | [future-work.md](future-work.md).                             |
 | `postroll` (RSAS)                                | future work     | [future-work.md](future-work.md).                             |
 
 ## 11. Rules that depend on `compatibility`

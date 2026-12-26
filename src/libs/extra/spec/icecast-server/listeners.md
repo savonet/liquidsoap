@@ -212,7 +212,7 @@ admission. A limit is reached when the count is at or above it; an unset
 - Admissions in progress are not counted; that is the concurrency allowance
   of [§1](#1-the-admission-pipeline).
 - `max_clients` is checked before the decision, so an `exempt` listener
-  cannot skip it. Icecast-KH checks it the same way; its slave
+  cannot skip it. Icecast-KH checks it the same way; its relay
   exemption skips the mount's limit only.
 - A listener whose decision set `exempt` skips `max_listeners` and
   `fallback_when_full`, and is still subject to `max_clients`. The exemption is

@@ -324,7 +324,7 @@ In a `<mount>`, `mount-name`, `username`, `password`, `max-listeners`, `burst-si
 
 A path takes the `type="normal"` mount of that name, completed field by field with the first `type="default"` mount whose `mount-name` pattern matches, or that has none. Under `"kh"`, every `mount-name` is a pattern: an exact name wins, then the lowest `priority`, then file order. `<authentication type="url">` becomes URL authentication with the same options, including `mount_add`, `mount_remove` and `stream_auth`. `type="htpasswd"` becomes the htpasswd decision, and `allow_duplicate_users` set to `0` or `connections-per-user` limits each user's listeners. Access lists come first in every mount's decision, then authentication, then the `intro` and the `preroll`.
 
-`fallback-override` is accepted and changes nothing: listeners always come back to the mount's own source. Directory listings (YP), relays and master/slave setups, `fileserve`, `alias` and `security` are not available and warn.
+`fallback-override` is accepted and changes nothing: listeners always come back to the mount's own source. Directory listings (YP), relays, `fileserve`, `alias` and `security` are not available and warn.
 
 ## A complete example
 

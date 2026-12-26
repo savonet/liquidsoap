@@ -132,11 +132,12 @@ served in place with a single authentication, where the server now redirects
 listener record's `id`, the admin handlers. Blocker: listeners belong to one
 harbor output; they cannot move to another.
 
-**Master and slave (KH).** A master redirects listeners to slaves to offload
-streaming, and slaves relay the master's mounts. Building blocks: relays, the
-redirect outcome of the listener decision ([listeners.md](listeners.md)).
-Blocker: the relay protocol between master and slave (a stream list, a
-credential exchange) and a load measure per slave.
+**Load sharing between servers (KH).** A main server redirects listeners to its
+relays to offload streaming, and the relays carry its mounts. Building blocks:
+relays, the redirect outcome of the listener decision
+([listeners.md](listeners.md)). Blocker: the protocol between the main server
+and its relays (a stream list, a credential exchange) and a load measure per
+relay.
 
 ## Liquidsoap-only enhancements
 
