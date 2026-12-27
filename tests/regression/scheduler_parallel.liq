@@ -14,7 +14,7 @@ def worker(_) =
     if arrived() >= n then atomic({ref.incr(met)}) end
   end
 
-  thread.run(fast=false, run)
+  thread.run(run)
 end
 
 for i = 0 to n - 1 do worker(i)  end

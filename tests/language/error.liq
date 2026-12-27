@@ -71,7 +71,7 @@ def f() =
     )
 
   test.equal(r/error.liq, line 60 char 4 - line 65 char 7/.test(pos), true)
-  test.equal(r/thread.liq, line 21, char 11-14/.test(pos), true)
+  test.equal(r/thread.liq, line 19, char 11-14/.test(pos), true)
   e' = error.register("bla")
   test.equal(false, (e == e'))
 

@@ -18,7 +18,7 @@ def worker(i) =
     list.nth(ends, i) := time()
   end
 
-  thread.run(fast=false, run)
+  thread.run(run)
 end
 
 for i = 0 to n - 1 do worker(i)  end

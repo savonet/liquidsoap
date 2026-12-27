@@ -40,12 +40,6 @@ let _ =
 let _ =
   Lang.add_builtin ~base:thread_run "recurrent" ~category:`Programming
     [
-      ( "fast",
-        Lang.bool_t,
-        Some (Lang.bool true),
-        Some
-          "Kept for compatibility: every task runs on a thread of the \
-           scheduler, whether it returns quickly or not." );
       ( "delay",
         Lang.float_t,
         Some (Lang.float 0.),
