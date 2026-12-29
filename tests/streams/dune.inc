@@ -3608,6 +3608,37 @@
    stretch-track-boundary.liq)))
 
 (rule
+ (alias test_stretch-video)
+ (package liquidsoap)
+ (deps
+  stretch-video.liq
+  ./file1.mp3
+  ./file2.mp3
+  ./file3.mp3
+  ./jingle1.mp3
+  ./jingle2.mp3
+  ./jingle3.mp3
+  ./file1.png
+  ./file2.png
+  ./jingles
+  ./playlist
+  ./huge_playlist
+  ./replaygain_track_gain.mp3
+  ./r128_track_gain.mp3
+  ./replaygain_r128_track_gain.mp3
+  ./replaygain_track_gain.opus
+  ./r128_track_gain.opus
+  ./replaygain_r128_track_gain.opus
+  ./without_replaygain_track_gain.mp3
+  ../media/test-subtitle.srt
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} stretch-video.liq liquidsoap stretch-video.liq)))
+
+(rule
  (alias test_test_ffmpeg_on_subitles)
  (package liquidsoap)
  (deps
@@ -3888,6 +3919,7 @@
   (alias test_stretch-clock-propagation)
   (alias test_stretch-ratio-back-to-one)
   (alias test_stretch-track-boundary)
+  (alias test_stretch-video)
   (alias test_test_ffmpeg_on_subitles)
   (alias test_test_on_subtitle)
   (alias test_test_subtitles_insert)

@@ -107,6 +107,15 @@ Its former `weights` go on each audio track, e.g.
 `list.mapi(fun (i, s) -> source.tracks(s).audio.{weight=list.nth(weights, i)}, sources)`,
 and `normalize` and `power` go to `track.audio.add`.
 
+### `stretch` keeps video and other audio tracks
+
+`stretch` used to drop the video and any extra audio track of its source. It now
+keeps them, in sync with the audio. When the source also feeds a video output, an
+audio-only output of `stretch` needs `source.drop.video`, as described above.
+
+Extra audio tracks must be PCM and video must be `yuv420p`. Drop or convert
+`ffmpeg.copy`, `ffmpeg.audio.raw` and `ffmpeg.video.raw` tracks first.
+
 ### Deprecated functions removed
 
 All functions deprecated up to 2.4.x are removed, along with `fallback.skip`, the settings `set("key", value)`/`get("key")` functions and `json.parse(default=...)`. Run `liquidsoap --list-deprecated-functions-md` with 2.4.x to list them with their replacements. The usual replacements:
