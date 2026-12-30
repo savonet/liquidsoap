@@ -361,6 +361,8 @@ operators take these parameters:
 - `max_buffer`: Maximum duration of buffered data, in seconds. Defaults to `5.`.
 - `format`: Force a specific input format. The format is autodetected when this is `null`, the default.
 - `self_sync`: Let the source control its own timing. Defaults to `false` for `input.ffmpeg`. For `input.http`, the default `null` enables it when the remote server is an icecast or shoutcast server.
+- `icy_metadata`: Request ICY metadata, for `input.http` only. Defaults to `true`.
+- `seekable`: Seek in the URL when the server supports it, for `input.http` only. Defaults to `false`, for live streams. Set it to `true` for a remote file that needs it, such as an MP4 file with its index at the end.
 
 `input.http` also takes a `timeout` for the connection, `10.` by default, and a
 `user_agent`. Connection events are available with the source's

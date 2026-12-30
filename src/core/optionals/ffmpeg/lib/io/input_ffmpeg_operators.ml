@@ -276,13 +276,30 @@ let _ =
           Lang.string_t,
           Some (Lang.string Liq_http.user_agent),
           Some "User agent." );
+        ( "icy_metadata",
+          Lang.bool_t,
+          Some (Lang.bool true),
+          Some "Request ICY metadata from the server." );
+        ( "seekable",
+          Lang.bool_t,
+          Some (Lang.bool false),
+          Some
+            "Seek in the URL when the server supports it. For remote files \
+             only: some servers send corrupted live streams when asked for \
+             both seeking and ICY metadata." );
       ])
     (fun p ->
       let timeout = Lang.to_float (List.assoc "timeout" p) in
       let user_agent = Lang.to_string (List.assoc "user_agent" p) in
       let self_sync = Lang.to_getter (List.assoc "self_sync" p) in
+      let icy_metadata = Lang.to_bool (List.assoc "icy_metadata" p) in
+      let seekable = Lang.to_bool (List.assoc "seekable" p) in
       create p ~kind:(fun options ->
-          Hashtbl.replace options "icy" (`Int 1);
+          Hashtbl.replace options "icy" (`Int (if icy_metadata then 1 else 0));
+          (* FFmpeg sends [Range: bytes=0-] unless [seekable] is 0. Icecast
+             2.4.0-kh23 misplaces its ICY metadata when asked for both, which
+             corrupts the audio. *)
+          Hashtbl.replace options "seekable" (`Int (if seekable then -1 else 0));
           Hashtbl.replace options "user_agent" (`String user_agent);
           Hashtbl.replace options "rw_timeout"
             (`Int64 (Int64.of_float (timeout *. 1_000_000.)));

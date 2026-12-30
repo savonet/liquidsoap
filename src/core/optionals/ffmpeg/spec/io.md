@@ -100,12 +100,16 @@ input.http : (?id : string?, ?debug : bool, ?deduplicate_metadata : bool,
 | unlabeled               | `{string}`          | required                     | URL getter, read once per connection attempt and by the URL check of §2.3.                                                   |
 | `timeout`               | `float` (seconds)   | `10.0`                       | Longest a single blocking read may last on an input that is not listening (§3); `input.http` also passes it as `rw_timeout`. |
 | `user_agent`            | `string`            | Liquidsoap's HTTP user agent | `input.http` only.                                                                                                           |
+| `icy_metadata`          | `bool`              | `true`                       | `input.http` only: request ICY metadata (§8).                                                                                |
+| `seekable`              | `bool`              | `false`                      | `input.http` only: seek when the server supports it (§8).                                                                    |
 
 Option tables: the three `*_args` lists are folded, in the order int, float,
 string, into one name→value table; a later entry with the same name replaces
-an earlier one. `input.http` then forces three entries, replacing any user
-value of the same name: `icy` = int `1`, `user_agent` = string, `rw_timeout`
-= int64 `timeout × 1 000 000` (microseconds, truncated toward zero). Each
+an earlier one. `input.http` then forces four entries, replacing any user
+value of the same name: `icy` = int `1` when `icy_metadata`, else `0`,
+`user_agent` = string, `rw_timeout` = int64 `timeout × 1 000 000`
+(microseconds, truncated toward zero), `seekable` = int `-1` (FFmpeg detects
+it) when `seekable`, else `0`. Each
 open adds `tls_verify` as [common.md §13](common.md#13-tls-server-verification)
 states.
 
@@ -743,6 +747,10 @@ stream, a capture device); `video.testsrc.ffmpeg` (a generator) and
   does not match is skipped. A failure to read the option is an item fault:
   logged as a warning (example: `Error while fetching icy headers: <error>`),
   it yields `[]` and the connection continues.
+- `seekable` defaults to `false`: FFmpeg then sends no `Range` header and the
+  input cannot seek. Reason: `input.http` is for live streams, and Icecast
+  2.4.0-kh23 misplaces its ICY metadata when it gets both headers, which
+  corrupts the audio.
 - `is_icy` is "the list is non-empty", set at each connection.
 - `self_sync`: the user value when not null. When null: the generic sync
   source when `is_icy`, else none (§7). ICY detection never makes the input
