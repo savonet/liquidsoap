@@ -191,7 +191,7 @@ o.on_disconnect(fun (listener) -> log("#{listener.ip} disconnected"))
 
 ### `input.http` does not seek by default
 
-`input.http` now opens its URL as a live stream. Most remote files still play, but some need seeking, such as an MP4 file with its index at the end. Pass `seekable=true` for those:
+`input.http` now opens its URL as a live stream. Most remote files still play, but some need seeking, such as an MP4 file with its index at the end. FFmpeg's `reconnect` option also needs it to resume a file where the connection dropped. Pass `seekable=true` for those:
 
 ```liquidsoap
 s = input.http(seekable=true, "https://example.com/show.mp4")
