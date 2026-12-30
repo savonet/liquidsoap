@@ -1,3 +1,8 @@
+# 0.2.4 (unreleased)
+
+- Always use the bundled `ladspa.h`: no system package is needed to build.
+- Fix build on Windows.
+
 # 0.2.3 (2026-12-24)
 
 - Remove LGPL linking exception (#3).

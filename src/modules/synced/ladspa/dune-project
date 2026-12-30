@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 0.2.3)
+(version 0.2.4)
 (name ladspa)
 (source (github savonet/ocaml-ladspa))
 (license LGPL-2.1-or-later)
@@ -15,7 +15,5 @@
  (synopsis "Bindings for the LADSPA API which provides audio effects")
  (allow_empty)
  (depends
-  dune-configurator
-  (ocaml (>= 4.14))
-  conf-ladspa)
+  (ocaml (>= 4.14)))
 )

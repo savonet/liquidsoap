@@ -28,19 +28,29 @@
 #include <caml/threads.h>
 
 #include <assert.h>
-#include <dlfcn.h>
 #include <math.h>
 #include <stdio.h>
 
-#include "ocaml_ladspa.h"
+#ifdef _WIN32
+#include <windows.h>
 
-#include "ocaml_ladspa_config.h"
+#define RTLD_LAZY 0
 
-#ifdef HAS_LADSPA
-#include <ladspa.h>
+static void *dlopen(const char *filename, int flags) {
+  (void)flags;
+  return (void *)LoadLibraryA(filename);
+}
+
+static void *dlsym(void *handle, const char *symbol) {
+  return (void *)GetProcAddress((HMODULE)handle, symbol);
+}
+
+static void dlclose(void *handle) { FreeLibrary((HMODULE)handle); }
 #else
-#include "ladspa.h"
+#include <dlfcn.h>
 #endif
+
+#include "ocaml_ladspa.h"
 
 #define Descr_val(v) (*(void **)Data_abstract_val(v))
 
@@ -74,7 +84,7 @@ CAMLprim value ocaml_ladspa_open(value fname) {
   ladspa_descriptor =
       (LADSPA_Descriptor_Function)dlsym((void *)handle, "ladspa_descriptor");
 
-  if (dlerror() != NULL || !ladspa_descriptor) {
+  if (!ladspa_descriptor) {
     dlclose(handle);
     caml_raise_constant(*caml_named_value("ocaml_ladspa_exn_not_a_plugin"));
   }
