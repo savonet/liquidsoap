@@ -562,7 +562,7 @@ CAMLprim value caml_mm_audio_copy_to_int16_ba(value _src, value _ofs,
   long i;
 
   for (i = 0; i < len; i++) {
-    dst[i] = Double_field(_src, i + ofs) * INT16_MAX;
+    dst[i] = s16_clip(Double_field(_src, i + ofs));
   }
   CAMLreturn(Val_unit);
 }

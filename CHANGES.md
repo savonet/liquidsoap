@@ -144,8 +144,9 @@
   - Audio files with cover art skipped by sources of audio and video: a cover is metadata, no longer a video track, copied video included.
   - Filter graphs losing their tail at end of stream.
   - `video.add_text.ffmpeg` with `%` and long scrolling text.
-- Encoders and decoders ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#5322](https://github.com/savonet/liquidsoap/pull/5322), [#5701](https://github.com/savonet/liquidsoap/pull/5701), [#3010](https://github.com/savonet/liquidsoap/issues/3010), [#3584](https://github.com/savonet/liquidsoap/issues/3584)):
+- Encoders and decoders ([#5728](https://github.com/savonet/liquidsoap/pull/5728), [#5322](https://github.com/savonet/liquidsoap/pull/5322), [#5701](https://github.com/savonet/liquidsoap/pull/5701), [#3010](https://github.com/savonet/liquidsoap/issues/3010), [#3584](https://github.com/savonet/liquidsoap/issues/3584), [#5830](https://github.com/savonet/liquidsoap/issues/5830)):
   - Streams losing their last samples.
+  - Loud `pcm_s16` audio crackling instead of being clipped.
   - Incomplete file headers (WAV, FLAC, AVI, MP3).
   - `%mp3` segfault on musl.
   - Wrong Opus pre-skip.

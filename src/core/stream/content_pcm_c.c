@@ -1,5 +1,16 @@
 #include <caml/bigarray.h>
 #include <caml/memory.h>
+#include <stdint.h>
+
+static inline int16_t clip_s16(double s) {
+  if (s < INT16_MIN)
+    return INT16_MIN;
+
+  if (s > INT16_MAX)
+    return INT16_MAX;
+
+  return s;
+}
 
 CAMLprim value liquidsoap_amplify_s16_ba(value _src, value _factor) {
   CAMLparam2(_src, _factor);
@@ -9,7 +20,7 @@ CAMLprim value liquidsoap_amplify_s16_ba(value _src, value _factor) {
   int i;
 
   for (i = 0; i < len; i++) {
-    data[i] *= factor;
+    data[i] = clip_s16(data[i] * factor);
   }
 
   CAMLreturn(Val_unit);

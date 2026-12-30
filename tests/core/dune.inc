@@ -89,6 +89,36 @@
   (run %{child_support_test})))
 
 (executable
+ (name content_pcm_s16_clip_test)
+ (modules content_pcm_s16_clip_test)
+ (libraries
+  liquidsoap_core
+  liquidsoap_builtins
+  liquidsoap_optionals
+  liquidsoap_encoder_formats
+  liquidsoap_ffmpeg
+  ffmpeg-avutil
+  ffmpeg-avcodec
+  mm
+  mm.base
+  mm.audio
+  mm.video
+  mm.image
+  dtools
+  duppy
+  duppy.stdlib_utils
+  threads.posix
+  unix))
+
+(rule
+ (alias content_pcm_s16_clip_test)
+ (package liquidsoap)
+ (deps
+  (:content_pcm_s16_clip_test content_pcm_s16_clip_test.exe))
+ (action
+  (run %{content_pcm_s16_clip_test})))
+
+(executable
  (name content_test)
  (modules content_test)
  (libraries
@@ -1452,6 +1482,7 @@
   (alias binary_strings_test)
   (alias cached_self_sync_test)
   (alias child_support_test)
+  (alias content_pcm_s16_clip_test)
   (alias content_test)
   (alias decoder_test)
   (alias doc_cleared_test)
