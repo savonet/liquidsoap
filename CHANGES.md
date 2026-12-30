@@ -97,6 +97,7 @@
 - Playlist detection uses the extension, then the content ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
 - `video.tile` only tiles video ([#5704](https://github.com/savonet/liquidsoap/pull/5704)).
 - Liquidsoap requires OCaml 5.5 ([#5366](https://github.com/savonet/liquidsoap/pull/5366)).
+- `input.http` opens URLs as live streams: `seekable=true` allows seeking, for remote files, and `icy_metadata=false` stops requesting ICY metadata ([#5826](https://github.com/savonet/liquidsoap/issues/5826)).
 - Smaller changes:
   - `ffmpeg:`, `youtube-dl:`, `s3:`, `polly:` and the other protocols running an external program use no shell: their `path` settings name one program, not a command line ([#5803](https://github.com/savonet/liquidsoap/pull/5803)).
   - `output.file` fails on `on_close` errors ([#4879](https://github.com/savonet/liquidsoap/pull/4879)).

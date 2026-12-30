@@ -189,6 +189,14 @@ o.on_disconnect(fun (listener) -> log("#{listener.ip} disconnected"))
 - `%audio.raw` and `%video.raw` take the parameters they do not set from the first frame: a mono input stays mono unless `channels=2` is given.
 - Unused or unknown `%ffmpeg` and inline encoder options are errors, raised when the script is evaluated.
 
+### `input.http` does not seek by default
+
+`input.http` now opens its URL as a live stream. Most remote files still play, but some need seeking, such as an MP4 file with its index at the end. Pass `seekable=true` for those:
+
+```liquidsoap
+s = input.http(seekable=true, "https://example.com/show.mp4")
+```
+
 ### Crossfade simplification
 
 The `cross` and `crossfade` operators have been simplified. The separate `start_duration` and `end_duration` parameters have been replaced by a single unified `duration` parameter. The crossfade now buffers the same duration from both ending and starting tracks.

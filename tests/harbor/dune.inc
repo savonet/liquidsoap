@@ -59,6 +59,23 @@
   (run %{run_test} harbor_icy_port.liq liquidsoap harbor_icy_port.liq)))
 
 (rule
+ (alias test_harbor_input_http_headers)
+ (package liquidsoap)
+ (deps
+  harbor_input_http_headers.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   harbor_input_http_headers.liq
+   liquidsoap
+   harbor_input_http_headers.liq)))
+
+(rule
  (alias test_harbor_output_accept)
  (package liquidsoap)
  (deps
@@ -853,6 +870,7 @@
   (alias test_harbor_http_query_string)
   (alias test_harbor_http_remove)
   (alias test_harbor_icy_port)
+  (alias test_harbor_input_http_headers)
   (alias test_harbor_output_accept)
   (alias test_harbor_output_auth)
   (alias test_harbor_output_burst)
