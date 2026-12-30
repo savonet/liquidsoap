@@ -12,7 +12,6 @@ Please read the COPYING file before using this software.
 ## Prerequisites
 
 - OCaml >= 4.14
-- ladspa.h header (e.g. `apt install ladspa-sdk` or `brew install ladspa-sdk`)
 - dune >= 3.23
 
 ## Installation
