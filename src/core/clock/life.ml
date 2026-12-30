@@ -177,13 +177,29 @@ let report_failure c failure =
     quietly c "reporting a failure" (fun () ->
         (Atomic.get failure_policy) (handle c) failure)
 
-(* Takes a stopping clock to stopped: outputs sleep, sources return to pending,
-   sub-clocks stop, and a failure is reported. *)
+(* A stop can land between two ticks of a passive clock, after its reader opened
+   a cycle on its sources: they close it here, or would find it still open in
+   the next run and deliver nothing. No run follows a global stop. *)
+let close_tick c st =
+  let run callbacks =
+    List.iter
+      (quietly c "closing a tick")
+      (List.rev (Atomic.exchange callbacks []))
+  in
+  if not (Atomic.get global_stop) then begin
+    run st.after_segment;
+    Atomic.set st.sync_changed false;
+    run st.after_tick
+  end
+
+(* Takes a stopping clock to stopped: its tick is closed, outputs sleep, sources
+   return to pending, sub-clocks stop, and a failure is reported. *)
 let rec wind_down c =
   Transition.run (fun () ->
       match lifecycle c with
         | `Stopping (st, reason) -> (
             let subs = Atomic.get c.subs in
+            close_tick c st;
             List.iter
               (fun o -> quietly c "putting an output to sleep" o.sleep)
               (Atomic.get st.outputs);
