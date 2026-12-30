@@ -230,6 +230,27 @@ let muxer_operator p =
   Typing.(s#frame_type <: Lang.frame_t base_frame_t target_fields);
   s
 
+(* Muxes tracks each made by its own operator, for source operators applying
+   track operators. Metadata and track marks are those of the first one. *)
+let mux_tracks tracks =
+  let timed =
+    match tracks with
+      | [] -> []
+      | (_, source) :: _ ->
+          [(Frame.Fields.metadata, source); (Frame.Fields.track_marks, source)]
+  in
+  let methods =
+    List.map
+      (fun (field, source) ->
+        (Frame.Fields.string_of_field field, Lang.track (field, source)))
+      (timed @ tracks)
+  in
+  let s = muxer_operator [("", Lang.meth Lang.unit methods)] in
+  List.iter
+    (fun (_, source) -> Unifier.(source#stack_unifier <-- s#stack_unifier))
+    tracks;
+  s
+
 let source =
   let frame_t = Lang.univ_t ~constraints:[Format_type.muxed_tracks] () in
   let tracks_t =

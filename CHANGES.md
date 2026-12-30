@@ -96,6 +96,7 @@
 - YAML uses `miniyaml`: integers parse as `int`; anchors and tags are rejected ([#5386](https://github.com/savonet/liquidsoap/pull/5386)).
 - Playlist detection uses the extension, then the content ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
 - `video.tile` only tiles video ([#5704](https://github.com/savonet/liquidsoap/pull/5704)).
+- `stretch` keeps all the tracks of its source, in sync; `track.video.stretch` stretches a single video track.
 - Liquidsoap requires OCaml 5.5 ([#5366](https://github.com/savonet/liquidsoap/pull/5366)).
 - Smaller changes:
   - `ffmpeg:`, `youtube-dl:`, `s3:`, `polly:` and the other protocols running an external program use no shell: their `path` settings name one program, not a command line ([#5803](https://github.com/savonet/liquidsoap/pull/5803)).

@@ -132,3 +132,45 @@ let _ =
       ( field,
         new track_map
           ~name:"track.decode.audio.pcm_f32" ~field ~fn:from_pcm_f32 s ))
+
+type pcm_converters = {
+  decode : Source.source -> Source.source;
+  encode : Source.source -> Source.source;
+}
+
+(* For source operators processing the audio track [field], whatever its PCM
+   format, with an operator on float samples. *)
+let pcm_converters ~field format =
+  (* The operator sits between the two maps, which are all it gets its type
+     from. *)
+  let map ~name ~fn track_t source =
+    let source = new track_map ~name ~field ~fn source in
+    Typing.(
+      source#frame_type
+      <: Lang.frame_t (Lang.univ_t ())
+           (Frame.Fields.add field track_t Frame.Fields.empty));
+    (source :> Source.source)
+  in
+  let converters ~name ~channels ~from_pcm ~to_pcm =
+    {
+      decode =
+        map
+          ~name:("track.decode.audio." ^ name)
+          ~fn:from_pcm
+          (Format_type.audio_n ~pcm_kind:Content_audio.kind channels);
+      encode =
+        map
+          ~name:("track.encode.audio." ^ name)
+          ~fn:to_pcm
+          (Type.make (Format_type.descr (`Format format)));
+    }
+  in
+  if Content_pcm_s16.is_format format then
+    converters ~name:"pcm_s16"
+      ~channels:(Content_pcm_s16.channels_of_format format)
+      ~from_pcm:from_pcm_s16 ~to_pcm:to_pcm_s16
+  else if Content_pcm_f32.is_format format then
+    converters ~name:"pcm_f32"
+      ~channels:(Content_pcm_f32.channels_of_format format)
+      ~from_pcm:from_pcm_f32 ~to_pcm:to_pcm_f32
+  else { decode = Fun.id; encode = Fun.id }

@@ -406,43 +406,16 @@ let _ =
         let audio_tracks, video_tracks =
           List.fold_left
             (fun (audio_tracks, video_tracks) (field, format) ->
-              if Content_audio.is_format format then (
-                let tracks = List.mapi (fun pos s -> (pos, s)) sources in
-                ((field, tracks, fun s -> s) :: audio_tracks, video_tracks))
-              else if Content_pcm_s16.is_format format then (
-                let from_s s =
-                  (Track_map.(
-                     new track_map
-                       ~name:"track.decode.audio.pcm_s16" ~field
-                       ~fn:from_pcm_s16 s)
-                    :> Source.source)
+              if
+                Content_audio.is_format format
+                || Content_pcm_s16.is_format format
+                || Content_pcm_f32.is_format format
+              then (
+                let { Track_map.decode; encode } =
+                  Track_map.pcm_converters ~field format
                 in
-                let to_s s =
-                  (Track_map.(
-                     new track_map
-                       ~name:"track.encode.audio.pcm_s16" ~field ~fn:to_pcm_s16
-                       s)
-                    :> Source.source)
-                in
-                let tracks = List.mapi (fun pos s -> (pos, from_s s)) sources in
-                ((field, tracks, to_s) :: audio_tracks, video_tracks))
-              else if Content_pcm_f32.is_format format then (
-                let from_s s =
-                  (Track_map.(
-                     new track_map
-                       ~name:"track.decode.audio.pcm_s16" ~field
-                       ~fn:from_pcm_f32 s)
-                    :> Source.source)
-                in
-                let to_s s =
-                  (Track_map.(
-                     new track_map
-                       ~name:"track.encode.audio.pcm_s16" ~field ~fn:to_pcm_f32
-                       s)
-                    :> Source.source)
-                in
-                let tracks = List.mapi (fun pos s -> (pos, from_s s)) sources in
-                ((field, tracks, to_s) :: audio_tracks, video_tracks))
+                let tracks = List.mapi (fun pos s -> (pos, decode s)) sources in
+                ((field, tracks, encode) :: audio_tracks, video_tracks))
               else if Content_video.is_format format then
                 (audio_tracks, (field, sources) :: video_tracks)
               else if
