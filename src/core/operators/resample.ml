@@ -38,7 +38,7 @@ let add_converter field format converters =
       Track_map.to_pcm_f32
   else converters
 
-class resample ~field ~ratio source =
+class resample ~ratio source =
   let source_val = Lang.source source in
   object (self)
     inherit operator ~name:"stretch" []
@@ -79,7 +79,7 @@ class resample ~field ~ratio source =
        read up to the end of its shortest track. [images] returns the images of
        a video track for that length. *)
     method private put ?(images = fun _ _ -> []) generator audio =
-      let length = Content.length (Frame.Fields.find field audio) in
+      let length = Content.length (Frame.audio audio) in
       Frame.Fields.iter
         (fun f content ->
           let format = Content.format content in
@@ -158,27 +158,6 @@ class resample ~field ~ratio source =
   end
 
 let _ =
-  let return_t = Format_type.audio () in
-  Lang.add_track_operator ~base:Modules.track_audio
-    "stretch" (* TODO better name *)
-    [
-      ( "ratio",
-        Lang.getter_t Lang.float_t,
-        None,
-        Some "A value higher than 1 means slowing down." );
-      ("", return_t, None, None);
-    ]
-    ~return_t ~category:`Audio
-    ~descr:
-      "Slow down or accelerate an audio stream by stretching (sounds lower) or \
-       squeezing it (sounds higher)."
-    (fun p ->
-      let f v = List.assoc v p in
-      let field, src = Lang.to_track (f "") in
-      let ratio = Lang.to_float_getter (f "ratio") in
-      (field, (new resample ~field ~ratio src :> Source.source)))
-
-let _ =
   let return_t =
     Lang.frame_t
       (Lang.internal_tracks_t ())
@@ -200,4 +179,4 @@ let _ =
     (fun p ->
       let f v = List.assoc v p in
       let ratio = Lang.to_float_getter (f "ratio") in
-      new resample ~field:Frame.Fields.audio ~ratio (Lang.to_source (f "")))
+      new resample ~ratio (Lang.to_source (f "")))

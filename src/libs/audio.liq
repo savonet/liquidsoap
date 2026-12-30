@@ -292,6 +292,13 @@ def stereo.pan(
   )
 end
 
+# Slow down or accelerate an audio track by stretching (sounds lower) or squeezing it (sounds higher).
+# @category Track / Audio processing
+# @argsof stretch
+def track.audio.stretch(%argsof(stretch), t) =
+  source.tracks(stretch(%argsof(stretch), source.audio(t))).audio
+end
+
 let stereo.ms = ()
 
 # Decode mid+side stereo (M/S) to left+right stereo.

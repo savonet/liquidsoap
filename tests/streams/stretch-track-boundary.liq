@@ -31,7 +31,7 @@ s =
       once(blank(duration=track_duration))
     ]
   )
-s = stretch(ratio=ratio, s)
+s = source.audio(track.audio.stretch(ratio=ratio, source.tracks(s).audio))
 s = cross(duration=cross_duration, transition, s)
 
 output_file = file.temp("stretch-track-boundary", ".raw")

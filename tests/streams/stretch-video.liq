@@ -58,7 +58,7 @@ def check((ratio:float)) =
     white = list.map(fun (y) -> y > 200., images)
     test.equal(
       (ratio, white, list.map(loud, [0, 1, 2, 3])),
-      (ratio, expected, list.init(4, fun (_) -> expected))
+      (ratio, expected, list.make(4, expected))
     )
     pending := pending() - 1
     if pending() == 0 then test.pass() end
