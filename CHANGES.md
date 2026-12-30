@@ -96,6 +96,7 @@
 - YAML uses `miniyaml`: integers parse as `int`; anchors and tags are rejected ([#5386](https://github.com/savonet/liquidsoap/pull/5386)).
 - Playlist detection uses the extension, then the content ([#3245](https://github.com/savonet/liquidsoap/issues/3245)).
 - `video.tile` only tiles video ([#5704](https://github.com/savonet/liquidsoap/pull/5704)).
+- `stretch` keeps the video and the other audio tracks of its source, in sync ([#5829](https://github.com/savonet/liquidsoap/pull/5829)).
 - Liquidsoap requires OCaml 5.5 ([#5366](https://github.com/savonet/liquidsoap/pull/5366)).
 - `input.http` opens URLs as live streams: `seekable=true` allows seeking, for remote files, and `icy_metadata=false` stops requesting ICY metadata ([#5826](https://github.com/savonet/liquidsoap/issues/5826)).
 - Smaller changes:

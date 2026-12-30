@@ -292,19 +292,11 @@ def stereo.pan(
   )
 end
 
-# Slow down or accelerate an audio stream by stretching (sounds lower) or squeezing it (sounds higher).
-# @category Source / Audio processing
-# @argsof track.audio.stretch
-def stretch(
-  ~id=null("stretch"),
-  %argsof(track.audio.stretch[!id]),
-  (s:source)
-) =
-  tracks = source.tracks(s)
-  source.audio(
-    id=id,
-    track.audio.stretch(%argsof(track.audio.stretch), tracks.audio)
-  )
+# Slow down or accelerate an audio track by stretching (sounds lower) or squeezing it (sounds higher).
+# @category Track / Audio processing
+# @argsof stretch
+def track.audio.stretch(%argsof(stretch), t) =
+  source.tracks(stretch(%argsof(stretch), source.audio(t))).audio
 end
 
 let stereo.ms = ()
