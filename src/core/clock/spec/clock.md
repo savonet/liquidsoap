@@ -298,8 +298,9 @@ is not part of the tick: [pacing.md §5](pacing.md#5-after-a-tick).
 Ticking a handle whose clock is not started fails: with the stop signal if
 the global stop is set, otherwise with `not running`. Registering an on-tick
 or after-tick callback fails the same way on a stopped clock. On a stopping
-clock the callback is accepted and dropped by the wind-down, so that a source
-registering its next callback from inside a tick is unaffected by a stop.
+clock the callback is accepted, so that a source registering its next callback
+from inside a tick is unaffected by a stop: the wind-down runs an after-tick
+callback and drops an on-tick one ([§9](#9-winding-down)).
 Neither logs.
 
 A tick asked of a clock while one of its ticks is in progress MUST be
@@ -315,17 +316,23 @@ Run by whoever ticks the clock, between ticks, or by the caller of `stop` when
 nothing ticks it ([§4](#4-states)). In order:
 
 1. Take a snapshot of the registered sub-clocks.
-2. Put each output to sleep with its activation. Errors are logged and
+2. Close the tick: run and drop the callbacks that end a streaming cycle, then
+   the after-tick callbacks. Errors are logged and ignored. A source opens a
+   cycle as soon as it is read, which a reader of a passive clock does between
+   two of its ticks: a cycle left open would last into the next run, where the
+   source would deliver nothing. Skipped on a global stop, which no run
+   follows.
+3. Put each output to sleep with its activation. Errors are logged and
    ignored.
-3. Move the sources still held to the pending sources: the outputs, the active
+4. Move the sources still held to the pending sources: the outputs, the active
    set and the passive set, less the sources whose removal is queued. Drop the
    callbacks not yet run.
-4. Stop each sub-clock of the snapshot that is started, with reason
+5. Stop each sub-clock of the snapshot that is started, with reason
    `parent stopped`, and wind it down.
-5. Set the state to `stopped` with its reason. The streaming state is gone.
-6. A top-level clock moves from `running` to `waiting`.
-7. Log the stop.
-8. If the reason is `failed`, report it ([§11](#11-failure)).
+6. Set the state to `stopped` with its reason. The streaming state is gone.
+7. A top-level clock moves from `running` to `waiting`.
+8. Log the stop.
+9. If the reason is `failed`, report it ([§11](#11-failure)).
 
 The snapshot in step 1 exists because putting an output to sleep can
 deregister sub-clocks, and those MUST still be stopped.

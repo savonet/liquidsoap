@@ -3246,6 +3246,28 @@
    initial_request_queue.liq)))
 
 (rule
+ (alias test_inline_encoder_sleep_in_tick)
+ (package liquidsoap)
+ (deps
+  inline_encoder_sleep_in_tick.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   inline_encoder_sleep_in_tick
+   liquidsoap
+   inline_encoder_sleep_in_tick.liq)))
+
+(rule
  (alias test_input_rtmp)
  (package liquidsoap)
  (deps
@@ -5292,6 +5314,7 @@
   (alias test_infallible_stays_full)
   (alias test_init-error)
   (alias test_initial_request_queue)
+  (alias test_inline_encoder_sleep_in_tick)
   (alias test_input_rtmp)
   (alias test_mad_seek)
   (alias test_metadata-resolvers-metadata)

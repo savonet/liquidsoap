@@ -64,6 +64,28 @@ let callback_during_stop () =
   check "a callback registered from a tick that a stop landed in is accepted"
     (!registered && is_stopped clock `Requested)
 
+let stop_between_ticks () =
+  let clock = passive () in
+  let order = ref [] in
+  let note what () = order := what :: !order in
+  let output = source `Output in
+  attach clock output;
+  Clock.tick clock;
+  Clock.after_tick clock (fun () ->
+      note (if output#awake = 1 then "tick, awake" else "tick, asleep") ());
+  Clock.after_segment clock (fun () -> failwith "a failing callback");
+  Clock.after_segment clock (note "segment");
+  Clock.on_tick clock (note "on tick");
+  Clock.stop clock;
+  check "a stop between two ticks closes the cycle, then the tick, then sleeps"
+    (List.rev !order = ["segment"; "tick, awake"] && output#awake = 0);
+  check "a callback failing while a tick is closed does not prevent the stop"
+    (is_stopped clock `Requested);
+  Clock.start ~force:true clock;
+  tick clock 2;
+  check "callbacks of a stopped run do not run in the next one"
+    (List.length !order = 2)
+
 let failed_start () =
   let clock = Clock.create ~id:"unstartable" () in
   attach clock (source ~id:"idle" `Passive);
@@ -370,6 +392,7 @@ let run () =
   restart ();
   stop_inside_tick ();
   callback_during_stop ();
+  stop_between_ticks ();
   failed_start ();
   registry ();
   start_pass ();
