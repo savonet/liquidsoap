@@ -1769,6 +1769,24 @@
   (run %{run_test} GH5818 liquidsoap GH5818.liq)))
 
 (rule
+ (alias test_GH5835)
+ (package liquidsoap)
+ (deps
+  GH5835.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} GH5835 liquidsoap GH5835.liq)))
+
+(rule
  (alias test_LS268)
  (package liquidsoap)
  (deps
@@ -4414,6 +4432,28 @@
    source_dynamic_lifetimes.liq)))
 
 (rule
+ (alias test_source_replaced_track_marks)
+ (package liquidsoap)
+ (deps
+  source_replaced_track_marks.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   source_replaced_track_marks
+   liquidsoap
+   source_replaced_track_marks.liq)))
+
+(rule
  (alias test_source_wake_up_failure)
  (package liquidsoap)
  (deps
@@ -5240,6 +5280,7 @@
   (alias test_GH5775)
   (alias test_GH5779)
   (alias test_GH5818)
+  (alias test_GH5835)
   (alias test_LS268)
   (alias test_LS354-1)
   (alias test_LS354-2)
@@ -5374,6 +5415,7 @@
   (alias test_source_drop_tracks)
   (alias test_source_dynamic)
   (alias test_source_dynamic_lifetimes)
+  (alias test_source_replaced_track_marks)
   (alias test_source_wake_up_failure)
   (alias test_switch_activates_window)
   (alias test_switch_autodj_jingle_metadata)

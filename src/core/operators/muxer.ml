@@ -34,7 +34,6 @@ class muxer ~pos ~base tracks =
   let fallible = List.exists (fun s -> s#fallible) sources in
   let self_sync = Source_sync.of_sources sources in
   object (self)
-    (* Pass duplicated list to operator to make sure caching is properly enabled. *)
     inherit Source.operator ~name:"source" sources as super
     method private self_sync = self_sync ~source:self ()
     method fallible = fallible
@@ -94,30 +93,8 @@ class muxer ~pos ~base tracks =
                     [{ source = Source_tracks.source source_tracks; fields }]
                 | None -> []
             in
-            let tracks =
-              match
-                ( base,
-                  List.partition
-                    (fun { source = s } ->
-                      List.exists (fun { source = s' } -> s == s') base)
-                    tracks )
-              with
-                | _, ([], _) -> base @ tracks
-                | [{ fields = f }], ([({ fields = f' } as p)], tracks) ->
-                    {
-                      p with
-                      fields =
-                        f'
-                        @ List.filter
-                            (fun { target_field = t } ->
-                              List.exists
-                                (fun { target_field = t' } -> t = t')
-                                f')
-                            f;
-                    }
-                    :: tracks
-                | _ -> assert false
-            in
+            (* In this order, a track replaces the one [base] has under its name. *)
+            let tracks = base @ tracks in
             if
               List.for_all
                 (fun { fields } ->
@@ -146,16 +123,13 @@ class muxer ~pos ~base tracks =
         List.fold_left
           (fun (pos, frame) { fields; source } ->
             let buf = source#get_frame in
-            if
-              source#segment_end = `Track_end
-              && List.exists
-                   (fun { target_field } ->
-                     target_field = Frame.Fields.track_marks)
-                   fields
-            then marks_track_end := Some (Frame.position buf);
-            ( min pos (Frame.position buf),
+            let len = Frame.position buf in
+            ( min pos len,
               List.fold_left
                 (fun frame { source_field; target_field } ->
+                  if target_field = Frame.Fields.track_marks then
+                    marks_track_end :=
+                      if source#segment_end = `Track_end then Some len else None;
                   let c = Frame.get buf source_field in
                   Frame.set frame target_field c)
                 frame fields ))
