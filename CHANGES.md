@@ -121,13 +121,15 @@
 
 ## Fixed:
 
-- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391), [#5800](https://github.com/savonet/liquidsoap/pull/5800), [#5743](https://github.com/savonet/liquidsoap/pull/5743)):
+- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391), [#5800](https://github.com/savonet/liquidsoap/pull/5800), [#5743](https://github.com/savonet/liquidsoap/pull/5743), [#5835](https://github.com/savonet/liquidsoap/issues/5835)):
   - Output stopping when a script thread asks a source for `is_ready()`, `remaining()` or `duration()`.
   - CPU cost exponential in the depth of nested operators.
   - Unused `buffer`s and replaced `source.dynamic` sources never released.
   - Sources switched back in not running.
   - Retrying a source that failed to start returning a dead source instead of the error.
   - `blank.strip`, `delay`, `smooth_add`, `insert_metadata`.
+  - `source(t.{audio_2=t.audio})` losing the other tracks of `t`.
+  - `source` with the `track_marks` of another source still ending tracks where its own did.
   - `input.harbor` refusing X-audiocast source clients.
   - An unsynced clock using a whole core while none of its sources is ready.
 - Outputs ([#5567](https://github.com/savonet/liquidsoap/pull/5567), [#5547](https://github.com/savonet/liquidsoap/pull/5547), [#5580](https://github.com/savonet/liquidsoap/pull/5580), [#5263](https://github.com/savonet/liquidsoap/pull/5263), [#5264](https://github.com/savonet/liquidsoap/pull/5264), [#5117](https://github.com/savonet/liquidsoap/pull/5117), [#5293](https://github.com/savonet/liquidsoap/pull/5293), [#5728](https://github.com/savonet/liquidsoap/pull/5728)):
