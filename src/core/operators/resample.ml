@@ -46,10 +46,16 @@ class resample ~ratio source =
     method private self_sync = source#cached_self_sync
     method fallible = source#fallible
 
+    (* The buffer is already stretched, what is left in the source is not. *)
     method! seek len =
       let glen = min (Generator.length self#child_buffer) len in
       Generator.truncate self#child_buffer glen;
-      (if glen < len then source#seek (len - glen) else 0) + glen
+      if glen < len then (
+        let ratio = ratio () in
+        let source_len = int_of_float (float (len - glen) /. ratio) in
+        let skipped = source#seek source_len in
+        glen + int_of_float (float skipped *. ratio))
+      else glen
 
     method effective_source = (self :> Source.source)
 
@@ -57,8 +63,7 @@ class resample ~ratio source =
       let rem = source#remaining in
       if rem = -1 then rem
       else
-        int_of_float
-          (float (rem + Generator.length self#child_buffer) *. ratio ())
+        Generator.length self#child_buffer + int_of_float (float rem *. ratio ())
 
     method private can_generate_frame = self#child_is_ready
 
