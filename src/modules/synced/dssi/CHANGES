@@ -1,3 +1,8 @@
+0.1.6 (2026-12-31)
+=====
+* Find the DSSI headers with pkg-config, fixes build on FreeBSD.
+* Fix license in package metadata: GPL-2.0-or-later.
+
 0.1.5 (11-01-2022)
 =====
 * Clean up previous changes, add test.

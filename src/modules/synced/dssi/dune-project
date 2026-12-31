@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 0.1.5)
+(version 0.1.6)
 (name dssi)
 (source (github savonet/ocaml-dssi))
 (license GPL-2.0-or-later)
