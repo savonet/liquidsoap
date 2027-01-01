@@ -105,10 +105,20 @@ class child_output ~clock ~stack src =
     val mutable on_track_end : unit -> unit = fun () -> ()
     method set_on_track_end fn = on_track_end <- fn
 
-    (* Where the last segment read ended. [segment_end] only answers during the
-       tick that read it. *)
+    (* Where what was read and not delivered yet ends, whichever reader of the
+       child clock asked for the tick. A track end holds until data follows
+       it. *)
     val mutable read_end : Source.segment_end = `Late
-    method read_end = read_end
+
+    method private record_read_end frame =
+      if Frame.position frame > 0 || read_end <> `Track_end then
+        read_end <- self#segment_end
+
+    (* Called once all that was read is delivered. *)
+    method take_read_end =
+      let segment_end = read_end in
+      read_end <- `Late;
+      segment_end
 
     method flush =
       match generator with
@@ -119,7 +129,7 @@ class child_output ~clock ~stack src =
       match generator with
         | Some generator when self#is_ready ->
             let frame = self#get_frame in
-            read_end <- self#segment_end;
+            self#record_read_end frame;
             if Frame.position frame > 0 then (
               process_frame generator (`Frame frame);
               let max_buffer = conf_max_buffer#get in
@@ -137,7 +147,7 @@ class child_output ~clock ~stack src =
                         `settings.clock.child.max_buffer`."
                        owner max_buffer src#id owner)
                   "clock");
-            if read_end = `Track_end then on_track_end ()
+            if self#segment_end = `Track_end then on_track_end ()
         | _ -> ()
 
     (* Latency catch-up, which is what resets active sources, never runs on a
@@ -244,6 +254,7 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
           Clock.deregister ~parent:self#clock self#child_clock;
           Option.iter self#child#sleep child_activation;
           child_activation <- None;
+          ignore self#child#take_read_end;
           self#child#flush)
 
     val mutable child_down_ticked = false
@@ -259,9 +270,6 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
       if (not child_down_ticked) && Clock.started self#child_clock then (
         self#child_tick;
         child_down_ticked <- true)
-
-    (* Where the last child segment read by [child_get_frame] ended. *)
-    val mutable child_end : Source.segment_end = `Late
 
     (* Whether [child_get_frame] can still return data: the child may be down
        while we have buffered data left to drain. *)
@@ -288,10 +296,8 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
        consumed from the buffer. *)
     method child_get_frame ?(get_partial_frame = fun frame -> frame) () =
       let size = Lazy.Mutexed.force Frame.size in
-      child_end <- `Late;
       while self#child#is_ready && Generator.length child_buffer < size do
-        self#child_tick;
-        child_end <- self#child#read_end
+        self#child_tick
       done;
       (* A buffer holding exactly one frame is the last call as well: once it is
          empty, a child that is down is no longer read. *)
@@ -308,6 +314,10 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
        ends as the child's did. *)
     method private deliver_child_frame =
       let frame = self#child_get_frame () in
+      let child_end =
+        if Generator.length child_buffer = 0 then self#child#take_read_end
+        else `Late
+      in
       self#state_segment_end
         (if Frame.position frame = 0 then Some child_end else None);
       frame
