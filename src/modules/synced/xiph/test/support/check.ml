@@ -53,6 +53,10 @@ let busy = function Ogg.Busy | Flac.Busy -> true | _ -> false
 let closed = function Ogg.Closed | Flac.Closed -> true | _ -> false
 let failed = function Ogg.Failed | Flac.Failed -> true | _ -> false
 
+let not_seekable = function
+  | Ogg.Not_seekable | Flac.Not_seekable -> true
+  | _ -> false
+
 let refused = function
   | Ogg.Reader.Not_ogg | Ogg.Reader.Unsupported _ | Flac.Decoder.Not_flac ->
       true

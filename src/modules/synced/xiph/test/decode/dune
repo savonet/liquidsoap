@@ -17,6 +17,7 @@
   other_encoders
   other_streams
   refused_packets
+  refused_seeks
   seeking
   seeking_chained
   short_reads)
@@ -123,3 +124,8 @@
  (alias xiph_citest)
  (action
   (run ./short_reads.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./refused_seeks.exe)))

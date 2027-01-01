@@ -33,7 +33,6 @@ type t = {
   mutable joining : bool;
   mutable events : event list;
   mutable ended : bool;
-  mutable seek_interrupted : bool;
 }
 
 let need window length = if not (Input.ensure window length) then raise Not_flac
@@ -187,7 +186,6 @@ let create input =
             joining = false;
             events = [];
             ended = false;
-            seek_interrupted = false;
           }
         in
         (match frame with
@@ -197,11 +195,7 @@ let create input =
               if damage = `Damaged then t.events <- [Gap None]);
         t
 
-let run t f =
-  Contract.run t.guard (fun () ->
-      if t.seek_interrupted then raise Contract.Failed;
-      f ())
-
+let run t = Contract.run t.guard
 let info t = run t (fun () -> t.info)
 let can_seek t = run t (fun () -> Input.can_seek t.source)
 
@@ -264,10 +258,7 @@ let rec settle t =
         settle t
 
 let seek t time =
-  Contract.run t.guard (fun () ->
-      if Float.is_nan time then invalid_arg "seek to nan";
-      if not (Input.can_seek t.source) then raise Input.Not_seekable;
-      t.seek_interrupted <- true;
+  Contract.seek t.guard t.source time (fun () ->
       let rate = float t.info.sample_rate in
       let sample =
         Float.to_int (Float.min 1e17 (Float.round (Float.max 0. time *. rate)))
@@ -285,7 +276,6 @@ let seek t time =
             restart_at t low ~from:target;
             settle t;
             if t.events = [] then t.total <- None);
-      t.seek_interrupted <- false;
       position_unchecked t)
 
 let close t = Contract.close t.guard (fun () -> Frames.close t.frames)

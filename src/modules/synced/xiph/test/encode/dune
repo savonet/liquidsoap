@@ -4,6 +4,7 @@
   bad_arguments
   channel_order
   cuts
+  finished
   flac_depths
   flac_rewrite
   late_readers
@@ -103,3 +104,8 @@
  (alias xiph_citest)
  (action
   (run ./wild_values.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./finished.exe)))

@@ -30,7 +30,6 @@ type t = {
   mutable link : link;
   mutable reported : int option;
   mutable index : Index.t option;
-  mutable seek_interrupted : bool;
 }
 
 let probe_size = Page.max_size
@@ -65,26 +64,13 @@ let create ~decoders input =
   let source = Input.source input in
   let stream = Stream.create ~limit:probe_size guard source decoders in
   match first_link stream with
-    | link ->
-        {
-          guard;
-          source;
-          stream;
-          link;
-          reported = None;
-          index = None;
-          seek_interrupted = false;
-        }
+    | link -> { guard; source; stream; link; reported = None; index = None }
     | exception exn ->
         let backtrace = Printexc.get_raw_backtrace () in
         Stream.stop stream ~base:0.;
         Printexc.raise_with_backtrace exn backtrace
 
-let run t f =
-  Contract.run t.guard (fun () ->
-      if t.seek_interrupted then raise Contract.Failed;
-      f ())
-
+let run t = Contract.run t.guard
 let link t = run t (fun () -> t.link)
 let can_seek t = run t (fun () -> Input.can_seek t.source)
 
@@ -170,17 +156,13 @@ let position_unchecked = position
 let position t = run t (fun () -> position_unchecked t)
 
 let seek t time =
-  Contract.run t.guard (fun () ->
-      if Float.is_nan time then invalid_arg "seek to nan";
-      if not (Input.can_seek t.source) then raise Input.Not_seekable;
-      t.seek_interrupted <- true;
+  Contract.seek t.guard t.source time (fun () ->
       let index = index t in
       (match Index.locate index time with
         | None -> Stream.stop t.stream ~base:index.duration
         | Some (link, playable, sample) ->
             let player = enter t link playable sample in
             settle t [(Stream.Link player, link.base)]);
-      t.seek_interrupted <- false;
       position_unchecked t)
 
 let close t = Contract.close t.guard (fun () -> Stream.stop t.stream ~base:0.)

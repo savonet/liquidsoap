@@ -28,8 +28,7 @@ let with_header t data =
     t.header ^ data)
 
 let encode t samples offset length =
-  Contract.run t.guard (fun () ->
-      if t.guard.state = `Finished then invalid_arg "encoder already finished";
+  Contract.encode t.guard (fun () ->
       Contract.check_samples ~channels:t.channels samples offset length;
       if length = 0 then nothing
       else
@@ -44,16 +43,12 @@ let stream_info_position =
   String.length Metadata.marker + Metadata.header_length
 
 let finish t =
-  Contract.run t.guard (fun () ->
-      if t.guard.state = `Finished || not t.started then (
-        t.guard.state <- `Finished;
-        nothing)
-      else
-        Contract.codec t.guard (fun () ->
-            let stream_info = Codec.finish t.encoder in
-            let data = Codec.take_output t.encoder in
-            t.guard.state <- `Finished;
-            { data; rewrite = Some (stream_info_position, stream_info) }))
+  Contract.finish t.guard ~nothing (fun () ->
+      if not t.started then nothing
+      else (
+        let stream_info = Codec.finish t.encoder in
+        let data = Codec.take_output t.encoder in
+        { data; rewrite = Some (stream_info_position, stream_info) }))
 
 let header t = Contract.run t.guard (fun () -> t.header)
 let close t = Contract.close t.guard (fun () -> Codec.close_encoder t.encoder)

@@ -39,6 +39,7 @@ and says how to provoke the fault.
 | E15 | FLAC: the rewrite gives a file whose total and MD5 another tool verifies, on the second link of a chained file too                                           |
 | E16 | FLAC: integers of every depth survive a decoding and an encoding                                                                                             |
 | E17 | Opus: pages with discontinuous transmission still cover all the time                                                                                         |
+| E18 | After audio, a second `finish` gives nothing, and encoding raises `Invalid_argument`                                                                         |
 
 ## 3. Decoding, for each codec
 
@@ -60,6 +61,7 @@ and says how to provoke the fault.
 | R14 | Something that is not Ogg, or not FLAC, is refused within the probe size; so is an empty input, or one cut anywhere in its headers                                         |
 | R15 | Opus: pre-skip, gain and end are applied; mono packets in a stereo stream play; a version of 2 is accepted, 16 refused                                                     |
 | R16 | FLAC: a seek before the first read loses no sample; a damaged frame costs that frame only                                                                                  |
+| R17 | A seek to NaN raises `Invalid_argument`, and one on an input that cannot seek `Not_seekable`; the position is kept and reading goes on                                     |
 
 **Files that exist.** Each of these forms MUST play, all its audio included:
 

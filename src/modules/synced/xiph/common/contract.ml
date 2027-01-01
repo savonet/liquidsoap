@@ -15,7 +15,7 @@ let () =
     | Library_error reason -> Some ("Codec library error: " ^ reason)
     | _ -> None)
 
-type state = [ `Usable | `Finished | `Failed | `Closed ]
+type state = [ `Usable | `Seeking | `Finished | `Failed | `Closed ]
 type guard = { mutable state : state; busy : bool Atomic.t }
 
 let guard () = { state = `Usable; busy = Atomic.make false }
@@ -28,7 +28,7 @@ let run guard f =
   exclusively guard (fun () ->
       match guard.state with
         | `Closed -> raise Closed
-        | `Failed -> raise Failed
+        | `Failed | `Seeking -> raise Failed
         | `Usable | `Finished -> f ())
 
 let close guard release =
@@ -46,6 +46,32 @@ let codec guard f =
     let backtrace = Printexc.get_raw_backtrace () in
     guard.state <- `Failed;
     Printexc.raise_with_backtrace exn backtrace
+
+let encode guard f =
+  run guard (fun () ->
+      if guard.state = `Finished then invalid_arg "already finished";
+      f ())
+
+let finish guard ~nothing f =
+  run guard (fun () ->
+      if guard.state = `Finished then nothing
+      else (
+        let output = codec guard f in
+        guard.state <- `Finished;
+        output))
+
+let seek guard source time f =
+  exclusively guard (fun () ->
+      (match guard.state with
+        | `Closed -> raise Closed
+        | `Failed -> raise Failed
+        | `Usable | `Finished | `Seeking -> ());
+      if Float.is_nan time then invalid_arg "seek to nan";
+      if not (Input.can_seek source) then raise Input.Not_seekable;
+      guard.state <- `Seeking;
+      let position = f () in
+      if guard.state = `Seeking then guard.state <- `Usable;
+      position)
 
 let check_samples ~channels data offset length =
   if Array.length data <> channels then

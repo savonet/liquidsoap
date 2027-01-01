@@ -565,30 +565,35 @@ let openfile filename =
   let extra_flags = if Sys.win32 then [Unix.O_SHARE_DELETE] else [] in
   Unix.openfile filename ([Unix.O_RDONLY; Unix.O_CLOEXEC] @ extra_flags) 0
 
+let file_input fd =
+  {
+    read = Unix_utils.read fd;
+    tell = Some (fun () -> Unix.lseek fd 0 Unix.SEEK_CUR);
+    length = Some (fun () -> (Unix.fstat fd).Unix.st_size);
+    lseek = Some (fun position -> Unix.lseek fd position Unix.SEEK_SET);
+  }
+
+let with_file filename f =
+  let fd = openfile filename in
+  Fun.protect ~finally:(fun () -> Unix.close fd) (fun () -> f (file_input fd))
+
 let opaque_file_decoder ~filename ~ctype create_decoder =
   let fd = openfile filename in
+  let input = file_input fd in
 
   let file_size = (Unix.stat filename).Unix.st_size in
   let proc_bytes = ref 0 in
   let read buf ofs len =
     try
-      let i = Unix_utils.read fd buf ofs len in
+      let i = input.read buf ofs len in
       proc_bytes := !proc_bytes + i;
       i
     with _ -> 0
   in
 
-  let tell () = Unix.lseek fd 0 Unix.SEEK_CUR in
-  let length () = (Unix.fstat fd).Unix.st_size in
-  let lseek len = Unix.lseek fd len Unix.SEEK_SET in
-
-  let input =
-    { read; tell = Some tell; length = Some length; lseek = Some lseek }
-  in
-
   let generator = Generator.create ~log ctype in
   let buffer = mk_buffer ~ctype generator in
-  let decoder = create_decoder input in
+  let decoder = create_decoder { input with read } in
 
   let out_ticks = ref 0 in
   let decode buffer =
@@ -602,7 +607,7 @@ let opaque_file_decoder ~filename ~ctype create_decoder =
   let decoder = { decoder with decode; close } in
 
   let remaining () =
-    let in_bytes = tell () in
+    let in_bytes = Unix.lseek fd 0 Unix.SEEK_CUR in
 
     (* Compute an estimated number of remaining ticks. *)
     if !proc_bytes = 0 then -1

@@ -86,19 +86,8 @@ let create_decoder source input =
   }
 
 let with_file filename f =
-  let fd = Decoder.openfile filename in
-  Fun.protect
-    ~finally:(fun () -> Unix.close fd)
-    (fun () ->
-      let seekable =
-        Some
-          {
-            Ogg.seek =
-              (fun position -> ignore (Unix.lseek fd position Unix.SEEK_SET));
-            length = (fun () -> (Unix.fstat fd).Unix.st_size);
-          }
-      in
-      let reader = create_reader { Ogg.read = Unix_utils.read fd; seekable } in
+  Decoder.with_file filename (fun input ->
+      let reader = create_reader (ogg_input input) in
       Fun.protect
         ~finally:(fun () -> Ogg.Reader.close reader)
         (fun () -> f reader))

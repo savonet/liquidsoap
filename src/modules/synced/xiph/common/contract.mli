@@ -1,9 +1,10 @@
 (** What encoders, decoders, writers and readers share: their exceptions, and
     the guard of each object.
 
-    Every operation goes through {!run}, {!close} excepted. Calls into a codec
-    go through {!codec}, so that an error in there leaves the object failed when
-    an exception of a callback does not. *)
+    Every operation goes through {!run}, or {!encode}, {!finish}, {!seek} and
+    {!close} for these. Calls into a codec go through {!codec}, so that an error
+    in there leaves the object failed when an exception of a callback does not.
+*)
 
 exception Invalid_configuration of string
 exception Invalid_comment of string
@@ -13,7 +14,7 @@ exception Failed
 exception Library_error of string
 
 type guard = {
-  mutable state : [ `Usable | `Finished | `Failed | `Closed ];
+  mutable state : [ `Usable | `Seeking | `Finished | `Failed | `Closed ];
   busy : bool Atomic.t;
 }
 
@@ -30,6 +31,17 @@ val library : (unit -> 'a) -> 'a
 
 (** As {!library}, and the object is failed after any exception. *)
 val codec : guard -> (unit -> 'a) -> 'a
+
+(** As {!run}, and raises [Invalid_argument] on a finished object. *)
+val encode : guard -> (unit -> 'a) -> 'a
+
+(** Runs in {!codec} the first time, and returns [nothing] afterwards. *)
+val finish : guard -> nothing:'a -> (unit -> 'a) -> 'a
+
+(** [seek guard source time f] checks the time and the source. When [f] raises,
+    the object is between two positions: it is failed for everything but another
+    seek, or {!close}. *)
+val seek : guard -> Input.source -> float -> (unit -> 'a) -> 'a
 
 (** [check_samples ~channels data offset length] raises [Invalid_argument]. *)
 val check_samples : channels:int -> float array array -> int -> int -> unit

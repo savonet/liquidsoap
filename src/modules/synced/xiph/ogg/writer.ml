@@ -42,13 +42,8 @@ let create encoder =
     link = None;
   }
 
-let run t f =
-  Contract.run t.guard (fun () ->
-      if t.guard.state = `Finished then invalid_arg "writer already finished";
-      f ())
-
 let start_link t comments =
-  run t (fun () ->
+  Contract.encode t.guard (fun () ->
       Comments.check comments;
       t.pending <- Some comments)
 
@@ -84,7 +79,7 @@ let append t output data =
   { output with data = output.data ^ data }
 
 let encode t samples offset length =
-  run t (fun () ->
+  Contract.encode t.guard (fun () ->
       Contract.check_samples ~channels:t.encoder.channels samples offset length;
       if length = 0 then nothing
       else
@@ -104,13 +99,7 @@ let encode t samples offset length =
                   in
                   append t output (running.encode samples offset length)))
 
-let finish t =
-  Contract.run t.guard (fun () ->
-      if t.guard.state = `Finished then nothing
-      else (
-        let output = Contract.codec t.guard (fun () -> close_link t) in
-        t.guard.state <- `Finished;
-        output))
+let finish t = Contract.finish t.guard ~nothing (fun () -> close_link t)
 
 let header t =
   Contract.run t.guard (fun () ->
