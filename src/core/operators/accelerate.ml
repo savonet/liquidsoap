@@ -33,7 +33,7 @@ class accelerate ~ratio ~randomize source_val =
 
     method private compute_remaining =
       let rem = source#remaining in
-      if rem = -1 then rem else int_of_float (float rem *. ratio ())
+      if rem = -1 then rem else int_of_float (float rem /. max 1. (ratio ()))
 
     method private can_generate_frame = self#child_is_ready
 
