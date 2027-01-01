@@ -59,17 +59,22 @@ class accelerate ~ratio ~randomize source_val =
           let l = (tanh (a *. 2.) +. 1.) /. 2. in
           Random.float 1. > 1. -. l))
 
-    method private generate_frame =
-      let buf = ref (self#child_get_frame ()) in
-      (* Drop frames if we are late, except the last one: a ready source has to
-         deliver data.
+    (* Drop [buf] and the frames after it while we are late. The last frame is
+       kept, since a ready source has to deliver data: a ready child may still
+       have none when its track ends.
 
-         TODO: we could also duplicate if we are in advance. *)
-      while self#must_drop && self#child_is_ready do
-        skipped <- skipped + Frame.position !buf;
-        buf := self#child_get_frame ()
-      done;
-      let buf = !buf in
+       TODO: we could also duplicate if we are in advance. *)
+    method private drop_late_frames buf =
+      if self#must_drop && self#child_is_ready then (
+        let next = self#child_get_frame () in
+        if Frame.position next = 0 then buf
+        else (
+          skipped <- skipped + Frame.position buf;
+          self#drop_late_frames next))
+      else buf
+
+    method private generate_frame =
+      let buf = self#drop_late_frames (self#child_get_frame ()) in
       filled <- filled + Frame.position buf;
       buf
   end
