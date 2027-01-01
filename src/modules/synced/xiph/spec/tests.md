@@ -1,54 +1,96 @@
-# Tests
+# Conformance
 
-What the suite in this directory protects, by principle. Two aliases exist:
-`runtest`, for FLAC only, and `xiph_citest`, which CI of the standalone
-repository runs. CI does not run `runtest`.
+What a test suite MUST check, by principle. Each check is one test. A check MUST have been
+seen to fail on a build broken on purpose before its pass counts.
 
-## 1. What is checked
+## 1. The suite itself
 
-| #   | Subsystem | Alias         | Invariant                                                                        |
-| --- | --------- | ------------- | -------------------------------------------------------------------------------- |
-| T1  | FLAC      | `runtest`     | A decoder whose callbacks lead back to it is collected once nothing else uses it |
-| T2  | FLAC      | `runtest`     | An input that is empty is refused as not FLAC                                    |
-| T3  | FLAC Ogg  | `xiph_citest` | Every page written is whole, whatever the size of its header and body            |
-| T4  | FLAC      | `xiph_citest` | A file can be encoded and decoded, native and Ogg, without an error              |
-| T5  | Speex     | `xiph_citest` | A file can be decoded, then encoded, without an error                            |
+- One alias runs everything, and CI runs that alias.
+- The suite counts what ran and fails when it is not what was expected. A codec that was
+  not built is a failure in CI, not a skip.
+- Each test on hostile input runs in a process of its own, so that a crash is a result.
+- References come from another implementation: files it wrote, and its decoding of ours. A
+  binding tested only against itself can be wrong both ways.
+- Binding: sample counts, positions, page structure, events and their order, exceptions.
+  Incidental: messages, encoded sizes, timing. Lossy audio is compared by level and
+  alignment.
 
-**T1.** 50 streams of 44100 samples, decoded in full with a `read` that holds the
-decoder. Binding: each gives 44100 samples; after three full collections all but
-at most one are finalised. Incidental: the signal, the tolerance of one, which
-stands for a value the compiler keeps on the stack.
+## 2. Encoding, for each codec
 
-**T2.** Binding: `Not_flac`, not a crash and not a decoder.
+| #   | Invariant                                                                                                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E1  | Input of 1, 100, one frame less one, one frame, one frame plus one, and 100000 samples decodes to exactly that length, here and elsewhere                    |
+| E2  | The same input cut differently, pieces of 0 and 1 sample included, decodes to the same audio                                                                 |
+| E3  | No sample, no byte, whatever else is called                                                                                                                  |
+| E4  | Audio is aligned with the input: an impulse comes out at its place, within one sample for FLAC and a few for lossy codecs                                    |
+| E5  | Every page is whole with a right checksum; the first is BOS alone; audio starts on a new page; numbers follow; the last has a packet and is the only one EOS |
+| E6  | After each call, no closed page is held back; with long calls and small pages, memory does not grow                                                          |
+| E7  | Near silence, no page of Vorbis or Opus lasts more than `page_duration`                                                                                      |
+| E8  | Several `start_link` before samples make one link, with the last comments; comments of each link are found by another reader                                 |
+| E9  | `link_start` is at a BOS page; `header` and the output of any later call decode                                                                              |
+| E10 | Serial numbers of 1000 links differ; those of two runs differ                                                                                                |
+| E11 | Each channel of 1 to 8 comes out at its place, according to another decoder                                                                                  |
+| E12 | A bad configuration is refused at creation; a bad comment before any byte, and the writer is still usable                                                    |
+| E13 | Wrong channel counts, uneven arrays, offsets and lengths out of range raise `Invalid_argument`                                                               |
+| E14 | NaN, infinities and values over 1 do not crash, and come out within the codec's range                                                                        |
+| E15 | FLAC: the rewrite gives a file whose total and MD5 another tool verifies, on the second link of a chained file too                                           |
+| E16 | FLAC: integers of every depth survive a decoding and an encoding                                                                                             |
+| E17 | Opus: pages with discontinuous transmission still cover all the time                                                                                         |
 
-**T3.** Comments of 100, 1500, 2600, 3600 and 20000 bytes, and a second of stereo
-noise. Binding, per page: starts with `OggS`; the header is 27 bytes and its
-segments; the body is the sum of the segments; the last page is flagged EOS.
-Noise matters because it does not compress, which makes bodies larger than the
-write buffer.
+## 3. Decoding, for each codec
 
-**T4.** Only where `ffmpeg` is installed, which makes the input. Output is not
-compared with anything.
+| #   | Invariant                                                                                                                                                                  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Files of another implementation decode to its own length and audio                                                                                                         |
+| R2  | Input given one byte at a time gives the same events                                                                                                                       |
+| R3  | Chained links of different codecs, rates and channels: each `Link`, then its exact audio                                                                                   |
+| R4  | A link with video, a skeleton or an unknown stream beside the audio plays the audio; one without audio is `Skipped`                                                        |
+| R5  | Headers followed by pages from the middle play without a `Gap`, and start at position 0                                                                                    |
+| R6  | A missing page, a changed byte and junk between pages each give one `Gap` with the right length, and all the audio after                                                   |
+| R7  | A file cut anywhere ends with `End`, never an exception                                                                                                                    |
+| R8  | A seek to 0, to the middle of a page, to a page's edge, to the last sample, to the end and beyond gives the same samples, from the time it returns, as reading up to there |
+| R9  | The same in a chained file, from any link to any other, after `End`, and with other streams beside the audio                                                               |
+| R10 | Seeking and `duration` in a long file read a small, bounded part of it                                                                                                     |
+| R11 | In an undamaged file, `duration` equals the samples read through, and asking for it changes nothing to what follows                                                        |
+| R12 | An exception of `read`, `seek` or `length` comes out the same; a reader then goes on                                                                                       |
+| R13 | A `read` that returns -1 or more than asked raises `Invalid_argument`                                                                                                      |
+| R14 | Something that is not Ogg, or not FLAC, is refused within the probe size                                                                                                   |
+| R15 | Opus: pre-skip, gain and end are applied; mono packets in a stereo stream play; a version of 2 is accepted, 16 refused                                                     |
+| R16 | FLAC: a seek before the first read loses no sample; a damaged frame costs that frame only                                                                                  |
 
-**T5.** The input has headers and an empty last page, and no audio (finding G7).
+**Files that exist.** Each of these forms MUST play, all its audio included:
 
-Vorbis, Opus, Theora, `ogg` and the demuxer have no test. Their example programs
-are compiled, not run.
+- Opus with a pre-skip of 3840; with no packet where there was silence;
+- a stream that ends on an EOS page without a packet, one sample too far;
+- a first link that holds only a skeleton;
+- Ogg FLAC with the total and MD5 unknown.
 
-## 2. Failure modes simulated
+Ogg FLAC with a page cut short is damage, as in R6.
 
-Empty input (T2), a page larger than the internal buffer (T3), and a reference
-cycle through C roots (T1). None of: damaged or missing pages, chained streams,
-several logical streams, short reads, seeking, callbacks that raise, invalid
-arguments, malformed comments.
+## 4. Hostile input
 
-## 3. Doubles
+- Random changes and cuts of valid files of each codec: only the events and exceptions of
+  these documents, in bounded time and memory, under an address sanitizer.
+- By hand: comment lengths of -1 and 2^31 - 1 and counts of -1 and 2^32 - 1; an empty Opus
+  packet; a first FLAC packet of 9 bytes; FLAC frames with more channels than the header
+  says; a packet that never ends; granule positions at both ends of 64 bits; links that
+  share a serial number.
 
-- a read callback over a string, with short reads at the end;
-- a write callback that gathers pages or bytes;
-- a finalised witness to observe collection.
+## 5. Lifetime and concurrency
 
-A harness that covers the rest also needs: a builder of pages and packets from raw
-bytes, a seekable input over a string that can be made to fail or to return short
-reads, reference files from another implementation, and a way to run a case in a
-process of its own so that a crash is a result.
+| #   | Invariant                                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------------------- |
+| L1  | Objects dropped without `close` are collected, with callbacks that lead back to them too                      |
+| L2  | `close` frees at once, twice is harmless, and use afterwards raises `Closed`                                  |
+| L3  | 1000 links, and 1000 refused configurations and streams, do not grow memory                                   |
+| L4  | Several domains that encode and decode different streams get what one alone gets                              |
+| L5  | One object passed from thread to thread works; used twice at once, or from its own callback, it raises `Busy` |
+| L6  | A domain in a long codec call does not stop the collections of the others                                     |
+
+## 6. Doubles
+
+- an input over a string, that can give short reads, raise at a chosen call, count what is
+  read, and refuse to seek;
+- a page walker that does not use the bindings;
+- a builder of pages and packets from bytes, with checksums;
+- generators of tones, impulses, noise and silence.

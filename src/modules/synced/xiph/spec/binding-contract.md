@@ -1,8 +1,7 @@
 # Binding contract
 
-What the libraries share. Each codec document uses these sections under the
-same numbers, so "§6" is the same topic everywhere. A codec document answers
-with "nothing" when a section does not apply.
+What every library here obeys. Codec documents use these sections under the same
+numbers, and answer "nothing" when one does not apply.
 
 1. Scope
 2. Objects
@@ -13,131 +12,196 @@ with "nothing" when a section does not apply.
 7. Callbacks
 8. Data transfer
 9. Formats on the wire
-10. Demuxer plug-in
+10. Ogg mapping
 
 ## 1. Scope
 
-    ogg  <-  vorbis, opus, speex, theora, flac.ogg
-    ogg  <-  ogg.decoder  <-  <codec>.decoder
-    flac <-  flac.ogg  <-  flac.decoder
+    ogg  <- vorbis, opus, flac.ogg
+    flac <- flac.ogg
 
-`flac` does not depend on `ogg`. A codec reaches libogg states that belong to
-the `ogg` library through three accessors and three functions exported by its
-installed C header: the sync state, the stream state and the packet of a value,
-and conversions page to value, value to page, packet to value.
+`flac` MUST build and work without `ogg`. No library installs a C header: what
+crosses between packages is OCaml values.
 
-An encoder takes an Ogg stream state and submits packets to it. It never writes
-pages, except Speex's page functions and Theora's `encode_page`, which return
-them, and Ogg FLAC, where libFLAC writes the pages itself. The caller pulls
-pages from the stream state, orders header pages across logical streams, and
-ends the stream.
+Nothing is global. A library MUST NOT keep a registry, a setting or a buffer
+that two objects share, other than the source of serial numbers
+([ogg.md §5](ogg.md#5-serial-numbers)).
 
 ## 2. Objects
 
-- A C state is owned by one OCaml value and freed by that value's finaliser.
-  There is no explicit close anywhere.
-- Each state is a heap block reached through one pointer. Every state counts
-  for a fixed, small amount towards the garbage collector's pace; packets count
-  for their size.
-- Packets are copied out of libogg when they become OCaml values, and are
-  immutable.
-- Files opened by a convenience function return their descriptor, which the
-  caller closes. The finaliser closes nothing.
+- An encoder, a decoder, a writer and a reader each have `close`. It frees the C
+  memory at once. It MUST be idempotent and MUST NOT write, read or raise.
+- An object that is not closed MUST be freed once unreachable, also when its
+  callbacks lead back to it.
+- C memory MUST be declared to the collector at its real order of magnitude, so
+  that abandoned objects do not pile up.
+- Memory is freed on every failure path, construction included.
+- The bindings never close what the caller opened.
+
+An object is in one of these states:
+
+| State    | Entered by                                                 | Allowed                                        |
+| -------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| usable   | creation                                                   | everything                                     |
+| finished | `finish`, for what encodes                                 | `close`; `finish` again, which returns nothing |
+| failed   | an error that leaves the C state unknown ([§5](#5-errors)) | `close`; anything else raises `Failed`         |
+| closed   | `close`                                                    | `close`; anything else raises `Closed`         |
+
+Encoding with a finished object raises `Invalid_argument`. A reader whose seek was
+interrupted is the one failed object that can recover
+([reader.md §7](reader.md#7-duration-and-seeking)).
 
 ## 3. Types and constants
 
-- Sample rates, channel counts and sizes are OCaml integers, truncated to a C
-  `int`.
-- Granule positions are `int64`. Serial numbers are `nativeint`.
-- Two audio buffer shapes exist: an array of float arrays, one per channel, and
-  an array of one-dimensional `float32` big arrays, one per channel.
-- A function over a buffer takes `buffer offset length`, in samples.
+- Samples are `float array array`: one array per channel, all of one length.
+- Positions and lengths inside a stream are 64-bit or OCaml `int`, never a C
+  `int`. Times are floats, in seconds.
+- Comments are a list of pairs, a key and a value, in order. A key MAY appear
+  several times.
+- Rates, channel counts and sizes are `int`, and are checked before being cut to a C
+  type.
 
 ## 4. Operations
 
-Operations on an Ogg stream state come in pairs of a submitting side (packets
-in, pages out) and a reading side (pages in, packets out). A codec decoder
-pulls packets itself from the stream state it is given and asks for more by
-raising `Ogg.Not_enough_data`; the caller adds a page and calls again.
-
-Packets pulled before a failure are consumed.
+- **Encoders take samples, at any cut, and return bytes.** How the caller splits
+  its input MUST NOT change the audio decoded. Input that does not fill a codec's
+  unit is kept for the next call.
+- **No samples means nothing.** Encoding a length of 0 MUST be accepted and do
+  nothing. It never means the end.
+- **One way to end**: `finish`. It encodes what is kept, and the codec's own delay,
+  and returns the last bytes. What is decoded afterwards has exactly the length of
+  the input.
+- **No data, no stream.** An encoder that got no sample returns no byte, at
+  `finish` too.
+- **Decoders are pulled.** `read` returns one event: audio, something the caller
+  should know, or the end. The end of the data is an event, never an exception.
+- **Each call returns all that is due.** Output MUST NOT wait for a later call to be
+  handed over.
 
 ## 5. Errors
 
-- Each C status has its own exception, registered by name when the library's
-  module is initialised. A status with no exception of its own becomes the
-  library's catch-all.
-- Errors of the Ogg layer met inside a codec are `Ogg` exceptions.
-- Failed allocations raise `Out_of_memory` where they are checked. Several are
-  not.
-- Invalid arguments are caught where a document says so. Elsewhere the C code
-  trusts them (finding G1).
+Every package has these exceptions, or reuses `ogg`'s:
+
+| Exception                         | Meaning                                                                      | Object after  |
+| --------------------------------- | ---------------------------------------------------------------------------- | ------------- |
+| `Invalid_argument`                | the caller broke a stated rule: channel count, lengths, a finished object    | unchanged     |
+| `Invalid_configuration of string` | a configuration out of range or refused by the C library, with the reason    | never created |
+| `Invalid_comment of string`       | a comment that cannot be written, with its key                               | unchanged     |
+| `Busy`                            | used while another call on it is running ([§6](#6-blocking-and-concurrency)) | unchanged     |
+| `Closed`, `Failed`                | [§2](#2-objects)                                                             | unchanged     |
+| `Library_error of string`         | the C library reported a failure that is none of the above, with its text    | failed        |
+| `Out_of_memory`                   | any allocation that failed                                                   | failed        |
+
+- **Every argument is checked** before the C library sees it: channel count, equal
+  lengths, offset and length within the arrays. A mistake of the caller raises; it
+  MUST NOT read or write out of bounds.
+- **A refused configuration is known at creation**, before any byte is produced.
+- **Content is hostile.** Bytes read MUST NOT crash the process, stop it on an
+  assertion, read or write out of bounds, allocate by a length that was not checked
+  against the bytes present, or loop without end.
+- **Damage is not an error.** Content that cannot be decoded is reported as an
+  event, and reading goes on with what follows.
+- The exceptions MUST have a registered printer that gives their text.
 
 ## 6. Blocking and concurrency
 
-- The runtime lock is released around codec work and around every call that may
-  invoke a callback. It is held while converting data.
-- No state has a lock of its own. Two threads on the same state, or on a codec
-  state and the Ogg stream state passed to it, race.
-- Nothing prevents two domains from using different states at once, but Opus
-  has one shared buffer (finding D17).
+- Different objects MUST be usable at the same time from different domains.
+- One object MAY be used from any thread or domain, one call at a time. A second call
+  while one runs, from elsewhere or from inside a callback, MUST raise `Busy`.
+- The runtime lock MUST be released around codec work. A C call that holds it stops
+  every other domain at its next collection.
+- While it is released, C code MUST NOT touch the OCaml heap.
+- All callbacks run on the calling thread. The bindings MUST NOT ask a C library to
+  use threads of its own.
 
 ## 7. Callbacks
 
-- A callback runs with the runtime lock held, on the thread that called the
-  library, except FLAC's, which can also run on a thread created by libFLAC.
-- An exception raised by a callback leaves through the C library's frames
-  without unwinding them (finding G3). Speex's `feed` functions are the
-  exception: they catch it, free their buffers and raise it again.
-- A read callback returns the number of bytes placed in the buffer, 0 meaning
-  end of data. The value is not checked against the buffer (finding D12).
+The only callbacks are a decoder's input:
+
+```ocaml
+type input = {
+  read : bytes -> int -> int -> int;
+  seekable : seekable option;
+}
+and seekable = {
+  seek : int -> unit;  (* absolute, in bytes *)
+  length : unit -> int;  (* of the whole input, in bytes *)
+}
+```
+
+- `read buffer offset length` is `Unix.read`'s: it MAY return less than asked, and 0
+  means the end. It MAY block. A result under 0 or over `length` raises
+  `Invalid_argument` and is not used.
+- The input starts at byte 0 of `seek`'s addressing, and the decoder counts bytes
+  itself. `length` is asked only when needed.
+- **An exception of a callback reaches the caller unchanged.** It MUST NOT cross a C
+  library's frames: it is kept, the library is told to stop, and it is raised again
+  once the library has returned.
+- After one from `read` or `length`, a [reader](reader.md) is still usable, and the next
+  call reads again from where the input is. After one from `seek`, it is as
+  [reader.md §7](reader.md#7-duration-and-seeking) says. A native FLAC decoder is failed
+  in all cases.
+- After the input has returned 0, later calls give the end again without reading,
+  until a seek.
 
 ## 8. Data transfer
 
-Floating-point samples are nominally in [-1, 1].
+- Samples are nominally in [-1, 1].
+- **To an encoder**: values are clipped to [-1, 1], and NaN is 0, for every codec.
+- **From a decoder**: values are what the codec gives, not clipped. A lossy codec can
+  go beyond [-1, 1]. The caller can lower the volume or clip; a decoder that clips
+  has lost the choice.
+- Arrays given are read during the call only. Arrays returned are fresh.
+- **Channel order** is the same everywhere, FLAC's. A codec whose own order differs is
+  permuted both ways by its binding.
 
-| Library | To C, float arrays     | To C, big arrays | From C, float arrays   | From C, big arrays                            |
-| ------- | ---------------------- | ---------------- | ---------------------- | --------------------------------------------- |
-| Vorbis  | as is                  | as is            | clipped                | clipped, except `File.decode_float_ba`: as is |
-| Opus    | clipped, NaN becomes 0 | as is            | clipped, NaN becomes 0 | as is                                         |
-| Speex   | as is, 16-bit scale    | none             | as is, 16-bit scale    | none                                          |
-| FLAC    | clipped, then scaled   | none             | scaled                 | none                                          |
-
-Theora planes are unsigned bytes in big arrays, copied both ways or read in
-place by the encoder during the call.
+| Channels | Order                                                                              |
+| -------- | ---------------------------------------------------------------------------------- |
+| 1        | mono                                                                               |
+| 2        | left, right                                                                        |
+| 3        | left, right, center                                                                |
+| 4        | front left, front right, back left, back right                                     |
+| 5        | front left, front right, center, back left, back right                             |
+| 6        | front left, front right, center, LFE, back left, back right                        |
+| 7        | front left, front right, center, LFE, back center, side left, side right           |
+| 8        | front left, front right, center, LFE, back left, back right, side left, side right |
 
 ## 9. Formats on the wire
 
 ### 9.1 Byte order
 
-Multi-byte fields written by the bindings are little-endian. Speex and Vorbis
-headers are written by their C library.
+Fields written or read by the bindings are put together byte by byte, or with
+operations of a stated byte order. The machine's byte order MUST NOT matter, at run
+time or build time.
 
 ### 9.2 Comments
 
 All codecs carry Vorbis comments: a vendor string, a count, then that many
-`KEY=value` strings, each preceded by its length, lengths and count being 32-bit
-little-endian.
+`KEY=value` strings, each preceded by its length. Lengths and count are unsigned,
+32-bit, little-endian. What surrounds them is each codec's.
 
-| Codec  | Around it                                | Written by | Vendor written                                             | Added entry                             | Key read    | Entry without `=` reads as |
-| ------ | ---------------------------------------- | ---------- | ---------------------------------------------------------- | --------------------------------------- | ----------- | -------------------------- |
-| Vorbis | `\x03vorbis` before, a framing bit after | libvorbis  | libvorbis's                                                | `ENCODER`, last, settable by `?encoder` | upper-cased | `(entry, "")`              |
-| Opus   | `OpusTags` before                        | bindings   | `ocaml-opus by the Savonet Team.`                          | none                                    | as is       | raises `Not_found`         |
-| Speex  | nothing                                  | bindings   | `ocaml-speex by the savonet team (http://savonet.sf.net/)` | none                                    | as is       | `("unkown_key_N", entry)`  |
-| Theora | `\x81theora` before                      | libtheora  | libtheora's                                                | `ENCODER`, first, not settable          | as is       | `("", entry)`              |
-| FLAC   | a VORBIS_COMMENT metadata block          | libFLAC    | libFLAC's                                                  | none                                    | upper-cased | `(entry, "")`              |
+**Writing**
 
-The added values are `ocaml-vorbis by the savonet team (http://savonet.sf.net/)`
-and `ocaml-theora by the savonet team (http://savonet.sf.net/)`. Speex's `N`
-counts entries without `=` from 1 within one call.
+- A key is one character or more, each from 0x20 to 0x7D but `=`. A value is valid
+  UTF-8 without a NUL. Anything else raises `Invalid_comment` before anything is
+  written.
+- Each package offers a function that tells whether a comment is valid, so that a
+  caller can drop the bad ones first.
+- Keys, values and order are written as given. The bindings add no comment: an
+  `ENCODER` entry is the caller's to give.
+- The vendor string names the codec library and its version.
 
-An entry is split at its first `=`. Only FLAC checks keys and values when
-writing. Strings pass through NUL-terminated C strings, and are cut at a NUL,
-except in Opus both ways and in Speex and Theora when reading.
+**Reading**
 
-## 10. Demuxer plug-in
+- An entry is split at its first `=`. Keys are returned as they are; they compare
+  without regard to case, which is left to the caller. Values are returned as bytes,
+  since not all files hold valid UTF-8.
+- An entry without `=` is skipped.
+- A length or a count that goes past the end ends the list there. What was read before
+  is returned. Bad comments MUST NOT make a stream unreadable.
+- Bytes after the list are ignored.
 
-Each `<codec>.decoder` library exposes `register : unit -> unit`, which adds
-one entry to the demuxer's registry under the codec's name. Nothing registers
-by itself on linking. The interface is
-[demuxer.md §7](demuxer.md#7-plug-in-interface).
+## 10. Ogg mapping
+
+Each Ogg codec gives the writer an encoder ([writer.md §5](writer.md#5-encoder-interface))
+and the reader a decoder ([reader.md §8](reader.md#8-decoder-interface)). §10 of its
+document says how.
