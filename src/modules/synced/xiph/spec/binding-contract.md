@@ -109,7 +109,10 @@ Every package has these exceptions, or reuses `ogg`'s:
   while one runs, from elsewhere or from inside a callback, MUST raise `Busy`.
 - The runtime lock MUST be released around codec work. A C call that holds it stops
   every other domain at its next collection.
-- While it is released, C code MUST NOT touch the OCaml heap.
+- While it is released, C code MUST NOT touch the OCaml heap, if only to read.
+- An OCaml value that C holds while OCaml code can run or allocate MUST be known to the
+  collector, and MUST be read again afterwards: a collection can have moved it.
+- Every way out of a callback MUST leave the lock as it was on entry, failures included.
 - All callbacks run on the calling thread. The bindings MUST NOT ask a C library to
   use threads of its own.
 
@@ -133,6 +136,9 @@ and seekable = {
   `Invalid_argument` and is not used.
 - The input starts at byte 0 of `seek`'s addressing, and the decoder counts bytes
   itself. `length` is asked only when needed.
+- **Only the input runs OCaml code from inside a C library.** What a library hands over
+  by other callbacks, such as encoded bytes, samples, metadata or errors, is kept in C
+  memory, and becomes OCaml values once the library has returned.
 - **An exception of a callback reaches the caller unchanged.** It MUST NOT cross a C
   library's frames: it is kept, the library is told to stop, and it is raised again
   once the library has returned.

@@ -3,6 +3,9 @@
 What a test suite MUST check, by principle. Each check is one test. A check MUST have been
 seen to fail on a build broken on purpose before its pass counts.
 
+Each entry of [flac-known-complexity.md](flac-known-complexity.md) names the checks that cover it,
+and says how to provoke the fault.
+
 ## 1. The suite itself
 
 - One alias runs everything, and CI runs that alias.
@@ -47,14 +50,14 @@ seen to fail on a build broken on purpose before its pass counts.
 | R4  | A link with video, a skeleton or an unknown stream beside the audio plays the audio; one without audio is `Skipped`                                                        |
 | R5  | Headers followed by pages from the middle play without a `Gap`, and start at position 0                                                                                    |
 | R6  | A missing page, a changed byte and junk between pages each give one `Gap` with the right length, and all the audio after                                                   |
-| R7  | A file cut anywhere ends with `End`, never an exception                                                                                                                    |
+| R7  | A file cut anywhere after its headers ends with `End`, never an exception, in bounded time                                                                                 |
 | R8  | A seek to 0, to the middle of a page, to a page's edge, to the last sample, to the end and beyond gives the same samples, from the time it returns, as reading up to there |
 | R9  | The same in a chained file, from any link to any other, after `End`, and with other streams beside the audio                                                               |
 | R10 | Seeking and `duration` in a long file read a small, bounded part of it                                                                                                     |
 | R11 | In an undamaged file, `duration` equals the samples read through, and asking for it changes nothing to what follows                                                        |
 | R12 | An exception of `read`, `seek` or `length` comes out the same; a reader then goes on                                                                                       |
 | R13 | A `read` that returns -1 or more than asked raises `Invalid_argument`                                                                                                      |
-| R14 | Something that is not Ogg, or not FLAC, is refused within the probe size                                                                                                   |
+| R14 | Something that is not Ogg, or not FLAC, is refused within the probe size; so is an empty input, or one cut anywhere in its headers                                         |
 | R15 | Opus: pre-skip, gain and end are applied; mono packets in a stereo stream play; a version of 2 is accepted, 16 refused                                                     |
 | R16 | FLAC: a seek before the first read loses no sample; a damaged frame costs that frame only                                                                                  |
 
@@ -71,25 +74,26 @@ Ogg FLAC with a page cut short is damage, as in R6.
 
 - Random changes and cuts of valid files of each codec: only the events and exceptions of
   these documents, in bounded time and memory, under an address sanitizer.
-- By hand: comment lengths of -1 and 2^31 - 1 and counts of -1 and 2^32 - 1; an empty Opus
+- By hand: an empty vendor string; comment lengths of -1 and 2^31 - 1 and counts of -1 and 2^32 - 1; an empty Opus
   packet; a first FLAC packet of 9 bytes; FLAC frames with more channels than the header
   says; a packet that never ends; granule positions at both ends of 64 bits; links that
   share a serial number.
 
 ## 5. Lifetime and concurrency
 
-| #   | Invariant                                                                                                     |
-| --- | ------------------------------------------------------------------------------------------------------------- |
-| L1  | Objects dropped without `close` are collected, with callbacks that lead back to them too                      |
-| L2  | `close` frees at once, twice is harmless, and use afterwards raises `Closed`                                  |
-| L3  | 1000 links, and 1000 refused configurations and streams, do not grow memory                                   |
-| L4  | Several domains that encode and decode different streams get what one alone gets                              |
-| L5  | One object passed from thread to thread works; used twice at once, or from its own callback, it raises `Busy` |
-| L6  | A domain in a long codec call does not stop the collections of the others                                     |
+| #   | Invariant                                                                                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | Objects dropped without `close` are collected, with callbacks that lead back to them too                                                                                        |
+| L2  | `close` frees at once, twice is harmless, and use afterwards raises `Closed`                                                                                                    |
+| L3  | 1000 links in one stream, 1000 objects dropped without `close`, 1000 exceptions of the input, and 1000 refused configurations and streams do not grow the memory of the process |
+| L4  | Several domains that encode and decode different streams get what one alone gets                                                                                                |
+| L5  | One object passed between 1000 threads that end works, and its callbacks run on the calling thread; used twice at once, or from its own callback, it raises `Busy`              |
+| L6  | A domain in a long codec call does not stop the collections of the others                                                                                                       |
+| L7  | A minor and a full collection forced in each callback, and from another domain meanwhile, over thousands of short streams, change no output                                     |
 
 ## 6. Doubles
 
-- an input over a string, that can give short reads, raise at a chosen call, count what is
+- an input over a string, that can give short reads, raise or collect at a chosen call, count what is
   read, and refuse to seek;
 - a page walker that does not use the bindings;
 - a builder of pages and packets from bytes, with checksums;

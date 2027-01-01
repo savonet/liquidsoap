@@ -41,6 +41,9 @@ Also the order in which to build, each with its checks before the next.
 | 9   | [flac-ogg.md](flac-ogg.md)                 | FLAC in Ogg                                                                            |
 | 10  | [tests.md](tests.md)                       | Conformance                                                                            |
 
+[flac-known-complexity.md](flac-known-complexity.md) lists what went wrong before when binding
+libFLAC, and the rule and the check that answer each. Read it before building `flac`.
+
 [language-notes/ocaml-c-interface.md](language-notes/ocaml-c-interface.md) is
 advice about OCaml's C interface. It requires nothing.
 
