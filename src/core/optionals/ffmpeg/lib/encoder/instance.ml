@@ -47,6 +47,9 @@ type hls = {
   mutable id3_version : int;
   mutable id3_stream : (Avutil.output, [ `Data ], [ `Packet ]) Av.stream option;
   mutable id3_queue : (int * (unit -> unit)) list;
+  (* The tags due before the container's delayed [moov] is written, latest
+     first; [None] once it is. *)
+  mutable before_moov : (unit -> unit) list option;
   mutable media_written : bool;
   (* encoder.md §8.9: the audio and video fields, the first DTS of those
      that produced a packet, and those that had none when the offset was set. *)
@@ -286,8 +289,23 @@ let capture_header t =
                (Buffer.sub t.buffer start (Buffer.length t.buffer - start)))
     | `Captured _, _ -> ()
 
-let hls_flush t () =
+let delayed_moov (format : F.t) =
+  match (format.format, List.assoc_opt "movflags" format.opts) with
+    | Some m, Some (`String flags) when List.mem m F.iso_family ->
+        List.mem "delay_moov" (String.split_on_char '+' flags)
+    | _ -> false
+
+(* The mov muxer writes an [emsg] box at once and a delayed [moov] at the first
+   flush, without the fragment: tags go in between, and a second flush writes
+   the fragment. *)
+let hls_flush t h () =
   Av.flush t.current.output;
+  Option.iter
+    (fun tags ->
+      h.before_moov <- None;
+      List.iter (fun write -> write ()) (List.rev tags);
+      Av.flush t.current.output)
+    h.before_moov;
   if t.current.muxer = "mpegts" then
     Av.set_output_option t.current.output "mpegts_flags" "+resend_headers"
 
@@ -342,7 +360,7 @@ let write_packet t field ~key ~time ~write =
   match (t.hls, time) with
     | Some h, Some time ->
         h.media_written <- true;
-        Hls_split.packet h.split ~flush:(hls_flush t) ~field ~key ~time;
+        Hls_split.packet h.split ~flush:(hls_flush t h) ~field ~key ~time;
         write ()
     | Some h, None ->
         h.media_written <- true;
@@ -547,8 +565,15 @@ let close_container t =
   let c = t.current in
   flush_codecs t;
   Option.iter (drain_held t) t.hls;
-  try close_output c
-  with exn -> t.log#severe "Closing failed: %s" (Printexc.to_string exn)
+  let attempt label f =
+    try f ()
+    with exn -> t.log#severe "%s failed: %s" label (Printexc.to_string exn)
+  in
+  attempt "Flushing" (fun () ->
+      Option.iter
+        (fun h -> if h.before_moov <> None then hls_flush t h ())
+        t.hls);
+  attempt "Closing" (fun () -> close_output c)
 
 (* encoder.md §13.1: Ogg chains, into a stream or by reopening the file. *)
 let chains t =
@@ -582,6 +607,7 @@ let hls_restart t h =
   t.header <- `Pending (Buffer.length t.buffer);
   h.id3_stream <- None;
   h.media_written <- false;
+  h.before_moov <- (if delayed_moov t.format then Some [] else None);
   apply_offset t h;
   Hls_split.container_start h.split ~first:false ~time:t.position;
   t.state <- `Built;
@@ -855,7 +881,7 @@ let mp4_init_length buffer offset =
     if pos + 8 > length then None
     else (
       match Buffer.sub buffer (pos + 4) 4 with
-        | "styp" | "sidx" | "moof" -> Some (pos - offset)
+        | "styp" | "emsg" | "sidx" | "moof" -> Some (pos - offset)
         | _ ->
             let size = int32 pos in
             if size < 8 then None else scan (pos + size))
@@ -864,8 +890,9 @@ let mp4_init_length buffer offset =
 
 (* Tags are ordered with the media: written straight away, a tag would come
    before media still held behind the video encoder's latency. *)
-let run_id3_queue h =
-  if h.media_written then (
+let run_id3_queue t h =
+  if h.media_written || (h.before_moov <> None && t.current.streams_created)
+  then (
     let queue = List.rev h.id3_queue in
     h.id3_queue <- [];
     List.iter
@@ -896,7 +923,7 @@ let hls_encode t h ~boundary frame =
     | `Failed exn -> raise exn
     | `Stopped -> failwith "Encoder used after stop"
     | `Built | `Started -> encode_frames t frame);
-  run_id3_queue h;
+  run_id3_queue t h;
   Hls_split.take h.split
 
 let insert_id3 t h ~time m =
@@ -911,7 +938,7 @@ let insert_id3 t h ~time m =
         Some (Hls_id3.make ~version:h.id3_version ~time:(time + offset) m)
     | `In_stream ->
         let tag = tag () in
-        let write () =
+        let write_tag () =
           match h.id3_stream with
             | None -> ()
             | Some stream -> (
@@ -928,8 +955,13 @@ let insert_id3 t h ~time m =
                   t.log#important "Timed ID3 tag dropped: %s"
                     (Printexc.to_string exn))
         in
+        let write () =
+          match h.before_moov with
+            | Some tags -> h.before_moov <- Some (write_tag :: tags)
+            | None -> write_tag ()
+        in
         h.id3_queue <- (time, write) :: h.id3_queue;
-        run_id3_queue h;
+        run_id3_queue t h;
         None
 
 type stream_attrs = {
@@ -1018,6 +1050,7 @@ let create_hls ~pos ~segment_duration ~name format : Encoder.hls_encoder =
       id3_version = 3;
       id3_stream = None;
       id3_queue = [];
+      before_moov = (if delayed_moov format then Some [] else None);
       media_written = false;
       counted = [];
       first_dts = [];
