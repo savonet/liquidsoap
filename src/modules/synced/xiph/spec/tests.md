@@ -49,13 +49,13 @@ and says how to provoke the fault.
 | R3  | Chained links of different codecs, rates and channels: each `Link`, then its exact audio                                                                                   |
 | R4  | A link with video, a skeleton or an unknown stream beside the audio plays the audio, and names the others in `others`; one without audio is `Skipped`                      |
 | R5  | Headers followed by pages from the middle play without a `Gap`, and start at position 0                                                                                    |
-| R6  | A missing page, a changed byte and junk between pages each give one `Gap` with the right length, and all the audio after                                                   |
+| R6  | A missing page and a changed byte each give one `Gap` with the right length, and all the audio after; junk between whole pages costs nothing                               |
 | R7  | A file cut anywhere after its headers ends with `End`, never an exception, in bounded time                                                                                 |
 | R8  | A seek to 0, to the middle of a page, to a page's edge, to the last sample, to the end and beyond gives the same samples, from the time it returns, as reading up to there |
 | R9  | The same in a chained file, from any link to any other, after `End`, and with other streams beside the audio                                                               |
 | R10 | Seeking and `duration` in a long file read a small, bounded part of it                                                                                                     |
 | R11 | In an undamaged file, `duration` equals the samples read through, and asking for it changes nothing to what follows                                                        |
-| R12 | An exception of `read`, `seek` or `length` comes out the same; a reader then goes on                                                                                       |
+| R12 | An exception of `read`, `seek` or `length` comes out the same; reading then goes on                                                                                        |
 | R13 | A `read` that returns -1 or more than asked raises `Invalid_argument`                                                                                                      |
 | R14 | Something that is not Ogg, or not FLAC, is refused within the probe size; so is an empty input, or one cut anywhere in its headers                                         |
 | R15 | Opus: pre-skip, gain and end are applied; mono packets in a stereo stream play; a version of 2 is accepted, 16 refused                                                     |

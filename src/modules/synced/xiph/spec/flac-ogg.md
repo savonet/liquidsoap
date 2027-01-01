@@ -23,7 +23,7 @@ val decoder : Ogg.Reader.decoder
 
 ## 5. Errors
 
-Nothing of its own. A libFLAC built without Ogg is `Invalid_configuration`.
+Those of `ogg`, for the configuration too. A libFLAC built without Ogg is `Invalid_configuration`.
 
 ## 6. Blocking and concurrency
 

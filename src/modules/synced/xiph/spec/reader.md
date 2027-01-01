@@ -92,9 +92,9 @@ Each packet has a **duration** in samples, which the decoder finds without decod
 a page on which packets end, with position `G` and total duration `D`:
 
 - **First audio page**: the stream starts at `G - D`. A `G` lower than `D` means, if the
-  page is EOS, that it starts at 0 and ends at `G`; otherwise a start of 0, and the
-  codec says whether the first `D - G` samples are dropped
-  ([vorbis.md §10](vorbis.md#10-ogg-mapping), [opus.md §10](opus.md#10-ogg-mapping)).
+  page is EOS, that it starts at 0 and ends at `G`. Otherwise the codec says whether the
+  first `D - G` samples are dropped ([vorbis.md §10](vorbis.md#10-ogg-mapping)), or kept,
+  the start being then under 0 ([opus.md §10](opus.md#10-ogg-mapping)).
 - **Origin**: the first sample delivered. It is the start, plus the codec's pre-skip,
   whose samples are decoded and dropped. Position 0 of the link is its origin, whatever
   the granule positions are. A reader that joins a live stream thus starts at 0.
@@ -104,7 +104,9 @@ a page on which packets end, with position `G` and total duration `D`:
   added.
 - An EOS page on which no packet ends says nothing. It is accepted, and its position
   ignored.
-- A position under 0 is "unknown". Sums MUST NOT overflow.
+- A position under 0, or of 2^61 or more, is "unknown". Sums MUST NOT overflow. When the
+  first audio page has none, packets are counted, and the next known position says where
+  the stream started.
 
 A whole link thus gives exactly the samples its writer was given.
 
@@ -123,18 +125,21 @@ length is known.
 
 ## 6. Damage
 
-| What                                                      | Result                                                                         |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| bytes that are not a page, a bad checksum, a missing page | `Gap`, if audio packets are missing                                            |
-| a packet the codec refuses, an empty one included         | `Gap`                                                                          |
-| the same between the headers and the first audio page     | nothing: it is how a live stream is joined                                     |
-| damage in headers                                         | `Skipped`; `Unsupported` for the first link                                    |
-| damage in comments                                        | the stream plays ([binding-contract.md §9.2](binding-contract.md#92-comments)) |
+| What                                                      | Result                                                                              |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| bytes that are not a page, a bad checksum, a missing page | `Gap`, if the played stream's page numbers, or its end, show that pages are missing |
+| a packet the codec refuses, an empty one included         | `Gap`                                                                               |
+| the same between the headers and the first audio page     | nothing: it is how a live stream is joined                                          |
+| damage in headers                                         | `Skipped`; `Unsupported` for the first link                                         |
+| damage in comments                                        | the stream plays ([binding-contract.md §9.2](binding-contract.md#92-comments))      |
 
 - After a gap, the codec's state is restarted, and decoding goes on at the next whole
   packet. Positions come from the next page's granule position, which gives the length
   lost. `Gap None` when there is no next page in the link, or its position is not after
-  the last.
+  the last. What a codec loses by being restarted is part of the gap.
+- Nothing is reported for what would have been dropped: the pre-skip, or what comes before
+  the sample of a seek.
+- A page cut short by the end of the input is not damage.
 - Damage one after the other gives one `Gap`.
 - The bindings put nothing in place of what was lost.
 
@@ -181,15 +186,15 @@ input back where it has to be.
 What a codec package supplies. It knows packets, not pages, links, positions or
 seeking.
 
-| Operation | Given                                | Returns                                                                        |
-| --------- | ------------------------------------ | ------------------------------------------------------------------------------ |
-| name      |                                      | as in `link`                                                                   |
-| recognise | a first packet                       | whether it is this codec's. MUST NOT raise                                     |
-| headers   | header packets, one at a time        | "more", or ready: format, comments, pre-skip, pre-roll. Raises when it refuses |
-| duration  | a packet, and the one before, if any | samples it gives; 0 when it is malformed                                       |
-| decode    | a packet                             | samples, or "refused"                                                          |
-| restart   |                                      | forgets past packets, keeps the headers                                        |
-| close     |                                      |                                                                                |
+| Operation | Given                                | Returns                                                                                                                 |
+| --------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| name      |                                      | as in `link`                                                                                                            |
+| recognise | a first packet                       | whether it is this codec's. MUST NOT raise                                                                              |
+| headers   | header packets, one at a time        | "more"; ready, or ready before this packet, which is then audio: format, comments, pre-skip, pre-roll; refused, and why |
+| duration  | a packet, and the one before, if any | samples it gives, or "malformed"                                                                                        |
+| decode    | a packet                             | samples, or "refused"                                                                                                   |
+| restart   |                                      | forgets past packets, keeps the headers                                                                                 |
+| close     |                                      |                                                                                                                         |
 
 `decode` MUST give as many samples as `duration` says. "The one before" is none for the
 first audio packet and after a restart.

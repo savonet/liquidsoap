@@ -93,13 +93,18 @@ end
   reading goes on at the next good frame. The audio of a bad frame is not given. The
   samples lost are the distance between the frames' positions.
 - A frame whose channels, rate or depth differ from STREAMINFO's is damage.
-- `position` is the time of the next sample `read` gives.
+  A frame cut short by the end of the input is not damage, and neither is what follows the
+  last of the samples STREAMINFO announces. Damage with no good frame after it gives
+  `Gap None`, then `End`.
+- `position` is the time of the next sample `read` gives. Position 0 is the first sample of
+  the first frame, whatever its number: a stream can be joined late.
 - `duration` is STREAMINFO's total over the rate, `None` when unknown. It needs no
   seeking. A total of 0, or one that a seek shows to be wrong, is unknown.
 - `seek t` is exact to the sample, and answers as
   [reader.md §7](reader.md#7-duration-and-seeking): limited to the duration when it is
   known. **Samples the C library gives during the seek are the next ones `read` returns.**
-  A seek that fails leaves the decoder usable, at the position it returns.
+  When the stream ends before the sample, the decoder is at its end, and the position
+  returned says so.
   `Not_seekable` when the input cannot.
 
 ## 5. Errors

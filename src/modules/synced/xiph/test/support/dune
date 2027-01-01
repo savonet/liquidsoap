@@ -1,0 +1,3 @@
+(library
+ (name support)
+ (libraries ogg vorbis opus flac flac.ogg threads.posix unix))

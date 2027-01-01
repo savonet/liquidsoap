@@ -36,9 +36,8 @@ About ten attempts, from 2010 to 2024.
 - **How to tell**: force a minor and a full collection inside each callback, and from
   another domain meanwhile, over thousands of creations and short streams. The output is
   the same as without.
-- **Answer**: [contract §7](binding-contract.md#7-callbacks) leaves one kind of callback, the
-  input's, and [§6](binding-contract.md#6-blocking-and-concurrency) says how its values are
-  held. Check [L7](tests.md#5-lifetime-and-concurrency).
+- **Answer**: [contract §7](binding-contract.md#7-callbacks) leaves no OCaml code to run inside
+  C, and [§6](binding-contract.md#6-blocking-and-concurrency) says how values are held. Check [L7](tests.md#5-lifetime-and-concurrency).
 
 ### K2. Who holds the runtime lock
 
@@ -68,8 +67,8 @@ Three attempts, and one design that was given up.
   middle of a change. The library's state is then unknown, though it often looks fine.
 - **How to tell**: raise from each callback at each of its calls in turn. The same exception
   comes out, memory does not grow, and the object is in the state the contract says.
-- **Answer**: [contract §7](binding-contract.md#7-callbacks): the exception is kept and raised
-  after the library returned, and `read` blocks instead of raising when it has to wait. Checks
+- **Answer**: [contract §7](binding-contract.md#7-callbacks): the input is read outside the
+  library, and `read` blocks instead of raising when it has to wait. Checks
   [R12](tests.md#3-decoding-for-each-codec), [L3](tests.md#5-lifetime-and-concurrency).
 
 ### K4. A thread the runtime does not know

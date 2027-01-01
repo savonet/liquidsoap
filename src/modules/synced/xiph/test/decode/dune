@@ -1,0 +1,125 @@
+(executables
+ (names
+  bad_reads
+  bounded_reads
+  chained_formats
+  cut_short
+  damage
+  durations
+  existing_forms
+  flac_damage
+  flac_metadata
+  input_exceptions
+  joining
+  not_ours
+  older_versions
+  opus_mapping
+  other_encoders
+  other_streams
+  refused_packets
+  seeking
+  seeking_chained
+  short_reads)
+ (libraries support))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./bad_reads.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./bounded_reads.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./chained_formats.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./cut_short.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./damage.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./durations.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./existing_forms.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./flac_damage.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./flac_metadata.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./input_exceptions.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./joining.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./not_ours.exe)))
+
+(rule
+ (alias xiph_citest)
+ (deps
+  (source_tree ../data))
+ (action
+  (run ./older_versions.exe ../data)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./opus_mapping.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./other_encoders.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./other_streams.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./refused_packets.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./seeking.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./seeking_chained.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./short_reads.exe)))

@@ -79,6 +79,8 @@ submission of no sample means the end, so one MUST NOT happen before.
 - Recognised by libvorbis's check of an identification header.
 - A packet's duration is a quarter of the sum of its block size and the one before, and
   0 for the first. The rest of the overlap is never given.
+- The comments are read by the binding, and libvorbis is given an empty list in their
+  place, as it refuses a stream whose comments are damaged.
 - Pre-skip is 0. Pre-roll is the larger block size.
 - **Only the reader trims.** libvorbis also cuts samples when it is given a packet's
   granule position and end flag, so it MUST be given neither: position -1, and no end.

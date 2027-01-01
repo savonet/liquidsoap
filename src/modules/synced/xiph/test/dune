@@ -1,0 +1,14 @@
+; Fails for a test that no rule runs.
+
+(rule
+ (alias xiph_citest)
+ (deps
+  (glob_files encode/*)
+  (glob_files decode/*)
+  (glob_files lifetime/*)
+  (glob_files hostile/*))
+ (action
+  (run ./complete.exe encode decode lifetime hostile)))
+
+(executable
+ (name complete))

@@ -20,7 +20,7 @@ Minimum C library versions, checked at detection:
 
 | Library   | Version | Needed for                                                         |
 | --------- | ------- | ------------------------------------------------------------------ |
-| libogg    | 1.3.0   | a page size chosen by the caller                                   |
+| libogg    | any     | only its page checksum is used                                     |
 | libvorbis | 1.3.6   | a fix for writing out of bounds on hostile streams (CVE-2018-5146) |
 | libopus   | 1.3     | phase inversion control                                            |
 | libFLAC   | 1.4.0   | encoding 32 bits per sample                                        |

@@ -29,7 +29,8 @@ that two objects share, other than the source of serial numbers
 ## 2. Objects
 
 - An encoder, a decoder, a writer and a reader each have `close`. It frees the C
-  memory at once. It MUST be idempotent and MUST NOT write, read or raise.
+  memory at once. It MUST be idempotent and MUST NOT write, read or raise, except `Busy`
+  while a call runs on the same object ([§6](#6-blocking-and-concurrency)).
 - An object that is not closed MUST be freed once unreachable, also when its
   callbacks lead back to it.
 - C memory MUST be declared to the collector at its real order of magnitude, so
@@ -136,16 +137,15 @@ and seekable = {
   `Invalid_argument` and is not used.
 - The input starts at byte 0 of `seek`'s addressing, and the decoder counts bytes
   itself. `length` is asked only when needed.
-- **Only the input runs OCaml code from inside a C library.** What a library hands over
-  by other callbacks, such as encoded bytes, samples, metadata or errors, is kept in C
-  memory, and becomes OCaml values once the library has returned.
-- **An exception of a callback reaches the caller unchanged.** It MUST NOT cross a C
-  library's frames: it is kept, the library is told to stop, and it is raised again
-  once the library has returned.
-- After one from `read` or `length`, a [reader](reader.md) is still usable, and the next
-  call reads again from where the input is. After one from `seek`, it is as
-  [reader.md §7](reader.md#7-duration-and-seeking) says. A native FLAC decoder is failed
-  in all cases.
+- **No OCaml code runs from inside a C library.** The input is read before the library is
+  called, which is then given whole packets or frames. What a library hands over by
+  callbacks, such as encoded bytes, samples, metadata or errors, is kept in C memory, and
+  becomes OCaml values once the library has returned.
+- **An exception of a callback reaches the caller unchanged.** It thus never crosses a C
+  library's frames.
+- After one from `read` or `length`, a [reader](reader.md) and a native FLAC decoder are
+  still usable, and the next call reads again from where the input is. After one from
+  `seek`, they are as [reader.md §7](reader.md#7-duration-and-seeking) says.
 - After the input has returned 0, later calls give the end again without reading,
   until a seek.
 
@@ -192,6 +192,9 @@ All codecs carry Vorbis comments: a vendor string, a count, then that many
   written.
 - Each package offers a function that tells whether a comment is valid, so that a
   caller can drop the bad ones first.
+- A list takes less than 16 MiB, counted as it is written. It is FLAC's limit for a block,
+  and it leaves room under the largest packet a reader accepts
+  ([ogg.md §3](ogg.md#3-pages-to-packets)). More raises `Invalid_comment` too.
 - Keys, values and order are written as given. The bindings add no comment: an
   `ENCODER` entry is the caller's to give.
 - The vendor string names the codec library and its version.
