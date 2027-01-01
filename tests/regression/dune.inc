@@ -2351,6 +2351,23 @@
   (run %{run_test} drawtext_percent liquidsoap drawtext_percent.liq)))
 
 (rule
+ (alias test_encoder_coverart_tag)
+ (package liquidsoap)
+ (deps
+  encoder_coverart_tag.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} encoder_coverart_tag liquidsoap encoder_coverart_tag.liq)))
+
+(rule
  (alias test_encoder_deferred_values)
  (package liquidsoap)
  (deps
@@ -5101,6 +5118,7 @@
   (alias test_delay_track_advance)
   (alias test_double-nullable)
   (alias test_drawtext_percent)
+  (alias test_encoder_coverart_tag)
   (alias test_encoder_deferred_values)
   (alias test_encoder_oversized_tags)
   (alias test_encoder_refusals)
