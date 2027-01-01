@@ -87,5 +87,5 @@
   dune
   dune-configurator)
  (depopts
-  (ogg (= :version)))
+  (ogg (>= 1.1.0)))
 )
