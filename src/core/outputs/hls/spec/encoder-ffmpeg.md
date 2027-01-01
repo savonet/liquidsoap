@@ -25,7 +25,8 @@ built at evaluation: segmentability and the ID3 mode are declarations
 
 ## 3. ID3 mode
 
-Declared by muxer: MPEG-TS, mode in-stream, none with `id3 = false`; ADTS,
+Declared by muxer: MPEG-TS and the ISO family (`mp4`, `mov`, `ipod`,
+`ismv`), mode in-stream, none with `id3 = false`; ADTS,
 MP3, AC-3 and E-AC-3, mode prepended, and `id3 = false` is rejected; any
 other muxer, mode none, and `id3 = true` is rejected.
 [encoder.md §8.1](../../../optionals/ffmpeg/spec/encoder.md#81-id3-mode).
@@ -66,10 +67,11 @@ False otherwise.
 
 ## 7. `insert_id3`
 
-MPEG-TS: writes a timed-ID3 packet at `time` and returns none. Packed
+MPEG-TS and ISO family: writes a timed-ID3 packet at `time`, an `emsg` box in
+MP4, and returns none. Packed
 audio: returns a tag to prepend, built as in
 [encoder-packed-audio.md §7](encoder-packed-audio.md#7-insert_id3).
-[encoder.md §8.5](../../../optionals/ffmpeg/spec/encoder.md#85-timed-id3-in-mpegts).
+[encoder.md §8.5](../../../optionals/ffmpeg/spec/encoder.md#85-timed-id3).
 
 ## 8. Stop
 
