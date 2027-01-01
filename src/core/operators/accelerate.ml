@@ -25,7 +25,7 @@ open Source
 class accelerate ~ratio ~randomize source_val =
   let source = Lang.to_source source_val in
   object (self)
-    inherit operator ~name:"accelerate" []
+    inherit operator ~name:"accelerate" [] as operator
     inherit Child_support.base ~check_self_sync:true source_val
     method private self_sync = source#cached_self_sync
     method fallible = source#fallible
@@ -36,6 +36,9 @@ class accelerate ~ratio ~randomize source_val =
       if rem = -1 then rem else int_of_float (float rem /. max 1. (ratio ()))
 
     method private can_generate_frame = self#child_is_ready
+
+    method! private frame_end frame =
+      self#relay_child_end ~frame (operator#frame_end frame)
 
     (** Filled ticks. *)
     val mutable filled = 0

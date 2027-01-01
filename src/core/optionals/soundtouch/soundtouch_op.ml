@@ -26,12 +26,16 @@ open Source
 class soundtouch source_val rate tempo pitch =
   let source = Lang.to_source source_val in
   object (self)
-    inherit operator ~name:"soundtouch" []
+    inherit operator ~name:"soundtouch" [] as operator
     inherit Child_support.base ~check_self_sync:true source_val as super
     val mutable st = None
     method fallible = source#fallible
     method private self_sync = source#cached_self_sync
     method private can_generate_frame = self#child_is_ready
+
+    method! private frame_end frame =
+      self#relay_child_end ~frame (operator#frame_end frame)
+
     method effective_source = source#effective_source
     method private compute_remaining = -1
 
