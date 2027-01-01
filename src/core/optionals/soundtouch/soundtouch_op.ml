@@ -92,7 +92,7 @@ class soundtouch source_val rate tempo pitch =
       if Generator.remaining self#child_buffer <= 0 then self#reset_processor;
       super#abort_track
 
-    method private generate_frame = self#child_get_frame ()
+    method private generate_frame = self#deliver_child_frame
 
     initializer
       self#on_wake_up (fun () ->

@@ -66,7 +66,7 @@ class accelerate ~ratio ~randomize source_val =
        TODO: we could also duplicate if we are in advance. *)
     method private drop_late_frames buf =
       if self#must_drop && self#child_is_ready then (
-        let next = self#child_get_frame () in
+        let next = self#deliver_child_frame in
         if Frame.position next = 0 then buf
         else (
           skipped <- skipped + Frame.position buf;
@@ -74,7 +74,7 @@ class accelerate ~ratio ~randomize source_val =
       else buf
 
     method private generate_frame =
-      let buf = self#drop_late_frames (self#child_get_frame ()) in
+      let buf = self#drop_late_frames self#deliver_child_frame in
       filled <- filled + Frame.position buf;
       buf
   end

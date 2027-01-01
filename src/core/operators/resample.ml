@@ -159,7 +159,7 @@ class resample ~ratio source =
           converters;
       super#abort_track
 
-    method private generate_frame = self#child_get_frame ()
+    method private generate_frame = self#deliver_child_frame
   end
 
 let _ =

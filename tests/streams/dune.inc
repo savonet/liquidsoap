@@ -193,6 +193,76 @@
   (run %{run_test} autostart.liq liquidsoap autostart.liq)))
 
 (rule
+ (alias test_child-clock-empty-end-shared)
+ (package liquidsoap)
+ (deps
+  child-clock-empty-end-shared.liq
+  ./file1.mp3
+  ./file2.mp3
+  ./file3.mp3
+  ./jingle1.mp3
+  ./jingle2.mp3
+  ./jingle3.mp3
+  ./file1.png
+  ./file2.png
+  ./jingles
+  ./playlist
+  ./huge_playlist
+  ./replaygain_track_gain.mp3
+  ./r128_track_gain.mp3
+  ./replaygain_r128_track_gain.mp3
+  ./replaygain_track_gain.opus
+  ./r128_track_gain.opus
+  ./replaygain_r128_track_gain.opus
+  ./without_replaygain_track_gain.mp3
+  ../media/test-subtitle.srt
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   child-clock-empty-end-shared.liq
+   liquidsoap
+   child-clock-empty-end-shared.liq)))
+
+(rule
+ (alias test_child-clock-empty-end)
+ (package liquidsoap)
+ (deps
+  child-clock-empty-end.liq
+  ./file1.mp3
+  ./file2.mp3
+  ./file3.mp3
+  ./jingle1.mp3
+  ./jingle2.mp3
+  ./jingle3.mp3
+  ./file1.png
+  ./file2.png
+  ./jingles
+  ./playlist
+  ./huge_playlist
+  ./replaygain_track_gain.mp3
+  ./r128_track_gain.mp3
+  ./replaygain_r128_track_gain.mp3
+  ./replaygain_track_gain.opus
+  ./r128_track_gain.opus
+  ./replaygain_r128_track_gain.opus
+  ./without_replaygain_track_gain.mp3
+  ../media/test-subtitle.srt
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   child-clock-empty-end.liq
+   liquidsoap
+   child-clock-empty-end.liq)))
+
+(rule
  (alias test_child-clock-end-at-frame-edge)
  (package liquidsoap)
  (deps
@@ -3946,6 +4016,8 @@
   (alias test_accelerate-remaining)
   (alias test_add_all_metadata)
   (alias test_autostart)
+  (alias test_child-clock-empty-end)
+  (alias test_child-clock-empty-end-shared)
   (alias test_child-clock-end-at-frame-edge)
   (alias test_cross)
   (alias test_cross-child-clock-end-at-frame-edge)
