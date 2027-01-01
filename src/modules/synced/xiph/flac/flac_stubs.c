@@ -478,6 +478,10 @@ CAMLprim value ocaml_flac_decoder_init(value _dec) {
   FLAC__stream_decoder_process_until_end_of_metadata(dec->decoder);
   caml_acquire_runtime_system();
 
+  /* There is no info when the stream ends before its header. */
+  if (dec->callbacks.info == NULL)
+    caml_raise_constant(*caml_named_value("flac_exn_internal"));
+
   caml_modify_generational_global_root(
       &dec->callbacks.output, caml_alloc_tuple(dec->callbacks.info->channels));
 

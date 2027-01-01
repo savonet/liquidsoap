@@ -16,7 +16,7 @@ depends: [
   "odoc" {with-doc}
 ]
 depopts: [
-  "ogg" {= version}
+  "ogg" {>= "1.1.0"}
 ]
 build: [
   [

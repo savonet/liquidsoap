@@ -123,10 +123,11 @@
 
 ## Fixed:
 
-- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391), [#5800](https://github.com/savonet/liquidsoap/pull/5800), [#5743](https://github.com/savonet/liquidsoap/pull/5743), [#5835](https://github.com/savonet/liquidsoap/issues/5835)):
+- Sources ([#5818](https://github.com/savonet/liquidsoap/issues/5818), [#5747](https://github.com/savonet/liquidsoap/issues/5747), [#5733](https://github.com/savonet/liquidsoap/issues/5733), [#5698](https://github.com/savonet/liquidsoap/pull/5698), [#5243](https://github.com/savonet/liquidsoap/issues/5243), [#5741](https://github.com/savonet/liquidsoap/pull/5741), [#5685](https://github.com/savonet/liquidsoap/pull/5685), [#5642](https://github.com/savonet/liquidsoap/pull/5642), [#5282](https://github.com/savonet/liquidsoap/pull/5282), [#3714](https://github.com/savonet/liquidsoap/issues/3714), [#5391](https://github.com/savonet/liquidsoap/pull/5391), [#5800](https://github.com/savonet/liquidsoap/pull/5800), [#5743](https://github.com/savonet/liquidsoap/pull/5743), [#5835](https://github.com/savonet/liquidsoap/issues/5835), [#5842](https://github.com/savonet/liquidsoap/issues/5842)):
   - Output stopping when a script thread asks a source for `is_ready()`, `remaining()` or `duration()`.
   - CPU cost exponential in the depth of nested operators.
   - Unused `buffer`s and replaced `source.dynamic` sources never released.
+  - Memory growing with each Ogg/FLAC stream decoded, e.g. each `input.harbor` connection.
   - Sources switched back in not running.
   - Retrying a source that failed to start returning a dead source instead of the error.
   - `blank.strip`, `delay`, `smooth_add`, `insert_metadata`.

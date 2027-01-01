@@ -1,3 +1,10 @@
+# 1.1.1 (unreleased)
+
+- `flac`: fix decoders never being collected when their callbacks lead back to
+  them, as with `flac.decoder`.
+- `flac`: raise `Not_flac` instead of crashing when a stream ends before its
+  header.
+
 # 1.1.0 (2026-12-24)
 
 - `flac`: add `?picture` to embed a cover, raise when the encoder fails to

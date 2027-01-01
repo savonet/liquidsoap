@@ -1,0 +1,28 @@
+; A static libflac needs libogg, which only the ogg library links. [-linkall]
+; keeps it, as the tests use none of its modules.
+
+(executables
+ (names decoder_leak_test decoder_empty_test)
+ (optional)
+ (link_flags (-linkall))
+ (libraries threads.posix ogg flac))
+
+(rule
+ (alias runtest)
+ (package flac)
+ (enabled_if
+  (and
+   %{lib-available:ogg}
+   (= %{read:../../detect/flac_available} true)))
+ (action
+  (run ./decoder_leak_test.exe)))
+
+(rule
+ (alias runtest)
+ (package flac)
+ (enabled_if
+  (and
+   %{lib-available:ogg}
+   (= %{read:../../detect/flac_available} true)))
+ (action
+  (run ./decoder_empty_test.exe)))
