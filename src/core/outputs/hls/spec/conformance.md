@@ -137,7 +137,8 @@ check here, cited by its number.
   when a cut lands before the change; with replay, every segment carries the
   current title from its start; with `id3=false`, none.
 - fMP4 ID3: the same with `emsg` boxes; the init segment holds no `emsg` box,
-  also when the container closes within its first segment.
+  also when the container closes within its first segment. After a container
+  restart, the first segment carries the current title too.
 - Cuts on metadata (KC6): with only free-split variants (`%mp3`, `%ffmpeg`
   AAC in MPEG-TS, `%fdkaac`), a new title starts a new segment within one
   codec frame of its media time in every variant, counts stay equal, and

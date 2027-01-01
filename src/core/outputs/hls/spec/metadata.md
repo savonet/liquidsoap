@@ -48,6 +48,12 @@ A cut can land at a split point before the last tag's time, and a replay
 there would label earlier media with the new track, and a muxer drops a tag
 whose time goes back.
 
+On `Restarting {time}` with sent `m` and `replay_id3` true, `insert_id3` is
+called at once with `time` and `m`, under the same condition; the segment that
+`Restart` opens then needs no other tag. Reason: an fMP4 encoder gives
+`Restart` once the new init segment is complete, when the first fragment may
+already be written.
+
 **Prepended.** When a segment opens, `insert_id3` is called with the
 segment's start and:
 

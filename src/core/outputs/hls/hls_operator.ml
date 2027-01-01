@@ -392,6 +392,16 @@ class output p =
         | None -> ());
       ready.pieces
 
+    method private replay_in_stream v run ~time =
+      match (v.Variant.id3_mode, v.metadata, v.fields.replay_id3) with
+        | `In_stream, `Sent m, true
+          when Option.fold ~none:true
+                 ~some:(fun last -> time > last)
+                 run.Variant.last_tag ->
+            ignore (run.encoder.insert_id3 ~time m);
+            run.last_tag <- Some time
+        | _ -> ()
+
     method private open_segment v ~start =
       let run = Option.get v.Variant.run in
       let segment =
@@ -423,12 +433,7 @@ class output p =
               in
               run.encoder.insert_id3 ~time:start m
           | `In_stream ->
-              (match (v.metadata, v.fields.replay_id3, run.last_tag) with
-                | `Sent m, true, last
-                  when Option.fold ~none:true ~some:(fun l -> start > l) last ->
-                    ignore (run.encoder.insert_id3 ~time:start m);
-                    run.last_tag <- Some start
-                | _ -> ());
+              self#replay_in_stream v run ~time:start;
               None
       in
       ( segment,
@@ -1013,6 +1018,9 @@ class output p =
           | Encoder.Split { time } ->
               Segmenter.split r.segmenter ~cadence:(Variant.cadence r) ~time
           | Encoder.Restarting { time } ->
+              (* [Restart] can come once the segment's first fragment is
+                 written: too late for its tag. *)
+              self#replay_in_stream v r ~time;
               List.iter
                 (fun other ->
                   if other != v then

@@ -228,6 +228,71 @@ def hls_test.starts_with_pat_pmt(segment) =
   and table_id(first + 1) == 2
 end
 
+# The top-level boxes of an MP4 file, in order.
+def hls_test.boxes(path) =
+  data = file.contents(path)
+  def bytes(start, length) =
+    string.sub(encoding="ascii", data, start=start, length=length)
+  end
+  def rec scan(offset) =
+    if
+      offset + 8 > string.bytes.length(data)
+    then
+      []
+    else
+      size = string.binary.to_int(little_endian=false, bytes(offset, 4))
+      hls_test.check(
+        size >= 8,
+        "#{path}: box of #{size} bytes at #{offset}"
+      )
+      [
+        {type = bytes(offset + 4, 4), data = bytes(offset, size)},
+        ...scan(offset + size)
+      ]
+    end
+  end
+  scan(0)
+end
+
+# The time of each ID3 `emsg` box of an MP4 file, and which of `titles` it
+# carries. ID3v2.3 writes titles as UTF-16LE.
+def hls_test.emsg_tags(~titles, path) =
+  def utf16(str) =
+    string.concat(
+      list.init(
+        string.length(str),
+        fun (i) -> string.char(string.nth(str, i)) ^ string.char(0)
+      )
+    )
+  end
+  def tag_of(box) =
+    def int_at(start, length) =
+      string.binary.to_int(
+        little_endian=false,
+        string.sub(encoding="ascii", box.data, start=start, length=length)
+      )
+    end
+    hls_test.check(
+      string.index(substring="https://aomedia.org/emsg/ID3", box.data) == 32,
+      "#{path}: emsg box without the ID3 scheme"
+    )
+    {
+      time = float_of_int(int_at(16, 8)) / float_of_int(int_at(12, 4)),
+      title =
+        list.fold(
+          fun (cur, title) ->
+            string.index(substring=utf16(title), box.data) >= 0 ? title : (cur),
+          "",
+          titles
+        )
+    }
+  end
+  list.map(
+    tag_of,
+    list.filter(fun (b) -> b.type == "emsg", hls_test.boxes(path))
+  )
+end
+
 # Lines of the log file containing `s`.
 def hls_test.log_lines(log_path, s) =
   log.flush()

@@ -69,70 +69,8 @@ o =
   )
 whole = hls(100., [("whole", audio_only.{id3 = true})])
 
-def bytes(data, start, length) =
-  string.sub(encoding="ascii", data, start=start, length=length)
-end
-
-def int_at(data, start, length) =
-  string.binary.to_int(little_endian=false, bytes(data, start, length))
-end
-
-# The top-level boxes of a file, in order.
-def boxes(path) =
-  data = file.contents(path)
-  def rec scan(offset) =
-    if
-      offset + 8 > string.bytes.length(data)
-    then
-      []
-    else
-      size = int_at(data, offset, 4)
-      hls_test.check(
-        size >= 8,
-        "#{path}: box of #{size} bytes at #{offset}"
-      )
-      [
-        {type = bytes(data, offset + 4, 4), data = bytes(data, offset, size)},
-        ...scan(offset + size)
-      ]
-    end
-  end
-  scan(0)
-end
-
-# ID3v2.3 writes titles as UTF-16LE.
-def utf16(str) =
-  string.concat(
-    list.init(
-      string.length(str),
-      fun (i) -> string.char(string.nth(str, i)) ^ string.char(0)
-    )
-  )
-end
-
-# The time and title of an `emsg` box, version 1.
-def tag_of(box) =
-  hls_test.check(
-    string.index(substring="https://aomedia.org/emsg/ID3", box.data) == 32,
-    "emsg box without the ID3 scheme"
-  )
-  title =
-    list.fold(
-      fun (cur, c) ->
-        string.index(substring=utf16(snd(c)), box.data) >= 0 ? snd(c) : (cur),
-      "",
-      changes
-    )
-  {
-    time =
-      float_of_int(int_at(box.data, 16, 8)) /
-        float_of_int(int_at(box.data, 12, 4)),
-    title = title
-  }
-end
-
-def tags_of(boxes) =
-  list.map(tag_of, list.filter(fun (b) -> b.type == "emsg", boxes))
+def tags_of(path) =
+  hls_test.emsg_tags(titles=list.map(snd, changes), path)
 end
 
 # Tracks end on internal frames and segments on AAC ones.
@@ -147,7 +85,7 @@ def title_at(t) =
 end
 
 def check_init(name, segment) =
-  types = list.map(fun (b) -> b.type, boxes("#{dir}/#{segment.map}"))
+  types = list.map(fun (b) -> b.type, hls_test.boxes("#{dir}/#{segment.map}"))
   hls_test.check(
     types == ["ftyp", "moov"],
     "#{name}: init segment holds #{types}"
@@ -178,8 +116,7 @@ def check_tags(name, n) =
   )
   check_init(name, list.hd(p.segments))
   starts = hls_test.starts(p.segments)
-  per_segment =
-    list.map(fun (seg) -> tags_of(boxes("#{dir}/#{seg.uri}")), p.segments)
+  per_segment = list.map(fun (seg) -> tags_of("#{dir}/#{seg.uri}"), p.segments)
   all = list.flatten(per_segment)
   hls_test.check(
     all != [],
@@ -242,7 +179,7 @@ def check() =
   list.iter(
     fun (seg) ->
       hls_test.check(
-        tags_of(boxes("#{dir}/#{seg.uri}")) == [],
+        tags_of("#{dir}/#{seg.uri}") == [],
         "noid3: #{seg.uri} carries an emsg box"
       ),
     noid3

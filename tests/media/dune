@@ -1535,6 +1535,7 @@
   (alias test_hls_restart_off_grid)
   (alias test_hls_timed_id3)
   (alias test_hls_fmp4_id3)
+  (alias test_hls_fmp4_id3_restart)
   (alias test_hls_init_segments)
   (alias test_hls_main_playlist_codecs)
   (alias test_hls_write_error)
@@ -1946,6 +1947,29 @@
    "HLS container restart at an off-grid copy switch"
    liquidsoap
    hls_restart.liq
+   --
+   hls-restart-high-short.mkv
+   hls-restart-baseline.mkv)))
+
+(rule
+ (alias test_hls_fmp4_id3_restart)
+ (package liquidsoap)
+ (deps
+  hls-restart-high-short.mkv
+  hls-restart-baseline.mkv
+  hls_lib.liq
+  hls_fmp4_id3_restart.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   "HLS ID3 in fMP4 across a container restart"
+   liquidsoap
+   hls_fmp4_id3_restart.liq
    --
    hls-restart-high-short.mkv
    hls-restart-baseline.mkv)))
