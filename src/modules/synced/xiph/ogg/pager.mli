@@ -3,8 +3,9 @@
 
 type parameters = private { page_size : int; page_duration : float }
 
-(** Raises [Invalid_configuration]. *)
-val parameters : page_size:int -> page_duration:float -> parameters
+(** [page_size] is in bytes, 1 to 65025, 4096 by default. [page_duration] is in
+    seconds, 1 by default. Raises [Invalid_configuration]. *)
+val parameters : ?page_size:int -> ?page_duration:float -> unit -> parameters
 
 type t
 

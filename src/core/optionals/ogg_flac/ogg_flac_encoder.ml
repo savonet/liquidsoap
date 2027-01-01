@@ -22,8 +22,7 @@
 
 let codec = function
   | Ogg_format.Flac
-      { Flac_format.channels; bits_per_sample; samplerate; compression; fill }
-    ->
+      { Flac_format.channels; bits_per_sample; samplerate; compression } ->
       let samplerate = Deferred.force samplerate in
       {
         Ogg_encoder.encoder =
@@ -35,7 +34,6 @@ let codec = function
               compression;
             };
         samplerate;
-        bytes_per_page = fill;
       }
   | _ -> assert false
 

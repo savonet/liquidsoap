@@ -48,7 +48,8 @@ def f() =
       "%ogg(%mp3)",
       "%ogg()",
       "%vorbis(quality = -0.2)",
-      "%vorbis(bytes_per_page = 0)"
+      "%vorbis(bytes_per_page = 0)",
+      "%ogg(%flac(bytes_per_page = 500))"
     ]
   )
   test.pass()

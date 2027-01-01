@@ -1,6 +1,6 @@
 type parameters = { page_size : int; page_duration : float }
 
-let parameters ~page_size ~page_duration =
+let parameters ?(page_size = 4096) ?(page_duration = 1.) () =
   Contract.check_range "page_size" page_size 1 65025;
   if not (page_duration > 0.) then
     raise (Contract.Invalid_configuration "page_duration is not over 0");

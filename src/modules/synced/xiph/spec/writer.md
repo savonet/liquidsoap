@@ -13,7 +13,7 @@ type output = {
   rewrite : (int64 * string) option;  (* position in all the output, bytes *)
 }
 
-val create : ?page_size:int -> ?page_duration:float -> encoder -> t
+val create : encoder -> t
 val start_link : t -> (string * string) list -> unit
 val encode : t -> float array array -> int -> int -> output
 val finish : t -> output
@@ -21,7 +21,7 @@ val header : t -> string
 val close : t -> unit
 ```
 
-`encoder` comes from a codec package, with its configuration.
+`encoder` comes from a codec package, with its configuration, that of its pages included.
 
 ## 2. Links
 
@@ -66,7 +66,7 @@ rewrite is whole pages, with their checksums.
 ## 4. Delay
 
 What was given and is not yet returned is, at most: the codec's unit, its delay, and
-`page_duration`. FLAC is an exception, stated in
+`page_duration` ([ogg.md §4](ogg.md#4-pager-packets-to-pages)). FLAC is an exception, stated in
 [flac-ogg.md §10](flac-ogg.md#10-ogg-mapping).
 
 ## 5. Encoder interface

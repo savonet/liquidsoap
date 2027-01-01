@@ -25,11 +25,7 @@
 open Mm
 
 (** What a codec module makes of its format. *)
-type codec = {
-  encoder : Ogg.Writer.encoder;
-  samplerate : int;
-  bytes_per_page : int option;
-}
+type codec = { encoder : Ogg.Writer.encoder; samplerate : int }
 
 let codecs : (string, Ogg_format.audio -> codec) Hashtbl.t = Hashtbl.create 3
 
@@ -44,10 +40,10 @@ let comments metadata =
 
 let create_writer ~pos audio =
   try
-    let { encoder; samplerate; bytes_per_page } =
+    let { encoder; samplerate } =
       (Hashtbl.find codecs (codec_name audio)) audio
     in
-    (Ogg.Writer.create ?page_size:bytes_per_page encoder, samplerate)
+    (Ogg.Writer.create encoder, samplerate)
   with Ogg.Invalid_configuration reason ->
     Lang_encoder.raise_error ~pos
       (Printf.sprintf "invalid %%%s parameters: %s" (codec_name audio) reason)

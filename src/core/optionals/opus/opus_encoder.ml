@@ -83,9 +83,9 @@ let config
 let codec = function
   | Ogg_format.Opus opus ->
       {
-        Ogg_encoder.encoder = Opus.encoder (config opus);
+        Ogg_encoder.encoder =
+          Opus.encoder ?page_size:opus.Opus_format.fill (config opus);
         samplerate = opus.Opus_format.samplerate;
-        bytes_per_page = opus.Opus_format.fill;
       }
   | _ -> assert false
 

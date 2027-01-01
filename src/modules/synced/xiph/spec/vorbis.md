@@ -30,7 +30,7 @@ type config = { channels : int; sample_rate : int; bitrate : bitrate }
 ## 4. Operations
 
 ```ocaml
-val encoder : config -> Ogg.Writer.encoder
+val encoder : ?page_size:int -> ?page_duration:float -> config -> Ogg.Writer.encoder
 val decoder : Ogg.Reader.decoder
 ```
 

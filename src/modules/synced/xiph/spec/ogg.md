@@ -58,6 +58,8 @@ It turns one logical stream's packets into pages. A page closes:
   end of the previous page; a packet longer than that is alone;
 - after the packet flagged EOS.
 
+The caller of a codec that uses the pager sets its parameters with the codec's configuration:
+
 | Parameter       | Default | Range      | Why                                                                                    |
 | --------------- | ------- | ---------- | -------------------------------------------------------------------------------------- |
 | `page_size`     | 4096    | 1 to 65025 | overhead against delay                                                                 |

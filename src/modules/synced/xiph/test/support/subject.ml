@@ -115,8 +115,8 @@ let apply_rewrite data position bytes =
   Bytes.blit_string bytes 0 data position (String.length bytes);
   Bytes.to_string data
 
-let ogg_writer encoder ?page_size ?page_duration ?comments () =
-  let writer = Ogg.Writer.create ?page_size ?page_duration encoder in
+let ogg_writer encoder ?comments () =
+  let writer = Ogg.Writer.create encoder in
   Option.iter (Ogg.Writer.start_link writer) comments;
   {
     encode =
@@ -127,20 +127,36 @@ let ogg_writer encoder ?page_size ?page_duration ?comments () =
     close_writer = (fun () -> Ogg.Writer.close writer);
   }
 
-let vorbis_encoder ~channels ~rate =
-  Vorbis.encoder { channels; sample_rate = rate; bitrate = Quality 0.5 }
+let paged_vorbis ?page_size ?page_duration ~channels ~rate () =
+  Vorbis.encoder ?page_size ?page_duration
+    { channels; sample_rate = rate; bitrate = Quality 0.5 }
 
-let opus_encoder ~channels ~rate =
-  Opus.encoder
+let vorbis_encoder ~channels ~rate = paged_vorbis ~channels ~rate ()
+
+let paged_opus ?page_size ?page_duration ~channels ~rate () =
+  Opus.encoder ?page_size ?page_duration
     {
       (Opus.default ~channels ~sample_rate:rate) with
       bitrate = `Bits_per_second (96000 * channels);
     }
 
+let opus_encoder ~channels ~rate = paged_opus ~channels ~rate ()
+
 let flac_encoder ~channels ~rate =
   Flac_ogg.encoder (Flac.default ~channels ~sample_rate:rate)
 
-let in_ogg name encoder ~lossless ~frame ~max_channels ~tolerance =
+(* libFLAC has no page settings. *)
+let paged_flac ?page_size:_ ?page_duration:_ ~channels ~rate () =
+  flac_encoder ~channels ~rate
+
+let in_ogg name
+    (encoder :
+      ?page_size:int ->
+      ?page_duration:float ->
+      channels:int ->
+      rate:int ->
+      unit ->
+      Ogg.Writer.encoder) ~lossless ~frame ~max_channels ~tolerance =
   {
     name;
     lossless;
@@ -149,21 +165,22 @@ let in_ogg name encoder ~lossless ~frame ~max_channels ~tolerance =
     tolerance;
     create =
       (fun ?page_size ?page_duration ?comments ~channels ~rate () ->
-        ogg_writer (encoder ~channels ~rate) ?page_size ?page_duration ?comments
-          ());
+        ogg_writer
+          (encoder ?page_size ?page_duration ~channels ~rate ())
+          ?comments ());
     open_reader = open_ogg;
   }
 
 let vorbis =
-  in_ogg "vorbis" vorbis_encoder ~lossless:false ~frame:1024 ~max_channels:8
+  in_ogg "vorbis" paged_vorbis ~lossless:false ~frame:1024 ~max_channels:8
     ~tolerance:0.
 
 let opus =
-  in_ogg "opus" opus_encoder ~lossless:false ~frame:960 ~max_channels:2
+  in_ogg "opus" paged_opus ~lossless:false ~frame:960 ~max_channels:2
     ~tolerance:0.1
 
 let flac_ogg =
-  in_ogg "flac" flac_encoder ~lossless:true ~frame:4096 ~max_channels:8
+  in_ogg "flac" paged_flac ~lossless:true ~frame:4096 ~max_channels:8
     ~tolerance:0.
 
 let native =

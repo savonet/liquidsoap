@@ -25,7 +25,6 @@ type t = {
   bits_per_sample : int;
   samplerate : Deferred.t;
   compression : int;
-  fill : int option;
 }
 
 let to_string m =

@@ -43,14 +43,13 @@ let codec = function
       let samplerate = Deferred.force samplerate in
       {
         Ogg_encoder.encoder =
-          Vorbis.encoder
+          Vorbis.encoder ?page_size:fill
             {
               Vorbis.channels;
               sample_rate = samplerate;
               bitrate = bitrate mode;
             };
         samplerate;
-        bytes_per_page = fill;
       }
   | _ -> assert false
 

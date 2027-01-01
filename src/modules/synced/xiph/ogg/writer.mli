@@ -8,7 +8,7 @@ type t
 (** Comes from a codec package, with its configuration. *)
 type encoder = {
   channels : int;
-  start : serial:int -> Pager.parameters -> Comments.t -> string * running;
+  start : serial:int -> Comments.t -> string * running;
 }
 
 (** What a codec supplies for each link. {!encoder.start} returns the header
@@ -30,9 +30,7 @@ type output = {
   rewrite : (int64 * string) option;
 }
 
-(** [page_size] is in bytes, 1 to 65025, 4096 by default. [page_duration] is in
-    seconds, 1 by default. Raises [Invalid_configuration]. *)
-val create : ?page_size:int -> ?page_duration:float -> encoder -> t
+val create : encoder -> t
 
 (** Raises [Invalid_comment], with nothing changed. *)
 val start_link : t -> (string * string) list -> unit

@@ -57,10 +57,13 @@ let () =
       );
     ];
   let encoder = Subject.vorbis_encoder ~channels:1 ~rate:48000 in
-  refused "page size" (fun () -> Ogg.Writer.create ~page_size:0 encoder);
-  refused "page size" (fun () -> Ogg.Writer.create ~page_size:65026 encoder);
-  refused "duration" (fun () -> Ogg.Writer.create ~page_duration:0. encoder);
-  refused "duration" (fun () -> Ogg.Writer.create ~page_duration:nan encoder);
+  List.iter
+    (fun (page_size, page_duration) ->
+      refused "vorbis, pages"
+        (Subject.paged_vorbis ?page_size ?page_duration ~channels:1 ~rate:48000);
+      refused "opus, pages"
+        (Subject.paged_opus ?page_size ?page_duration ~channels:1 ~rate:48000))
+    [(Some 0, None); (Some 65026, None); (None, Some 0.); (None, Some nan)];
   let bad =
     [
       ("", "empty key");

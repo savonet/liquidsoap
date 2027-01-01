@@ -72,15 +72,16 @@ let create { channels; sample_rate; bitrate } =
    input comes: only chunks of one size make its output independent of the cuts. *)
 let chunk_size = 1024
 
-let encoder config =
+let encoder ?page_size ?page_duration config =
   let { channels; sample_rate; bitrate } = config in
   Contract.check_range "channels" channels 1 8;
   Contract.check_range "sample_rate" sample_rate 1 max_rate;
   check_bitrate bitrate;
   close (create config);
-  let start ~serial parameters comments =
+  let pages = Pager.parameters ?page_size ?page_duration () in
+  let start ~serial comments =
     let encoder = create config in
-    let pager = Pager.create ~serial ~granule_rate:sample_rate parameters in
+    let pager = Pager.create ~serial ~granule_rate:sample_rate pages in
     Pager.add_headers pager
       (Array.to_list
          (start encoder (Array.of_list (Comments.entries comments))));

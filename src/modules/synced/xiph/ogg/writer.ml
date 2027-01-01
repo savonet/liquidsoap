@@ -6,7 +6,7 @@ type running = {
 
 type encoder = {
   channels : int;
-  start : serial:int -> Pager.parameters -> Comments.t -> string * running;
+  start : serial:int -> Comments.t -> string * running;
 }
 
 type output = {
@@ -20,7 +20,6 @@ type link = { start : int64; header : string; running : running }
 type t = {
   guard : Contract.guard;
   encoder : encoder;
-  parameters : Pager.parameters;
   mutable serial : int;
   mutable written : int64;
   mutable pending : Comments.t option;
@@ -33,11 +32,10 @@ let random_serial () =
   Int32.to_int (Random.State.bits32 (Random.State.make_self_init ()))
   land 0xffffffff
 
-let create ?(page_size = 4096) ?(page_duration = 1.) encoder =
+let create encoder =
   {
     guard = Contract.guard ();
     encoder;
-    parameters = Pager.parameters ~page_size ~page_duration;
     serial = random_serial ();
     written = 0L;
     pending = None;
@@ -75,9 +73,7 @@ let close_link t =
 
 let open_link t =
   let comments = Option.value ~default:[] t.pending in
-  let header, running =
-    t.encoder.start ~serial:t.serial t.parameters comments
-  in
+  let header, running = t.encoder.start ~serial:t.serial comments in
   t.link <- Some { start = t.written; header; running };
   t.pending <- None;
   t.serial <- (t.serial + 1) land 0xffffffff;

@@ -1,7 +1,5 @@
 open Support
 
-let parameters = Ogg.Codec.Pager.parameters ~page_size:4096 ~page_duration:1.
-
 (* What each codec keeps in C memory, once it is closed. The results still lead to
    it, so that only closing can free it. *)
 let closed (codec : Subject.codec) data =
@@ -24,7 +22,7 @@ let closed (codec : Subject.codec) data =
         | _ -> Subject.flac_encoder)
         ~channels:2 ~rate:48000
     in
-    let _, running = encoder.start ~serial:1 parameters [] in
+    let _, running = encoder.start ~serial:1 [] in
     ignore (running.encode samples 0 1000);
     running.close ();
     let decoder =

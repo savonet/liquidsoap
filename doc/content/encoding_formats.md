@@ -220,7 +220,7 @@ Ogg is a free, open container format. `%ogg` writes one audio stream, `%vorbis`,
 
 As a shorthand, you can write `%vorbis(...)` instead of `%ogg(%vorbis(...))`. Both produce an Ogg stream. For Ogg with video, use `%ffmpeg(format="ogg", ...)`.
 
-All Ogg encoders share a `bytes_per_page` parameter that sets the size of Ogg pages:
+`%vorbis` and `%opus` have a `bytes_per_page` parameter that sets the size of Ogg pages:
 
 ```liquidsoap
 # Close a page once it holds 4096 bytes

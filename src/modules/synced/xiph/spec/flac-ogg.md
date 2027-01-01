@@ -60,7 +60,7 @@ Name `flac`. The granule position counts samples.
 - **Pages are libFLAC's own**, with the writer's serial number. libFLAC's documentation
   does not promise how it cuts its writes, so what it writes is gathered as bytes, and
   pages are found in them by their headers.
-- `page_size` and `page_duration` therefore do not apply. libFLAC closes a page by its
+- There is therefore no `page_size` and no `page_duration` to set. libFLAC closes a page by its
   size, so silence can wait for long: ten seconds of digital silence are one page of
   about 1700 bytes.
 - `finish` gives the last frame, on a page flagged EOS, and a rewrite of the first page

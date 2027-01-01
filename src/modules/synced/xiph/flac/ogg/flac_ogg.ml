@@ -46,7 +46,7 @@ let whole_pages encoder =
 
 let encoder ?picture config =
   Codec.close_encoder (create_encoder ~serial:0 ~comments:[] ?picture config);
-  let start ~serial _ comments =
+  let start ~serial comments =
     let encoder = create_encoder ~serial ~comments ?picture config in
     let take_pages = whole_pages encoder in
     let header = take_pages () in

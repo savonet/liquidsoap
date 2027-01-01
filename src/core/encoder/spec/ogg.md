@@ -28,10 +28,10 @@ logical stream, and one **stream** in the sense of
 - The stream decides the channel count: `format(audio=pcm(n))`.
 - Printed form: `%ogg(<stream>)`.
 
-Common to the three codecs: the channel parameters of
-[formats.md §4](formats.md#4-typing), and `bytes_per_page`, 1 to 65025, by
-default 4096: the size at which a page closes. It has no effect on FLAC, whose
-library makes the pages.
+The three codecs take the channel parameters of
+[formats.md §4](formats.md#4-typing). Vorbis and Opus also take
+`bytes_per_page`, 1 to 65025, by default 4096: the size at which a page closes.
+`%flac` refuses it, in `%ogg` too, as its library makes the pages.
 
 | Name          | Parameters                                                                                                         |
 | ------------- | ------------------------------------------------------------------------------------------------------------------ |

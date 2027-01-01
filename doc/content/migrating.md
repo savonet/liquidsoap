@@ -128,7 +128,7 @@ The native Theora and Speex encoders and decoders are removed. Use `%ffmpeg`:
 %ffmpeg(format="ogg", %audio(codec="libvorbis"), %video(codec="libtheora"))
 ```
 
-Files and streams with Theora or Speex are decoded by FFmpeg. `%ogg` takes a single audio stream, and refuses parameters it used to ignore. The lowest `quality` of `%vorbis` is `-0.1`, the lowest libvorbis takes.
+Files and streams with Theora or Speex are decoded by FFmpeg. `%ogg` takes a single audio stream, and refuses parameters it used to ignore, such as `bytes_per_page` on `%flac`. The lowest `quality` of `%vorbis` is `-0.1`, the lowest libvorbis takes.
 
 ### Callback arguments removed
 

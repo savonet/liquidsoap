@@ -142,12 +142,12 @@ let serialize_head ({ channels; sample_rate; _ } : config) ~pre_skip =
   Buffer.add_uint8 head 0;
   Buffer.contents head
 
-let start_encoder (config : config) settings ~serial parameters comments =
+let start_encoder (config : config) settings pages ~serial comments =
   let encoder = create settings in
   let frame_size = frame_size config in
   let scale = granule_rate / config.sample_rate in
   let lookahead = lookahead encoder in
-  let pager = Pager.create ~serial ~granule_rate parameters in
+  let pager = Pager.create ~serial ~granule_rate pages in
   Pager.add_headers pager
     [
       serialize_head config ~pre_skip:(lookahead * scale);
@@ -187,13 +187,14 @@ let start_encoder (config : config) settings ~serial parameters comments =
   ( header,
     { Ogg.Writer.encode; finish; close = (fun () -> close_encoder encoder) } )
 
-let encoder (config : config) =
+let encoder ?page_size ?page_duration (config : config) =
   check config;
   let settings = settings config in
   close_encoder (create settings);
+  let pages = Pager.parameters ?page_size ?page_duration () in
   {
     Ogg.Writer.channels = config.channels;
-    start = start_encoder config settings;
+    start = start_encoder config settings pages;
   }
 
 type head = { channels : int; pre_skip : int; gain : int }

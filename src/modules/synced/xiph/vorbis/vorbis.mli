@@ -13,7 +13,10 @@ type bitrate =
 (** From 1 to 8 channels. *)
 type config = { channels : int; sample_rate : int; bitrate : bitrate }
 
-(** Raises [Ogg.Invalid_configuration]. *)
-val encoder : config -> Ogg.Writer.encoder
+(** A page closes when it holds [page_size] bytes, from 1 to 65025 and 4096 by
+    default, or before it lasts more than [page_duration] seconds, 1 by default.
+    Raises [Ogg.Invalid_configuration]. *)
+val encoder :
+  ?page_size:int -> ?page_duration:float -> config -> Ogg.Writer.encoder
 
 val decoder : Ogg.Codec.Decoder.t

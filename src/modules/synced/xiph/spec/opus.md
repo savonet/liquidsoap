@@ -48,7 +48,7 @@ Settings are a record given once. There are no controls on a running encoder.
 ## 4. Operations
 
 ```ocaml
-val encoder : config -> Ogg.Writer.encoder
+val encoder : ?page_size:int -> ?page_duration:float -> config -> Ogg.Writer.encoder
 val decoder : Ogg.Reader.decoder
 ```
 
