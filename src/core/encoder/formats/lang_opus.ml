@@ -111,8 +111,8 @@ let make params =
             { f with Opus_format.signal = Some `Voice }
         | `Labelled ("signal", String { value = "music" }) ->
             { f with Opus_format.signal = Some `Music }
-        | `Labelled ("bytes_per_page", Value.Int { value = i; _ }) ->
-            { f with Opus_format.fill = Some i }
+        | `Labelled ("bytes_per_page", Value.Int { value = i; pos }) ->
+            { f with Opus_format.fill = Format_builders.bytes_per_page ~pos i }
         | `Labelled ("dtx", Value.Bool { value = b; _ }) ->
             { f with Opus_format.dtx = b }
         | `Labelled ("phase_inversion", Value.Bool { value = b; _ }) ->
@@ -127,7 +127,5 @@ let make params =
   Ogg_format.Opus opus
 
 let () =
-  let make p =
-    Format_value.Ogg { Ogg_format.audio = Some (make p); video = None }
-  in
+  let make p = Format_value.Ogg { Ogg_format.audio = Some (make p) } in
   Format_builders.register "opus" make

@@ -10,10 +10,10 @@ log.file.set(false)
 s = input.http("http://wwoz-sc.streamguys1.com/wwoz-hi.mp3")
 
 # An output to a local file, encoding
-# in ogg/vorbis+ogg/theora
-#output.file(%ogg(%theora,%vorbis),
+# in ogg/vorbis
+#output.file(%vorbis,
 #            fallible=true,
-#            "z:\tmp\output.ogv",
+#            "z:\tmp\output.ogg",
 #            s)
 
 # An icecast output in AAC+ format

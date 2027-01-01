@@ -119,7 +119,7 @@ USER opam
 
 RUN eval $(opam env) && \
     EXT_PACKAGES=$(xargs < /tmp/ext-packages) && \
-    PACKAGES=$(cat /tmp/packages | grep -Ev "^(speex|theora)$" | xargs echo) && \
+    PACKAGES=$(cat /tmp/packages | xargs echo) && \
     opam install --no-depexts -y liquidsoap $PACKAGES $EXT_PACKAGES && \
     opam uninstall --no-depexts -y liquidsoap-lang $PACKAGES ffmpeg-avutil && \
     opam pin list --short | grep -vxE 'ocaml-compiler|dune' | xargs -r opam pin remove -y && \

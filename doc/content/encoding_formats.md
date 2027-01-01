@@ -212,18 +212,18 @@ Examples:
 
 ### Ogg Container
 
-Ogg is a free, open container format. It can carry `%vorbis`, `%opus`, `%flac` and `%speex` audio, and `%theora` video:
+Ogg is a free, open container format. `%ogg` writes one audio stream, `%vorbis`, `%opus` or `%flac`:
 
 ```liquidsoap
-%ogg(codec1, codec2, ...)
+%ogg(%flac)
 ```
 
-As a shorthand, you can write `%vorbis(...)` instead of `%ogg(%vorbis(...))`. Both produce an Ogg stream.
+As a shorthand, you can write `%vorbis(...)` instead of `%ogg(%vorbis(...))`. Both produce an Ogg stream. For Ogg with video, use `%ffmpeg(format="ogg", ...)`.
 
-All Ogg encoders share a `bytes_per_page` parameter that limits the size of Ogg logical pages:
+All Ogg encoders share a `bytes_per_page` parameter that sets the size of Ogg pages:
 
 ```liquidsoap
-# Limit page size to 4096 bytes
+# Close a page once it holds 4096 bytes
 %vorbis(bytes_per_page=4096)
 ```
 
@@ -246,7 +246,7 @@ Vorbis is a free, open lossy audio codec. The Vorbis encoder has three bitrate m
 | ------------- | ------------------------------------------------------------ |
 | `samplerate`  | Sample rate in Hz (default: `44100`).                        |
 | `channels`    | Number of channels (default: `2`).                           |
-| `quality`     | VBR quality, `-0.2` (worst) to `1.0` (best). Default: `0.3`. |
+| `quality`     | VBR quality, `-0.1` (worst) to `1.0` (best). Default: `0.3`. |
 | `bitrate`     | Target bitrate in kbps (ABR/CBR modes). CBR default: `128`.  |
 | `min_bitrate` | Minimum bitrate in kbps (ABR only).                          |
 | `max_bitrate` | Maximum bitrate in kbps (ABR only).                          |

@@ -184,7 +184,7 @@ let () =
       mime_types = (fun () -> Some wav_mime_types#get);
       file_type;
       file_decoder = Some create_file_decoder;
-      stream_decoder = Some (fun ~ctype:_ _ -> create ?header:None);
+      stream_decoder = Some (fun ~ctype:_ _ -> Some (create ?header:None));
     }
 
 let aiff_mime_types =
@@ -212,7 +212,7 @@ let () =
       mime_types = (fun () -> Some aiff_mime_types#get);
       file_type;
       file_decoder = Some create_file_decoder;
-      stream_decoder = Some (fun ~ctype:_ _ -> create ?header:None);
+      stream_decoder = Some (fun ~ctype:_ _ -> Some (create ?header:None));
     }
 
 let () =
@@ -250,5 +250,5 @@ let () =
       file_type = (fun ~metadata:_ ~ctype:_ _ -> None);
       file_decoder = None;
       stream_decoder =
-        Some (fun ~ctype:_ _ -> create ~header:(`Wav, 8, 2, 8000, -1));
+        Some (fun ~ctype:_ _ -> Some (create ~header:(`Wav, 8, 2, 8000, -1)));
     }

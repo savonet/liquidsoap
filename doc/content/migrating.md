@@ -116,6 +116,20 @@ All functions deprecated up to 2.4.x are removed, along with `fallback.skip`, th
 - `fallback.skip(s, fallback=f)` → `fallback([s, f.{track_sensitive = false}])`
 - Global `on_metadata(s, fn)`, `on_track(s, fn)` → the source methods `s.on_metadata(fn)`, `s.on_track(fn)`
 
+### `%theora` and `%speex` removed
+
+The native Theora and Speex encoders and decoders are removed. Use `%ffmpeg`:
+
+```liquidsoap
+# Old
+%ogg(%theora(quality=40), %vorbis)
+
+# New
+%ffmpeg(format="ogg", %audio(codec="libvorbis"), %video(codec="libtheora"))
+```
+
+Files and streams with Theora or Speex are decoded by FFmpeg. `%ogg` takes a single audio stream, and refuses parameters it used to ignore. The lowest `quality` of `%vorbis` is `-0.1`, the lowest libvorbis takes.
+
 ### Callback arguments removed
 
 The `on_start`, `on_stop`, `on_connect`, `on_disconnect`, `on_error` and `on_reopen` arguments of operators, deprecated since 2.4.0, are removed. Register the callback with the source method of the same name. `synchronous=true` keeps the behavior of the removed argument:

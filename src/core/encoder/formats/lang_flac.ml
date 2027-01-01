@@ -59,7 +59,7 @@ let flac_gen ~ogg params =
             if not ogg then
               Format_builders.raise_error ~pos
                 "native FLAC has no pages: use %ogg(%flac(bytes_per_page=...))";
-            { f with Flac_format.fill = Some i }
+            { f with Flac_format.fill = Format_builders.bytes_per_page ~pos i }
         | `Anonymous s when String.lowercase_ascii s = "mono" ->
             { f with Flac_format.channels = 1 }
         | `Anonymous s when String.lowercase_ascii s = "stereo" ->

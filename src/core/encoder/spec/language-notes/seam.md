@@ -21,8 +21,7 @@ code. Paths are relative to the repository root.
 Frame.Metadata.Export.t -> encoder`. Partial application is used:
   `output.srt` stores `factory ~pos` (`src/core/optionals/srt/output_operator.ml:184`).
   The Ogg plug-in does work when applied to `~pos` and the name
-  (`src/core/optionals/ogg/ogg_encoder.ml:86-95`: looks up its stream
-  encoders), so a partial application to `~pos` alone does nothing.
+  (`src/core/optionals/ogg/ogg_encoder.ml`: looks up its codec), so a partial application to `~pos` alone does nothing.
 - `encoder.mli:109-133`: the HLS types (owned by the HLS tree).
 - The comment above `type encoder` differs between `encoder.ml:152-160` and
   `encoder.mli:64-84` (the `.mli` documents `bitrate`, `restart_offset`,
@@ -42,17 +41,15 @@ Frame.Metadata.Export.t -> encoder`. Partial application is used:
   `external_encoder.ml:173`, `optionals/lame/liquidsoap_lame.ml:128`,
   `optionals/shine/liquidsoap_shine.ml:76`,
   `optionals/fdkaac/liquidsoap_fdkaac.ml:121`,
-  `optionals/flac/flac_encoder.ml:77`, `optionals/ogg/ogg_encoder.ml:153`,
+  `optionals/flac/flac_encoder.ml`, `optionals/ogg/ogg_encoder.ml`,
   `optionals/ffmpeg/lib/encoder/instance.ml:793`; HLS:
   `hls_packed.ml:40`, `instance.ml:797`.
 - `get_factory` (`encoder.ml:243-248`) iterates with `Plug.iter` and escapes
   with a local exception `Found`; the result is `fun ~pos name m -> protect
 (factory ~pos name m)`, so `protect` runs once per instance.
-- Ogg's stream encoders register into a second, private table
-  (`ogg_encoder.ml:31`, `audio_encoders` keyed by name; `theora_encoder` a
-  `ref`), filled by `optionals/{vorbis,opus,speex,ogg_flac,theora}`.
-  `prepare_encoder` (`ogg_encoder.ml:79-83`) raises the "Could not find any
-  ..." error; Theora uses `Option.get !theora_encoder` (`ogg_encoder.ml:89`).
+- Ogg's codecs register into a second table, `Ogg_encoder.codecs`, keyed by
+  name and filled by `optionals/{vorbis,opus,ogg_flac}`. A missing one raises
+  an encoder error.
 
 ## `protect`
 

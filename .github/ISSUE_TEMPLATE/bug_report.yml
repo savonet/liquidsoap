@@ -99,8 +99,6 @@ body:
         - Flac (native)     : yes
         - Flac (ogg)        : yes
         - Opus              : yes
-        - Speex             : yes
-        - Theora            : yes
         - Vorbis            : yes
 
         * Supported output formats
@@ -111,8 +109,6 @@ body:
         - Flac (native)     : yes
         - Flac (ogg)        : yes
         - Opus              : yes
-        - Speex             : yes
-        - Theora            : yes
         - Vorbis            : yes
 
         * Tags

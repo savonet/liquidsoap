@@ -20,32 +20,45 @@
 
  *****************************************************************************)
 
-let make p =
-  let ogg_audio e p =
-    match e with
-      | "vorbis" -> Lang_vorbis.make p
-      | "vorbis.cbr" -> Lang_vorbis.make_cbr p
-      | "vorbis.abr" -> Lang_vorbis.make_abr p
-      | "opus" -> Lang_opus.make p
-      | "speex" -> Lang_speex.make p
-      | "flac" -> Lang_flac.make_ogg p
-      | _ -> raise Not_found
-  in
-  let ogg_audio_opt e p = try Some (ogg_audio e p) with Not_found -> None in
-  let ogg_video e p =
-    match e with "theora" -> Lang_theora.make p | _ -> raise Not_found
-  in
-  let ogg_video_opt e p = try Some (ogg_video e p) with Not_found -> None in
-  let audio =
-    List.find_map
-      (function `Encoder (e, p) -> ogg_audio_opt e p | _ -> None)
-      p
-  in
-  let video =
-    List.find_map
-      (function `Encoder (e, p) -> ogg_video_opt e p | _ -> None)
-      p
-  in
-  Format_value.Ogg { Ogg_format.audio; video }
+let raise_error = Format_builders.raise_error ~pos:None
 
-let () = Format_builders.register "ogg" make
+let removed name =
+  raise_error
+    (Printf.sprintf
+       "%%%s was removed in Liquidsoap 2.5.0: use %%ffmpeg, e.g. \
+        %%ffmpeg(format=\"ogg\", %s)"
+       name
+       (match name with
+         | "theora" -> "%video(codec=\"libtheora\")"
+         | _ -> "%audio(codec=\"libspeex\")"))
+
+let make_audio name params =
+  match name with
+    | "vorbis" -> Lang_vorbis.make params
+    | "vorbis.cbr" -> Lang_vorbis.make_cbr params
+    | "vorbis.abr" -> Lang_vorbis.make_abr params
+    | "opus" -> Lang_opus.make params
+    | "flac" -> Lang_flac.make_ogg params
+    | "theora" | "speex" -> removed name
+    | _ -> raise_error (Printf.sprintf "%%ogg cannot hold %%%s" name)
+
+let make params =
+  let audio =
+    List.fold_left
+      (fun audio param ->
+        match (audio, param) with
+          | None, `Encoder (name, params) -> Some (make_audio name params)
+          (* A removed or unknown stream is the error to report first. *)
+          | Some _, `Encoder (name, params) ->
+              ignore (make_audio name params);
+              raise_error "%ogg takes a single stream"
+          | _, param -> Format_builders.raise_generic_error param)
+      None params
+  in
+  Format_value.Ogg { Ogg_format.audio }
+
+let () =
+  Format_builders.register "ogg" make;
+  List.iter
+    (fun name -> Encoder_types.register name (fun _ -> removed name))
+    ["theora"; "speex"]

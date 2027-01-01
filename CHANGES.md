@@ -68,6 +68,12 @@
   - The `fast` argument of `thread.run` and `thread.run.recurrent`: every task runs on a thread of the scheduler.
   - All deprecated functions; `deprecations.liq` from the migration notes brings them back.
   - The `canvas` content type, renamed `yuv420p`.
+- Ogg and FLAC support rebuilt from a specification, on new `ogg`, `vorbis`, `opus` and `flac` bindings.
+  - `%theora` and `%speex` are removed; use `%ffmpeg`. FFmpeg decodes the video of Ogg files.
+  - Chained files play to their end whatever codecs they chain, with exact duration and seeking.
+  - Damaged data is skipped and decoding goes on.
+  - `%ogg(%flac)` files carry their length and checksum.
+  - `%ogg` refuses what it cannot encode instead of ignoring it.
 - FFmpeg layer rewrite; script syntax is unchanged ([#5541](https://github.com/savonet/liquidsoap/pull/5541), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5388](https://github.com/savonet/liquidsoap/pull/5388), [#5469](https://github.com/savonet/liquidsoap/pull/5469), [#2333](https://github.com/savonet/liquidsoap/issues/2333), [#3329](https://github.com/savonet/liquidsoap/issues/3329), [#4502](https://github.com/savonet/liquidsoap/issues/4502), [#2358](https://github.com/savonet/liquidsoap/issues/2358), [#5665](https://github.com/savonet/liquidsoap/issues/5665)).
   - Copied streams start on keyframes and stay in sync across switches.
   - `%video.raw` keeps the input frame rate unless `framerate` is set.

@@ -34,6 +34,13 @@ let raise_generic_error = function
            (Value.to_string v))
   | `Encoder _ -> raise_error ~pos:None "unexpected subencoder"
 
+(* The bytes_per_page parameter of the Ogg codecs. A page holds at most 255
+   segments of 255 bytes. *)
+let bytes_per_page ~pos size =
+  if size < 1 || 65025 < size then
+    raise_error ~pos "bytes_per_page should be in 1..65025";
+  Some size
+
 (* The id3v2 parameter of the MPEG audio formats. *)
 let id3v2 : Value.t -> int option Encoder_formats.adaptable = function
   | Value.Bool { value = true; _ } -> `Explicit (Some 3)

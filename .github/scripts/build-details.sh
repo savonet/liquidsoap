@@ -120,7 +120,7 @@ else
   IS_SNAPSHOT=
 fi
 
-MINIMAL_EXCLUDE_DEPS="alsa ao bjack camlimages dssi fdkaac flac frei0r gd graphics irc-client-unix ladspa lame lastfm lilv lo mad magic ogg opus osc-unix portaudio pulseaudio samplerate shine soundtouch speex srt tls theora tsdl sqlite3 vorbis sdl-liquidsoap"
+MINIMAL_EXCLUDE_DEPS="alsa ao bjack camlimages dssi fdkaac flac frei0r gd graphics irc-client-unix ladspa lame lastfm lilv lo mad magic ogg opus osc-unix portaudio pulseaudio samplerate shine soundtouch srt tls tsdl sqlite3 vorbis sdl-liquidsoap"
 
 # One test job per directory, found rather than listed so that a new tests
 # directory gets a job. src/dune and each tests directory define citest.

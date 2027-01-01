@@ -1425,7 +1425,11 @@ CAMLprim value ocaml_av_decode_packet(value _container, value _index,
     fail_exclusive(record, "the container has no such stream");
 
   error = stream_decoder(record, Int_val(_index), &decoder);
-  if (error >= 0) {
+  /* FFmpeg refuses an empty packet, or takes it for the end of the stream.
+     Theora writes one to repeat the previous image. */
+  if (error >= 0 && !packet->size && !packet->side_data_elems) {
+    record->pending_stream = -1;
+  } else if (error >= 0) {
     caml_release_runtime_system();
     error = avcodec_send_packet(decoder, packet);
     caml_acquire_runtime_system();

@@ -1,11 +1,8 @@
 %include "../test.liq"
 
 # Native Ogg streams must end on the page holding their last packet, with the
-# end-of-stream flag and the granule position of the input's end. %opus,
-# %theora and %speex appended an empty page at granule position + 1 instead.
-# %opus and %speex also dropped the input left over from their last whole
-# frame or packet, and %opus with DTX dropped packets without their duration,
-# so the granule position lagged behind the media.
+# end-of-stream flag and the granule position of the input's end, with the
+# input left over from the last whole frame, and DTX packets counted.
 
 settings.frame.audio.samplerate := 48000
 
@@ -51,15 +48,8 @@ def opus_end(data) =
 end
 
 # 2 seconds of audio at 48kHz.
-def speex_end(_) =
+def samples(_) =
   96000
-end
-
-# 2 seconds of video at 25fps, with libtheora's default granule shift: the
-# last key frame's index, shifted, plus the images since.
-def theora_end(_) =
-  key_frames = 1
-  lsl(key_frames, 6) + 50 - key_frames
 end
 
 def run(name, fmt, expected, s) =
@@ -99,10 +89,5 @@ run(
   opus_end,
   once(blank(duration=2.))
 )
-run("theora", %ogg(%theora), theora_end, once(video.fill(blank(duration=2.))))
-run(
-  "speex",
-  %ogg(%speex(samplerate = 48000, frames_per_packet = 2)),
-  speex_end,
-  once(sine(duration=2.))
-)
+run("vorbis", %vorbis(samplerate = 48000), samples, once(sine(duration=2.)))
+run("flac", %ogg(%flac(samplerate = 48000)), samples, once(sine(duration=2.)))

@@ -15,18 +15,22 @@ s = noise()
 output.harbor(
   port=port,
   burst=null,
-  mount="video.ogg",
-  %ogg(%theora(keyframe_frequency = 25), %vorbis),
+  mount="video.ts",
+  %ffmpeg(
+    format = "mpegts",
+    %audio(codec = "aac"),
+    %video(codec = "libx264", preset = "ultrafast", bf = 0, g = 25)
+  ),
   s
 )
 
 def check() =
-  capture = file.temp(cleanup=true, "harbor_output_burst_null", ".ogg")
+  capture = file.temp(cleanup=true, "harbor_output_burst_null", ".ts")
   ignore(
     process.run(
       "curl -s -m 4 -o #{process.quote(capture)} http://127.0.0.1:#{
         port
-      }/video.ogg"
+      }/video.ts"
     )
   )
 

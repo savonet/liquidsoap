@@ -101,8 +101,10 @@ type decoder_specs = {
     string ->
     Frame.content_type option;
   file_decoder : file_decoder option;
-  (* String argument is the full mime-type. *)
-  stream_decoder : (ctype:Frame.content_type -> string -> stream_decoder) option;
+  (* String argument is the full mime-type. None declines the content type, for
+     the next decoder to take the stream. *)
+  stream_decoder :
+    (ctype:Frame.content_type -> string -> stream_decoder option) option;
 }
 
 val decoders : decoder_specs Plug.t

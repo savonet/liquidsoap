@@ -59,7 +59,7 @@ ENV OPTIONAL_OPAM_PACKAGES="\
     alsa ao fdkaac frei0r jack ladspa lame lo mad mem_usage metadata miniyaml mm \
     portaudio pulseaudio samplerate shine soundtouch srt \
     ffmpeg ffmpeg-av ffmpeg-avcodec ffmpeg-avdevice ffmpeg-avfilter ffmpeg-avutil ffmpeg-swresample ffmpeg-swscale \
-    flac ogg opus speex theora vorbis"
+    flac ogg opus vorbis"
 
 COPY .github/docker/ext-packages /tmp/ext-packages
 
@@ -85,7 +85,7 @@ ENV APT_PACKAGES="\
     libshine-dev \
     libsoundtouch-dev \
     libsrt-openssl-dev \
-    libflac-dev libogg-dev libopus-dev libspeex-dev libtheora-dev libvorbis-dev \
+    libflac-dev libogg-dev libopus-dev libvorbis-dev \
     libcurl4-openssl-dev \
     libssl-dev \
     libsqlite3-dev \

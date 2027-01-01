@@ -71,18 +71,6 @@ let resolve ~pos format =
     | FdkAacEnc m ->
         check_rate ~samplerates:Fdkaac_format.samplerates
           m.Fdkaac_format.samplerate
-    | Ogg { Ogg_format.video = Some theora } -> (
-        let known rate = Some (Deferred.force rate) in
-        match Theora_format.picture_error ~known theora with
-          | Some (param, message) ->
-              Encoder_types.raise_error ~pos
-                (Printf.sprintf
-                   "invalid %s value: %s, with the frame's video size %dx%d \
-                    read from settings.frame.video"
-                   param message
-                   (Deferred.force theora.Theora_format.width)
-                   (Deferred.force theora.Theora_format.height))
-          | None -> ())
     | _ -> ()
 
 (* Formats given to outputs during the script's evaluation, resolved once the
@@ -116,8 +104,6 @@ let type_of_format f = Format_value.type_of_format ~pos:None f
 let string_of_format = Format_value.to_string
 
 let video_size = function
-  | Ogg { Ogg_format.video = Some { Theora_format.width; height } } ->
-      Some (Deferred.force width, Deferred.force height)
   | Ffmpeg m -> Liquidsoap_ffmpeg_formats.Encoder_format.video_size m
   | _ -> None
 
@@ -140,7 +126,7 @@ let iso_base_file_media_file_format = function
 let extension = function
   | WAV _ -> "wav"
   | AVI _ -> "avi"
-  | Ogg { Ogg_format.audio = Some (Ogg_format.Opus _); video = None } -> "opus"
+  | Ogg { Ogg_format.audio = Some (Ogg_format.Opus _) } -> "opus"
   | Ogg _ -> "ogg"
   | MP3 _ -> "mp3"
   | Shine _ -> "mp3"

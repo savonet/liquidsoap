@@ -2,7 +2,7 @@
 
 Part A. The writer of `%flac` alone: a native FLAC stream (`fLaC`, metadata
 blocks, frames) encoded by libFLAC. `%flac` inside `%ogg(...)` is an Ogg
-FLAC stream, owned by [ogg-flac.md](ogg-flac.md); the two share the options
+FLAC stream, owned by [ogg.md](ogg.md); the two share the options
 of §1. It answers [encoder.md §10](encoder.md#10-implementation-files)
 under the same numbers.
 
@@ -19,13 +19,13 @@ It relies on: the contract ([encoder.md](encoder.md)); format values
 
 ## 1. Format and options
 
-| Parameter                                                     | Value                                                                                                  | Default                          | Effect                                                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------- |
-| `mono`, `stereo` (anonymous); `mono=`, `stereo=`, `channels=` | a channel count with a layout, 1 to 8, literal                                                         | 2                                | the stream's channels                                                           |
-| `samplerate`                                                  | int, 1 to 655 350 Hz                                                                                   | the frame's audio rate, deferred | the stream's rate                                                               |
-| `compression`                                                 | int 0..8                                                                                               | 5                                | the library's compression level                                                 |
-| `bits_per_sample`                                             | 8, 16, 24, 32                                                                                          | 16                               | the stream's sample size                                                        |
-| `bytes_per_page`                                              | refused on native `%flac`; accepted inside `%ogg` ([ogg-flac.md §1](ogg-flac.md#1-format-and-options)) | —                                | native FLAC has no pages: the error says to use `%ogg(%flac(bytes_per_page=…))` |
+| Parameter                                                     | Value                                                                                        | Default                          | Effect                                                                          |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
+| `mono`, `stereo` (anonymous); `mono=`, `stereo=`, `channels=` | a channel count with a layout, 1 to 8, literal                                               | 2                                | the stream's channels                                                           |
+| `samplerate`                                                  | int, 1 to 655 350 Hz                                                                         | the frame's audio rate, deferred | the stream's rate                                                               |
+| `compression`                                                 | int 0..8                                                                                     | 5                                | the library's compression level                                                 |
+| `bits_per_sample`                                             | 8, 16, 24, 32                                                                                | 16                               | the stream's sample size                                                        |
+| `bytes_per_page`                                              | refused on native `%flac`; accepted inside `%ogg` ([ogg.md §1](ogg.md#1-format-and-options)) | —                                | native FLAC has no pages: the error says to use `%ogg(%flac(bytes_per_page=…))` |
 
 Checks, per [formats.md §7](formats.md#7-when-a-format-is-validated):
 

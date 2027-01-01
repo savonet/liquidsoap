@@ -116,7 +116,8 @@ type decoder_specs = {
     string ->
     Frame.content_type option;
   file_decoder : file_decoder option;
-  stream_decoder : (ctype:Frame.content_type -> string -> stream_decoder) option;
+  stream_decoder :
+    (ctype:Frame.content_type -> string -> stream_decoder option) option;
 }
 
 (** Plugins might define various decoders. In order to be accessed, they should
@@ -385,11 +386,25 @@ let get_stream_decoder ~ctype mime =
             (fun (name, specs) ->
               Printf.sprintf "%s (priority: %d)" name (specs.priority ()))
             decoders));
-    let name, decoder = List.hd decoders in
-    log#info "Selected decoder %s for mime-type %s with expected content %s"
-      name mime
-      (Frame.string_of_content_type ctype);
-    Some ((Option.get decoder.stream_decoder ~ctype) mime))
+    let accepted =
+      List.find_map
+        (fun (name, specs) ->
+          Option.map
+            (fun decoder -> (name, decoder))
+            ((Option.get specs.stream_decoder) ~ctype mime))
+        decoders
+    in
+    match accepted with
+      | None ->
+          log#important "No decoder accepts mime-type %s with content %s!" mime
+            (Frame.string_of_content_type ctype);
+          None
+      | Some (name, decoder) ->
+          log#info
+            "Selected decoder %s for mime-type %s with expected content %s" name
+            mime
+            (Frame.string_of_content_type ctype);
+          Some decoder)
 
 (** {1 Helpers for defining decoders} *)
 

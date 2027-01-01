@@ -200,10 +200,7 @@ exactly the bytes written so far
   are encoded at the configured size: the writer adapts them (copies by
   rows, scales), and the header always describes the payload. An image size
   the configuration cannot encode at all is a configuration error at
-  evaluation ([formats.md §7](formats.md#7-when-a-format-is-validated)). A
-  deprecated writer MAY adapt less, refusing every size it cannot encode
-  instead of adapting it; its implementation file states what it accepts
-  (`%theora`).
+  evaluation ([formats.md §7](formats.md#7-when-a-format-is-validated)).
 - **Integer conversion.** A writer that hands its codec or its bytes
   integer samples uses the media library's existing float-to-integer
   conversion for that sample size, as it is; this contract adds no rounding
@@ -412,7 +409,6 @@ implementation file and checked by its tests against the decoded output
 | Container                        | Where                                                                          |
 | -------------------------------- | ------------------------------------------------------------------------------ |
 | Ogg Opus                         | pre-skip from the codec's look-ahead; the last page's granule position         |
-| Ogg Speex                        | granule positions net of the look-ahead; the last page's granule position      |
 | Ogg Vorbis, FLAC                 | the last page's granule position                                               |
 | MP3, file form                   | the encoder-information frame's delay and padding fields                       |
 | MP4 and its family               | the edit list, or the equivalent the muxer writes                              |
@@ -763,8 +759,7 @@ own.
 
 Implementation files: [WAV](wav.md), [AVI](avi.md), [external](external.md),
 [LAME MP3](mp3.md), [Shine](shine.md), [FDK-AAC](fdkaac.md),
-[native FLAC](flac.md), [Ogg](ogg.md) with its own stream-codec contract
-([ogg-streams.md](ogg-streams.md)), and [FFmpeg](ffmpeg.md) (its codecs and
+[native FLAC](flac.md), [Ogg](ogg.md), and [FFmpeg](ffmpeg.md) (its codecs and
 container in the [FFmpeg tree](../../optionals/ffmpeg/spec/encoder.md)).
 [ndi.md](ndi.md) owns `%ndi` and `output.ndi`; it answers §1, and "Nothing."
 elsewhere, since `%ndi` is not a writer (§1).

@@ -1,8 +1,8 @@
 %include "../test.liq"
 
-# A reader joining a shared harbor mount of Ogg/Theora mid-link gets its burst
-# from a key frame, not from the link's start: its first decoded image is a key
-# frame after the stream's first image.
+# A reader joining a shared harbor mount mid-stream gets its burst from a key
+# frame, not from the stream's start: its first decoded image is a key frame
+# after the stream's first image.
 
 settings.frame.video.width := 64
 settings.frame.video.height := 64
@@ -15,18 +15,22 @@ s = source.mux.video(video=video.fill(blank()), s)
 output.harbor(
   port=port,
   burst=2000,
-  mount="video.ogg",
-  %ogg(%theora(keyframe_frequency = 10), %vorbis),
+  mount="video.ts",
+  %ffmpeg(
+    format = "mpegts",
+    %audio(codec = "aac"),
+    %video(codec = "libx264", preset = "ultrafast", bf = 0, g = 10)
+  ),
   s
 )
 
 def check() =
-  capture = file.temp(cleanup=true, "ogg_theora_late_listener", ".ogg")
+  capture = file.temp(cleanup=true, "video_late_listener", ".ts")
   ignore(
     process.run(
       "curl -s -m 4 -o #{process.quote(capture)} http://127.0.0.1:#{
         port
-      }/video.ogg"
+      }/video.ts"
     )
   )
 
@@ -53,7 +57,7 @@ def check() =
     float_of_string(list.nth(default="0", first, 1)) == 0.
   then
     test.fail(
-      "the reader started at the stream's start, not mid-link: #{first}"
+      "the reader started at the stream's start, not mid-stream: #{first}"
     )
   elsif
     list.nth(default="", first, 0) != "1"

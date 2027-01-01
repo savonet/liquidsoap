@@ -50,8 +50,11 @@ let make_cbr params =
             { f with Vorbis_format.channels = 2 }
         | `Labelled ("channels", Int { value = i; _ }) ->
             { f with Vorbis_format.channels = i }
-        | `Labelled ("bytes_per_page", Int { value = i; _ }) ->
-            { f with Vorbis_format.fill = Some i }
+        | `Labelled ("bytes_per_page", Int { value = i; pos }) ->
+            {
+              f with
+              Vorbis_format.fill = Format_builders.bytes_per_page ~pos i;
+            }
         | t -> Format_builders.raise_generic_error t)
       defaults params
   in
@@ -95,8 +98,11 @@ let make_abr params =
             { f with Vorbis_format.channels = 2 }
         | `Labelled ("channels", Int { value = i; _ }) ->
             { f with Vorbis_format.channels = i }
-        | `Labelled ("bytes_per_page", Int { value = i; _ }) ->
-            { f with Vorbis_format.fill = Some i }
+        | `Labelled ("bytes_per_page", Int { value = i; pos }) ->
+            {
+              f with
+              Vorbis_format.fill = Format_builders.bytes_per_page ~pos i;
+            }
         | t -> Format_builders.raise_generic_error t)
       defaults params
   in
@@ -117,14 +123,14 @@ let make params =
         | `Labelled ("samplerate", Int { value = i; _ }) ->
             { f with Vorbis_format.samplerate = `Value i }
         | `Labelled ("quality", Float { value = q; pos }) ->
-            if q < -0.2 || q > 1. then
+            if q < -0.1 || q > 1. then
               Format_builders.raise_error ~pos
-                "quality should be in [(-0.2)..1]";
+                "quality should be in [(-0.1)..1]";
             { f with Vorbis_format.mode = Vorbis_format.VBR q }
         | `Labelled ("quality", Int { value = i; pos }) ->
             if i <> 0 && i <> 1 then
               Format_builders.raise_error ~pos
-                "quality should be in [-(0.2)..1]";
+                "quality should be in [(-0.1)..1]";
             let q = float i in
             { f with Vorbis_format.mode = Vorbis_format.VBR q }
         | `Labelled ("stereo", Bool { value = b; _ }) ->
@@ -137,23 +143,20 @@ let make params =
             { f with Vorbis_format.channels = 2 }
         | `Labelled ("channels", Int { value = i; _ }) ->
             { f with Vorbis_format.channels = i }
-        | `Labelled ("bytes_per_page", Int { value = i; _ }) ->
-            { f with Vorbis_format.fill = Some i }
+        | `Labelled ("bytes_per_page", Int { value = i; pos }) ->
+            {
+              f with
+              Vorbis_format.fill = Format_builders.bytes_per_page ~pos i;
+            }
         | t -> Format_builders.raise_generic_error t)
       defaults params
   in
   Ogg_format.Vorbis vorbis
 
 let () =
-  let make p =
-    Format_value.Ogg { Ogg_format.audio = Some (make p); video = None }
-  in
-  let make_abr p =
-    Format_value.Ogg { Ogg_format.audio = Some (make_abr p); video = None }
-  in
-  let make_cbr p =
-    Format_value.Ogg { Ogg_format.audio = Some (make_cbr p); video = None }
-  in
+  let make p = Format_value.Ogg { Ogg_format.audio = Some (make p) } in
+  let make_abr p = Format_value.Ogg { Ogg_format.audio = Some (make_abr p) } in
+  let make_cbr p = Format_value.Ogg { Ogg_format.audio = Some (make_cbr p) } in
   Format_builders.register "vorbis" make;
   Format_builders.register "vorbis.abr" make_abr;
   Format_builders.register "vorbis.cbr" make_cbr

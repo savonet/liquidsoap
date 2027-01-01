@@ -20,76 +20,64 @@
 
  *****************************************************************************)
 
-open Mm
-
-(** Decode and read metadata from flac files. *)
+(** Decode native FLAC files and streams, and read their metadata and duration.
+*)
 
 let log = Log.make ["decoder"; "flac"]
 
-exception End_of_stream
+let flac_input { Decoder.read; lseek; length; _ } =
+  let seekable =
+    match (lseek, length) with
+      | Some seek, Some length ->
+          Some { Flac.seek = (fun position -> ignore (seek position)); length }
+      | _ -> None
+  in
+  { Flac.read; seekable }
 
 let create_decoder input =
-  let read = input.Decoder.read in
-  let seek =
-    match input.Decoder.lseek with
-      | Some f -> Some (fun len -> ignore (f (Int64.to_int len)))
-      | None -> None
+  let decoder = Flac.Decoder.create (flac_input input) in
+  let samplerate = (Flac.Decoder.info decoder).Flac.Decoder.sample_rate in
+  let decode buffer =
+    match Flac.Decoder.read decoder with
+      | Flac.Decoder.Audio samples -> buffer.Decoder.put_pcm ~samplerate samples
+      | Gap _ -> log#info "Some audio was lost in damaged data."
+      | End -> raise End_of_file
   in
-  let tell =
-    match input.Decoder.tell with
-      | Some f -> Some (fun () -> Int64.of_int (f ()))
-      | None -> None
+  let seek offset =
+    if not (Flac.Decoder.can_seek decoder) then 0
+    else (
+      let position = Flac.Decoder.position decoder in
+      let reached =
+        Flac.Decoder.seek decoder (position +. Frame.seconds_of_main offset)
+      in
+      Frame.main_of_seconds (reached -. position))
   in
-  let length =
-    match input.Decoder.length with
-      | Some f -> Some (fun () -> Int64.of_int (f ()))
-      | None -> None
-  in
-  let write_ref = ref (fun _ -> ()) in
-  let write v =
-    let fn = !write_ref in
-    fn v
-  in
-  let decoder, info, _ =
-    Flac.Decoder.create ?seek ?tell ?length ~read ~write ()
-  in
-  let samplerate, _ =
-    (info.Flac.Decoder.sample_rate, info.Flac.Decoder.channels)
-  in
-  let processed = ref Int64.zero in
   {
-    Decoder.seek =
-      (fun ticks ->
-        let duration = Frame.seconds_of_main ticks in
-        let samples = Int64.of_float (duration *. float samplerate) in
-        let pos = Int64.add !processed samples in
-        let ret = Flac.Decoder.seek decoder pos in
-        if ret = true then (
-          processed := pos;
-          ticks)
-        else (
-          match Flac.Decoder.state decoder with
-            | `Seek_error ->
-                if Flac.Decoder.flush decoder then 0
-                else
-                  (* Flushing failed, we are in an unknown state.. *)
-                  raise End_of_stream
-            | _ -> 0));
-    decode =
-      (fun buffer ->
-        (write_ref :=
-           fun data ->
-             let len = try Audio.length data with _ -> 0 in
-             processed := Int64.add !processed (Int64.of_int len);
-             buffer.Decoder.put_pcm ~samplerate data);
-        match Flac.Decoder.state decoder with
-          | `Search_for_metadata | `Read_metadata | `Search_for_frame_sync
-          | `Read_frame ->
-              Flac.Decoder.process decoder
-          | _ -> raise End_of_stream);
+    Decoder.decode;
+    seek;
     eof = (fun _ -> ());
-    close = (fun _ -> ());
+    close = (fun () -> Flac.Decoder.close decoder);
   }
+
+let with_file filename f =
+  let fd = Decoder.openfile filename in
+  Fun.protect
+    ~finally:(fun () -> Unix.close fd)
+    (fun () ->
+      let seekable =
+        Some
+          {
+            Flac.seek =
+              (fun position -> ignore (Unix.lseek fd position Unix.SEEK_SET));
+            length = (fun () -> (Unix.fstat fd).Unix.st_size);
+          }
+      in
+      let decoder =
+        Flac.Decoder.create { Flac.read = Unix_utils.read fd; seekable }
+      in
+      Fun.protect
+        ~finally:(fun () -> Flac.Decoder.close decoder)
+        (fun () -> f decoder))
 
 (** Configuration keys for flac. *)
 let mime_types =
@@ -108,23 +96,14 @@ let priority =
     ~p:(Decoder.conf_priorities#plug "flac")
     "Priority for the flac decoder" ~d:1
 
-(* Get the number of channels of audio in a flac file.
-   This is done by decoding a first chunk of data, thus checking
-   that libmad can actually open the file -- which doesn't mean much. *)
 let file_type filename =
-  let fd = Decoder.openfile filename in
-  Fun.protect
-    ~finally:(fun () -> Unix.close fd)
-    (fun () ->
-      let write _ = () in
-      let h = Flac.Decoder.File.create_from_fd ~write fd in
-      let info = h.Flac.Decoder.File.info in
-      let rate, channels =
-        (info.Flac.Decoder.sample_rate, info.Flac.Decoder.channels)
+  with_file filename (fun decoder ->
+      let { Flac.Decoder.sample_rate; channels; _ } =
+        Flac.Decoder.info decoder
       in
       log#important "Libflac recognizes %s as FLAC (%dHz,%d channels)."
         (Lang_string.quote_string filename)
-        rate channels;
+        sample_rate channels;
       Some
         (Frame.Fields.make
            ~audio:(Content.Audio.format_of_channels channels)
@@ -144,7 +123,7 @@ let () =
       mime_types = (fun () -> Some mime_types#get);
       file_type = (fun ~metadata:_ ~ctype:_ filename -> file_type filename);
       file_decoder = Some file_decoder;
-      stream_decoder = Some (fun ~ctype:_ _ -> create_decoder);
+      stream_decoder = Some (fun ~ctype:_ _ -> Some create_decoder);
     }
 
 let log = Log.make ["metadata"; "flac"]
@@ -155,13 +134,8 @@ let get_tags ~metadata:_ ~extension ~mime file =
       (Decoder.test_file ~log ~extension ~mime ~mimes:(Some mime_types#get)
          ~extensions:(Some file_extensions#get) file)
   then raise Not_found;
-  let fd = Decoder.openfile file in
-  Fun.protect
-    ~finally:(fun () -> Unix.close fd)
-    (fun () ->
-      let write _ = () in
-      let h = Flac.Decoder.File.create_from_fd ~write fd in
-      match h.Flac.Decoder.File.comments with Some (_, m) -> m | None -> [])
+  with_file file (fun decoder ->
+      (Flac.Decoder.info decoder).Flac.Decoder.comments)
 
 let metadata_decoder_priority =
   Dtools.Conf.int
@@ -185,16 +159,9 @@ let check filename =
 
 let dresolver ~metadata:_ file =
   if not (check file) then raise Not_found;
-  let fd = Decoder.openfile file in
-  Fun.protect
-    ~finally:(fun () -> Unix.close fd)
-    (fun () ->
-      let write _ = () in
-      let h = Flac.Decoder.File.create_from_fd ~write fd in
-      let info = h.Flac.Decoder.File.info in
-      match info.Flac.Decoder.total_samples with
-        | x when x = Int64.zero -> raise Not_found
-        | x -> Int64.to_float x /. float info.Flac.Decoder.sample_rate)
+  match with_file file Flac.Decoder.duration with
+    | Some duration when 0. < duration -> duration
+    | _ -> raise Not_found
 
 let () =
   Plug.register Request.dresolvers "flac" ~doc:"Compute duration of flac files."

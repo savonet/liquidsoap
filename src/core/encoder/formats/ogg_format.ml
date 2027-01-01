@@ -20,25 +20,25 @@
 
  *****************************************************************************)
 
+(** An Ogg format holds one audio stream. None is the bare [%ogg], which typing
+    refuses. *)
 type audio =
-  | Speex of Speex_format.t
   | Vorbis of Vorbis_format.t
   | Flac of Flac_format.t
   | Opus of Opus_format.t
 
+type t = { audio : audio option }
+
 let string_of_audio = function
   | Vorbis v -> Vorbis_format.to_string v
   | Flac v -> Flac_format.to_string v
-  | Speex s -> Speex_format.to_string s
   | Opus o -> Opus_format.to_string o
 
-type video = Theora_format.t
+let channels = function
+  | Vorbis { Vorbis_format.channels; _ }
+  | Flac { Flac_format.channels; _ }
+  | Opus { Opus_format.channels; _ } ->
+      channels
 
-let string_of_video = Theora_format.to_string
-
-type t = { audio : audio option; video : video option }
-
-let to_string { audio; video } =
-  let l = match video with Some e -> [string_of_video e] | None -> [] in
-  let l = match audio with Some e -> string_of_audio e :: l | None -> l in
-  Printf.sprintf "%%ogg(%s)" (String.concat "," l)
+let to_string { audio } =
+  Printf.sprintf "%%ogg(%s)" (Option.fold ~none:"" ~some:string_of_audio audio)
