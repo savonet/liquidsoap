@@ -26,16 +26,12 @@ open Source
 class soundtouch source_val rate tempo pitch =
   let source = Lang.to_source source_val in
   object (self)
-    inherit operator ~name:"soundtouch" [] as operator
+    inherit operator ~name:"soundtouch" []
     inherit Child_support.base ~check_self_sync:true source_val as super
     val mutable st = None
     method fallible = source#fallible
     method private self_sync = source#cached_self_sync
     method private can_generate_frame = self#child_is_ready
-
-    method! private frame_end frame =
-      self#relay_child_end ~frame (operator#frame_end frame)
-
     method effective_source = source#effective_source
     method private compute_remaining = -1
 
@@ -96,7 +92,7 @@ class soundtouch source_val rate tempo pitch =
       if Generator.remaining self#child_buffer <= 0 then self#reset_processor;
       super#abort_track
 
-    method private generate_frame = self#child_get_frame ()
+    method private generate_frame = self#deliver_child_frame
 
     initializer
       self#on_wake_up (fun () ->

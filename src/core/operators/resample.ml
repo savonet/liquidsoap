@@ -41,7 +41,7 @@ let add_converter field format converters =
 class resample ~ratio source =
   let source_val = Lang.source source in
   object (self)
-    inherit operator ~name:"stretch" [] as operator
+    inherit operator ~name:"stretch" []
     inherit Child_support.base ~check_self_sync:true source_val as super
     method private self_sync = source#cached_self_sync
     method fallible = source#fallible
@@ -66,9 +66,6 @@ class resample ~ratio source =
         Generator.length self#child_buffer + int_of_float (float rem *. ratio ())
 
     method private can_generate_frame = self#child_is_ready
-
-    method! private frame_end frame =
-      self#relay_child_end ~frame (operator#frame_end frame)
 
     (* One for each audio track. *)
     val mutable converters = Frame.Fields.empty
@@ -162,7 +159,7 @@ class resample ~ratio source =
           converters;
       super#abort_track
 
-    method private generate_frame = self#child_get_frame ()
+    method private generate_frame = self#deliver_child_frame
   end
 
 let _ =

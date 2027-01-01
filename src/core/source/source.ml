@@ -708,6 +708,10 @@ class virtual operator ?(stack = []) ?clock ~name sources =
     (* Why the data of the tick stops where it does. *)
     val mutable tick_end : segment_end = `Late
 
+    (* What [generate_frame] stated of the data it returns. *)
+    val mutable stated_end : segment_end option = None
+    method private state_segment_end segment_end = stated_end <- segment_end
+
     (* Where the last request was served from: what its reader reports using
        counts from there. *)
     val mutable served_from = 0
@@ -806,6 +810,7 @@ class virtual operator ?(stack = []) ?clock ~name sources =
         self#per_cycle cycle_produced (fun () ->
             let room = size - start in
             let can_generate = self#readiness.can_generate in
+            stated_end <- None;
             let buf =
               if can_generate && self#cache_pos < room then
                 Frame.append self#cache
@@ -820,7 +825,11 @@ class virtual operator ?(stack = []) ?clock ~name sources =
                 _cache <- None;
                 buf)
             in
-            tick_end <- (if _cache <> None then `Full else self#frame_end buf);
+            tick_end <-
+              (match stated_end with
+                | _ when _cache <> None -> `Full
+                | Some segment_end -> segment_end
+                | None -> self#frame_end buf);
             match tick_data with
               | Some data -> tick_data <- Some (Frame.append data buf)
               | None ->

@@ -176,7 +176,7 @@ class eat ~track_sensitive ~at_beginning ~start_blank ~max_blank ~min_noise
   let source = Lang.to_source source_val in
   object (self)
     (* Eating blank is trickier than stripping. *)
-    inherit operator ~name:"blank.eat" [] as operator
+    inherit operator ~name:"blank.eat" []
     inherit base ~track_sensitive ~start_blank ~max_blank ~min_noise ~threshold
     inherit Child_support.base ~check_self_sync:true source_val
 
@@ -187,10 +187,6 @@ class eat ~track_sensitive ~at_beginning ~start_blank ~max_blank ~min_noise
     val mutable beginning = true
     method fallible = true
     method private can_generate_frame = self#child_is_ready
-
-    method! private frame_end frame =
-      self#relay_child_end ~frame (operator#frame_end frame)
-
     method private compute_remaining = source#remaining
     method effective_source = source#effective_source
     method private self_sync = source#cached_self_sync
@@ -200,7 +196,7 @@ class eat ~track_sensitive ~at_beginning ~start_blank ~max_blank ~min_noise
       let frame = ref self#empty_frame in
       while self#child_is_ready && (!first || stripping) do
         first := false;
-        frame := self#child_get_frame ();
+        frame := self#deliver_child_frame;
         let frame = !frame in
         if track_sensitive () && Frame.track_marks frame <> [] then (
           stripping <- false;

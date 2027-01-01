@@ -184,6 +184,7 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
     method virtual activations : Clock.activation list
     method virtual wake_up : Clock.source -> Clock.activation
     method virtual private discard_held : unit
+    method virtual private state_segment_end : Source.segment_end option -> unit
 
     method child_clock_controller :
         [ `Other of string * < id : string > ] option =
@@ -262,13 +263,6 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
     (* Where the last child segment read by [child_get_frame] ended. *)
     val mutable child_end : Source.segment_end = `Late
 
-    (* For the [frame_end] of operators delivering what [child_get_frame]
-       returns. A child may find the end of its track by delivering nothing: an
-       empty frame then ends as the child's segment did. *)
-    method private relay_child_end ~frame (segment_end : Source.segment_end) =
-      if segment_end = `Late && Frame.position frame = 0 then child_end
-      else segment_end
-
     (* Whether [child_get_frame] can still return data: the child may be down
        while we have buffered data left to drain. *)
     method child_is_ready =
@@ -308,6 +302,15 @@ class virtual base ?child_frame_type ~check_self_sync child_val =
       in
       Generator.truncate child_buffer (Frame.position frame);
       frame
+
+    (* [child_get_frame] for a [generate_frame] that delivers what it reads. A
+       child may find the end of its track by delivering nothing: our data then
+       ends as the child's did. *)
+    method private deliver_child_frame =
+      let frame = self#child_get_frame () in
+      self#state_segment_end
+        (if Frame.position frame = 0 then Some child_end else None);
+      frame
   end
 
 (** Simple source reading verbatim (or transformed, see
@@ -339,5 +342,5 @@ class producer ?stack ?child_frame_type ~check_self_sync ~name child_val =
         | r -> r
 
     method private can_generate_frame = self#child_is_ready
-    method private generate_frame = self#child_get_frame ()
+    method private generate_frame = self#deliver_child_frame
   end
