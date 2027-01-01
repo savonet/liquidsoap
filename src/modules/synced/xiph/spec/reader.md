@@ -12,6 +12,7 @@ type link = {
   sample_rate : int;
   vendor : string;
   comments : (string * string) list;
+  others : string list;  (* the link's streams that are not played *)
 }
 
 type event =
@@ -64,10 +65,16 @@ The caller lists the codecs it wants; there is no registry. `input` is
    decoders recognises. Decoders are tried in the order of the list.
 3. Its header packets are read and given to the decoder until it is ready. Header
    packets are never decoded as audio.
-4. Pages of any other serial number are dropped as they come. Nothing of them is kept.
+4. Pages of any other serial number are dropped as they come. Nothing of them is kept but
+   what `others` says.
 5. The link ends at the played stream's EOS page, at the start of the next link, or at
    the end of the input. What follows an EOS page is dropped up to the next link.
 
+- `others` names each other stream of the link, in page order, from its first packet: the
+  name of the decoder that recognises it, `theora` (`\x80theora`), `skeleton`
+  (`fishead\0`), or `unknown`. It is complete as soon as `create` returns or `Link` is
+  given. A caller that would lose video by playing the audio alone can thus leave the
+  file to another decoder.
 - The same serial number in two links is accepted: a BOS page begins a link whatever
   its number.
 - A later link with no playable stream, or with bad headers, gives `Skipped`, once, and

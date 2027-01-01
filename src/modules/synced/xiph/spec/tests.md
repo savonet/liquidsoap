@@ -47,7 +47,7 @@ and says how to provoke the fault.
 | R1  | Files of another implementation decode to its own length and audio                                                                                                         |
 | R2  | Input given one byte at a time gives the same events                                                                                                                       |
 | R3  | Chained links of different codecs, rates and channels: each `Link`, then its exact audio                                                                                   |
-| R4  | A link with video, a skeleton or an unknown stream beside the audio plays the audio; one without audio is `Skipped`                                                        |
+| R4  | A link with video, a skeleton or an unknown stream beside the audio plays the audio, and names the others in `others`; one without audio is `Skipped`                      |
 | R5  | Headers followed by pages from the middle play without a `Gap`, and start at position 0                                                                                    |
 | R6  | A missing page, a changed byte and junk between pages each give one `Gap` with the right length, and all the audio after                                                   |
 | R7  | A file cut anywhere after its headers ends with `End`, never an exception, in bounded time                                                                                 |

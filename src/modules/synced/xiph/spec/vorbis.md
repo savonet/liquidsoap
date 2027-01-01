@@ -80,6 +80,9 @@ submission of no sample means the end, so one MUST NOT happen before.
 - A packet's duration is a quarter of the sum of its block size and the one before, and
   0 for the first. The rest of the overlap is never given.
 - Pre-skip is 0. Pre-roll is the larger block size.
+- **Only the reader trims.** libvorbis also cuts samples when it is given a packet's
+  granule position and end flag, so it MUST be given neither: position -1, and no end.
+  Otherwise a packet gives fewer samples than its duration, and the cut is made twice.
 - On a first page whose position is lower than its duration, and which is not EOS, the
   excess is dropped from the start: it is how a Vorbis stream is cut at its beginning.
 - A header or a comment packet in the middle of the audio is refused, as damage.
