@@ -47,6 +47,7 @@ general level where it holds, and every level below links to it.
 | [core/optionals/ffmpeg/spec](../core/optionals/ffmpeg/spec/README.md)         | The FFmpeg layer: encoders, decoders, content, filters, I/O.   |
 | [core/optionals/srt/spec](../core/optionals/srt/spec/README.md)               | `input.srt`, `output.srt`, `srt.socket`.                       |
 | [modules/synced/ffmpeg/spec](../modules/synced/ffmpeg/spec/README.md)         | The OCaml FFmpeg bindings.                                     |
+| [modules/synced/xiph/spec](../modules/synced/xiph/spec/README.md)             | The OCaml Xiph bindings. As-built, not yet normative.          |
 | [libs/extra/spec/icecast-server](../libs/extra/spec/icecast-server/README.md) | `icecast.server`.                                              |
 
 A new specification tree follows [conventions.md](conventions.md), links up
