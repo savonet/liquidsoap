@@ -25,7 +25,25 @@ exception Internal
 let () = Callback.register_exception "flac_exn_internal" Internal
 
 module Decoder = struct
-  type t
+  type decoder
+
+  type callbacks = {
+    seek : (int64 -> unit) option;
+    tell : (unit -> int64) option;
+    length : (unit -> int64) option;
+    eof : (unit -> bool) option;
+    read : bytes -> int -> int -> int;
+    write : float array array -> unit;
+  }
+
+  (* The C decoder keeps its callbacks as global roots. They only reach the
+     caller's through [current], which is empty outside of calls: callbacks that
+     lead back to the decoder would otherwise keep it alive forever. *)
+  type t = {
+    decoder : decoder;
+    callbacks : callbacks;
+    current : callbacks option ref;
+  }
 
   (** Possible states of a decoder. *)
   type state =
@@ -64,7 +82,8 @@ module Decoder = struct
   type comments = string * (string * string) list
   type comments_array = string * string array
 
-  external info : t -> info * comments_array option = "ocaml_flac_decoder_info"
+  external info : decoder -> info * comments_array option
+    = "ocaml_flac_decoder_info"
 
   let split_comment comment =
     try
@@ -97,24 +116,54 @@ module Decoder = struct
     read:(bytes -> int -> int -> int) ->
     write:(float array array -> unit) ->
     unit ->
-    t = "ocaml_flac_decoder_alloc_bytecode" "ocaml_flac_decoder_alloc_native"
+    decoder
+    = "ocaml_flac_decoder_alloc_bytecode" "ocaml_flac_decoder_alloc_native"
 
-  external cleanup : t -> unit = "ocaml_flac_cleanup_decoder"
-  external init : t -> unit = "ocaml_flac_decoder_init"
+  external cleanup : decoder -> unit = "ocaml_flac_cleanup_decoder"
+  external init : decoder -> unit = "ocaml_flac_decoder_init"
+
+  let with_callbacks { decoder; callbacks; current } fn =
+    current := Some callbacks;
+    Fun.protect ~finally:(fun () -> current := None) (fun () -> fn decoder)
 
   let create ?seek ?tell ?length ?eof ~read ~write () =
     let write pcm = write (Array.copy pcm) in
-    let dec = alloc ~seek ~tell ~length ~eof ~read ~write () in
-    Gc.finalise cleanup dec;
-    init dec;
-    let info, comments = info dec in
-    (dec, info, comments)
+    let callbacks = { seek; tell; length; eof; read; write } in
+    let current = ref None in
+    let get () = Option.get !current in
+    let forward field =
+      Option.map
+        (fun _ arg -> Option.get (field (get ())) arg)
+        (field callbacks)
+    in
+    let decoder =
+      alloc
+        ~seek:(forward (fun c -> c.seek))
+        ~tell:(forward (fun c -> c.tell))
+        ~length:(forward (fun c -> c.length))
+        ~eof:(forward (fun c -> c.eof))
+        ~read:(fun buf ofs len -> (get ()).read buf ofs len)
+        ~write:(fun pcm -> (get ()).write pcm)
+        ()
+    in
+    Gc.finalise cleanup decoder;
+    let t = { decoder; callbacks; current } in
+    (try with_callbacks t init with Internal -> raise Not_flac);
+    let info, comments = info decoder in
+    (t, info, comments)
 
-  external state : t -> state = "ocaml_flac_decoder_state"
-  external process : t -> unit = "ocaml_flac_decoder_process"
-  external seek : t -> Int64.t -> bool = "ocaml_flac_decoder_seek"
-  external flush : t -> bool = "ocaml_flac_decoder_flush"
-  external reset : t -> bool = "ocaml_flac_decoder_reset"
+  external state : decoder -> state = "ocaml_flac_decoder_state"
+  external process : decoder -> unit = "ocaml_flac_decoder_process"
+  external seek : decoder -> Int64.t -> bool = "ocaml_flac_decoder_seek"
+  external flush : decoder -> bool = "ocaml_flac_decoder_flush"
+  external reset : decoder -> bool = "ocaml_flac_decoder_reset"
+
+  let state { decoder; _ } = state decoder
+  let process t = with_callbacks t process
+  let seek t pos = with_callbacks t (fun decoder -> seek decoder pos)
+  let flush t = with_callbacks t flush
+  let reset t = with_callbacks t reset
+
   external to_s16le : float array array -> string = "caml_flac_float_to_s16le"
 
   module File = struct

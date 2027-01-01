@@ -1,0 +1,20 @@
+(executables
+ (names decoder_leak_test decoder_empty_test)
+ (optional)
+ (libraries threads.posix flac))
+
+(rule
+ (alias runtest)
+ (package flac)
+ (enabled_if
+  (= %{read:../../detect/flac_available} true))
+ (action
+  (run ./decoder_leak_test.exe)))
+
+(rule
+ (alias runtest)
+ (package flac)
+ (enabled_if
+  (= %{read:../../detect/flac_available} true))
+ (action
+  (run ./decoder_empty_test.exe)))
