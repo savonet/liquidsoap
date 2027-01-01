@@ -3307,6 +3307,23 @@
   (run %{run_test} ogg_pages liquidsoap ogg_pages.liq)))
 
 (rule
+ (alias test_ogg_printed_formats)
+ (package liquidsoap)
+ (deps
+  ogg_printed_formats.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_printed_formats liquidsoap ogg_printed_formats.liq)))
+
+(rule
  (alias test_ogg_refused)
  (package liquidsoap)
  (deps
@@ -5168,6 +5185,7 @@
   (alias test_ogg_end_of_stream)
   (alias test_ogg_flac_chained)
   (alias test_ogg_pages)
+  (alias test_ogg_printed_formats)
   (alias test_ogg_refused)
   (alias test_ogg_theora_ffmpeg)
   (alias test_opus_pre_skip)
