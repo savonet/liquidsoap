@@ -60,12 +60,16 @@ class accelerate ~ratio ~randomize source_val =
           Random.float 1. > 1. -. l))
 
     method private generate_frame =
-      (* Drop frames if we are late. *)
-      (* TODO: we could also duplicate if we are in advance. *)
+      let buf = ref (self#child_get_frame ()) in
+      (* Drop frames if we are late, except the last one: a ready source has to
+         deliver data.
+
+         TODO: we could also duplicate if we are in advance. *)
       while self#must_drop && self#child_is_ready do
-        skipped <- skipped + Frame.position (self#child_get_frame ())
+        skipped <- skipped + Frame.position !buf;
+        buf := self#child_get_frame ()
       done;
-      let buf = self#child_get_frame () in
+      let buf = !buf in
       filled <- filled + Frame.position buf;
       buf
   end
