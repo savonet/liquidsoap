@@ -1534,6 +1534,7 @@
   (alias test_hls_restart)
   (alias test_hls_restart_off_grid)
   (alias test_hls_timed_id3)
+  (alias test_hls_fmp4_id3)
   (alias test_hls_init_segments)
   (alias test_hls_main_playlist_codecs)
   (alias test_hls_write_error)
@@ -1962,6 +1963,20 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} "HLS timed ID3 in MPEG-TS" liquidsoap hls_timed_id3.liq)))
+
+(rule
+ (alias test_hls_fmp4_id3)
+ (package liquidsoap)
+ (deps
+  hls_lib.liq
+  hls_fmp4_id3.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} "HLS ID3 in fMP4 emsg boxes" liquidsoap hls_fmp4_id3.liq)))
 
 (rule
  (alias test_hls_init_segments)

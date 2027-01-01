@@ -64,7 +64,7 @@ can set these values yourself by adding fields to the format:
 | `codecs`      | `string`    | Announced codecs, such as `"mp4a.40.2"` or `"avc1.64001f,mp4a.40.2"`.                      |
 | `extname`     | `string`    | Extension of the segment files.                                                            |
 | `video_size`  | `int * int` | Announced resolution, width then height.                                                   |
-| `id3`         | `bool`      | Carry track metadata as ID3 (MPEG-TS only), see [metadata](#metadata).                     |
+| `id3`         | `bool`      | Carry track metadata as ID3 (MPEG-TS and fMP4 only), see [metadata](#metadata).            |
 | `id3_version` | `int`       | ID3v2 version; default `3`.                                                                |
 | `replay_id3`  | `bool`      | Repeat the current track's metadata in later segments; default `true`.                     |
 | `extra_tags`  | `[string]`  | Playlist tags written at the top of this variant's media playlist, such as `#EXT-X-START`. |
@@ -298,14 +298,15 @@ they are carried depends on the format:
   player joining at any segment knows what is playing. With
   `replay_id3=false`, only the first segment after a change carries the
   metadata.
-- **MPEG-TS**: metadata is sent as timed ID3 inside the stream, at the moment
-  it changes. With `replay_id3=true`, it is repeated at the start of each
+- **MPEG-TS and fragmented MP4**: metadata is sent inside the stream, at the
+  moment it changes: as timed ID3 in MPEG-TS, as
+  [ID3 in `emsg` boxes](https://aomediacodec.github.io/id3-emsg) in MP4. With `replay_id3=true`, it is repeated at the start of each
   segment for players that join later.
-- **Fragmented MP4 and WebVTT**: no ID3 is carried.
+- **WebVTT**: no ID3 is carried.
 
-The `id3` field only applies to MPEG-TS, where `id3=false` turns ID3 off.
-Packed audio requires ID3 (RFC 8216 §3.4), so `id3=false` is refused there,
-and `id3=true` is refused for fragmented MP4 and WebVTT. `id3_version` picks
+The `id3` field only applies to MPEG-TS and fragmented MP4, where `id3=false`
+turns ID3 off. Packed audio requires ID3 (RFC 8216 §3.4), so `id3=false` is
+refused there, and `id3=true` is refused for WebVTT. `id3_version` picks
 the ID3v2 version. Only text metadata is sent: cover art and other binary
 entries are left out.
 

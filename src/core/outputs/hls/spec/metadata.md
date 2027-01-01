@@ -30,7 +30,7 @@ version ([encoder-contract.md §3](encoder-contract.md#3-id3-mode)):
 
 - **none**: no ID3;
 - **in-stream**: the encoder carries tags inside its container, at a media
-  time (MPEG-TS timed ID3);
+  time (MPEG-TS timed ID3, fragmented MP4 `emsg` boxes);
 - **prepended**: a tag is written at the start of every segment (packed
   audio, RFC 8216 §3.4).
 
