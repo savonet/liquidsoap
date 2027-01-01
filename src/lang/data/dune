@@ -9,25 +9,21 @@
  (modules json_parser))
 
 (rule
- (target fakeroot)
+ (target git_sha)
  (deps
   (glob_files %{workspace_root}/.git/HEAD)
   (glob_files %{workspace_root}/.git/packed-refs)
   (glob_files_rec %{workspace_root}/.git/refs/**)
   (sandbox preserve_file_kind))
  (action
-  (system
-   "mkdir -p fakeroot/.git/objects && cp -rf %{workspace_root}/.git/HEAD %{workspace_root}/.git/packed-refs %{workspace_root}/.git/refs fakeroot/.git/ 2>/dev/null || true")))
-
-(rule
- (target git_sha)
- (deps fakeroot)
- (action
-  (with-stdout-to
-   %{target}
-   (with-accepted-exit-codes
-    (or 0 128)
-    (run git -C fakeroot rev-parse --short HEAD)))))
+  (progn
+   (system
+    "mkdir -p fakeroot/.git/objects && cp -rf %{workspace_root}/.git/HEAD %{workspace_root}/.git/packed-refs %{workspace_root}/.git/refs fakeroot/.git/ 2>/dev/null || true")
+   (with-stdout-to
+    %{target}
+    (with-accepted-exit-codes
+     (or 0 128)
+     (run git -C fakeroot rev-parse --short HEAD))))))
 
 (rule
  (target build_config.ml)
