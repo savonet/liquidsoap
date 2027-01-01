@@ -190,11 +190,12 @@ All codecs carry Vorbis comments: a vendor string, a count, then that many
 - A key is one character or more, each from 0x20 to 0x7D but `=`. A value is valid
   UTF-8 without a NUL. Anything else raises `Invalid_comment` before anything is
   written.
-- Each package offers a function that tells whether a comment is valid, so that a
-  caller can drop the bad ones first.
 - A list takes less than 16 MiB, counted as it is written. It is FLAC's limit for a block,
   and it leaves room under the largest packet a reader accepts
   ([ogg.md §3](ogg.md#3-pages-to-packets)). More raises `Invalid_comment` too.
+- Each package offers a function that splits a list in the comments that can be
+  written together, in order, and the keys of the others, so that a caller can drop
+  these. One that does not fit does not keep a shorter one after it from being written.
 - Keys, values and order are written as given. The bindings add no comment: an
   `ENCODER` entry is the caller's to give.
 - The vendor string names the codec library and its version.

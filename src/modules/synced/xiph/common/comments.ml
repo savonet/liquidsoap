@@ -8,15 +8,22 @@ let valid (key, value) =
   && String.is_valid_utf_8 value
   && not (String.contains value '\000')
 
+(* Left for the vendor string and the count. *)
+let reserved_size = 1024
+
+let writable comments =
+  let fits size ((key, value) as comment) =
+    let size' = size + 5 + String.length key + String.length value in
+    if valid comment && size' <= max_size then (size', true) else (size, false)
+  in
+  let _, fits = List.fold_left_map fits reserved_size comments in
+  let kept, dropped = List.partition snd (List.combine comments fits) in
+  (List.map fst kept, List.map (fun ((key, _), _) -> key) dropped)
+
 let check comments =
-  ignore
-    (List.fold_left
-       (fun size ((key, value) as comment) ->
-         let size = size + 5 + String.length key + String.length value in
-         if (not (valid comment)) || size > max_size then
-           raise (Contract.Invalid_comment key);
-         size)
-       1024 comments)
+  match writable comments with
+    | _, [] -> ()
+    | _, key :: _ -> raise (Contract.Invalid_comment key)
 
 let entries = List.map (fun (key, value) -> key ^ "=" ^ value)
 

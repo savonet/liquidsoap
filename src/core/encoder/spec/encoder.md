@@ -359,7 +359,10 @@ segmented sink cuts at them (§4).
 8. **Encoder identification.** Every comment header a writer builds (each
    Ogg stream's, native FLAC's) carries one `ENCODER=` entry naming the
    software and its version, on every sink, whether or not it carries tags;
-   it replaces an `encoder` key of the metadata. A `LIST`/`INFO` chunk
+   it replaces an `encoder` key of the metadata. A tag the comment header
+   cannot hold (a key with an `=` or a byte outside 0x20–0x7D, a value that
+   is not UTF-8, or one past the 16 MiB a header takes) is dropped with a
+   warning that names its key; the writer does not fail for it. A `LIST`/`INFO` chunk
    carries the same in `ISFT`. The vendor string stays the codec
    library's.
 

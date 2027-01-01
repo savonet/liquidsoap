@@ -86,8 +86,8 @@ across links, so that a new link does not start on a cold filter.
 ## 7. Metadata
 
 - Each link's comments are `ENCODER=` with the software's name and version,
-  then the metadata in order, an `encoder` key excepted. A pair the library
-  cannot write is dropped, logged at `info` with its key.
+  then the metadata in order
+  ([encoder.md §3.5](encoder.md#35-header-forms-and-preambles), item 8).
 - An offer is kept until the next samples, which open its link. Several offers
   with no samples between them open one link, with the last. An offer that no
   samples follow opens none: what the rate converter still holds at the end

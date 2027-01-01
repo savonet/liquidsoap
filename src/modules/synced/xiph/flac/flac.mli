@@ -43,8 +43,13 @@ type picture = Codec.picture = { mime_type : string; data : string }
 (** 16 bits, and a compression of 5. *)
 val default : channels:int -> sample_rate:int -> config
 
-(** Whether {!Encoder.create} accepts a comment. *)
-val valid_comment : string * string -> bool
+(** The comments {!Encoder.create} accepts as one list, and the keys of the
+    others. *)
+val writable_comments :
+  (string * string) list -> (string * string) list * string list
+
+(** Whether {!Encoder.create} accepts a picture. *)
+val writable_picture : picture -> bool
 
 module Encoder = Encoder
 module Decoder = Decoder

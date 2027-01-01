@@ -24,8 +24,6 @@
 
 open Mm
 
-let log = Log.make ["encoder"; "ogg"]
-
 (** What a codec module makes of its format. *)
 type codec = {
   encoder : Ogg.Writer.encoder;
@@ -40,20 +38,9 @@ let codec_name = function
   | Ogg_format.Opus _ -> "opus"
   | Ogg_format.Flac _ -> "flac"
 
-(* The metadata's own [encoder] key gives way to the encoder identification. *)
 let comments metadata =
-  let valid (key, value) =
-    let valid = Ogg.valid_comment (key, value) in
-    if not valid then
-      log#info "Metadata %S cannot be written as an Ogg comment: dropped" key;
-    valid
-  in
-  let tags =
-    List.filter
-      (fun (key, _) -> String.lowercase_ascii key <> "encoder")
-      (Frame.Metadata.to_list (Frame.Metadata.Export.to_metadata metadata))
-  in
-  ("ENCODER", Configure.vendor) :: List.filter valid tags
+  Encoder.comments ~writable:Ogg.writable_comments
+    (Frame.Metadata.to_list (Frame.Metadata.Export.to_metadata metadata))
 
 let create_writer ~pos audio =
   try

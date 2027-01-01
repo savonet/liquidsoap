@@ -31,8 +31,10 @@ type input = Input.t = {
   seekable : seekable option;
 }
 
-(** Whether {!Writer.start_link} accepts a comment. *)
-val valid_comment : string * string -> bool
+(** The comments {!Writer.start_link} accepts as one list, and the keys of the
+    others. *)
+val writable_comments :
+  (string * string) list -> (string * string) list * string list
 
 module Writer = Writer
 module Reader = Reader

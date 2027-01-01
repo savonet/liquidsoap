@@ -78,11 +78,36 @@ let () =
       Check.raises Check.invalid_comment
         (fun () -> Flac.Encoder.create ~comments:[("A", "a"); comment] flac)
         "native: comment %S" key;
-      if String.length (snd comment) < 100 then (
-        Check.that (not (Ogg.valid_comment comment)) "%S is not valid" key;
-        Check.that (not (Flac.valid_comment comment)) "%S is not valid" key))
+      List.iter
+        (fun writable_comments ->
+          Check.that
+            (writable_comments [("A", "a"); comment; ("a}", "é\n")]
+            = ([("A", "a"); ("a}", "é\n")], [key]))
+            "only %S is dropped" key)
+        [Ogg.writable_comments; Flac.writable_comments])
     bad;
-  Check.that (Ogg.valid_comment ("a}", "é\n")) "a good comment";
+  let half = String.make (1 lsl 23) 'x' in
+  Check.that
+    (Flac.writable_comments [("A", half); ("B", half); ("C", "c")]
+    = ([("A", half); ("C", "c")], ["B"]))
+    "comments that do not fit together";
+  let picture size =
+    { Flac.mime_type = "image/png"; data = String.make size 'x' }
+  in
+  List.iter
+    (fun (size, expected) ->
+      let picture = picture size in
+      let accepted =
+        match Flac.Encoder.create ~picture flac with
+          | encoder ->
+              Flac.Encoder.close encoder;
+              true
+          | exception Flac.Invalid_configuration _ -> false
+      in
+      Check.that
+        (accepted = expected && Flac.writable_picture picture = expected)
+        "a picture of %d bytes" size)
+    [((1 lsl 24) - 100, true); (1 lsl 24, false)];
   List.iter
     (fun (codec : Subject.codec) ->
       let writer = codec.create ~channels:1 ~rate:48000 () in

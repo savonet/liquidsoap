@@ -160,10 +160,8 @@ with no rewriting.
   cover), the MIME type (`image/jpeg` or `image/png`, as for `APIC` in
   [mp3.md §7.2](mp3.md#72-id3v2-rendering)), an empty description, and the
   picture; a FLAC picture block in the metadata is passed as it is. A value
-  that is not a JPEG or PNG picture is not written. No PICTURE block on
-  another sink. A key the comment syntax
-  cannot hold (an `=` or a byte outside 0x20–0x7D) is dropped with a
-  warning; the writer does not fail for it.
+  that is not a JPEG or PNG picture is not written, and one larger than the 16 MiB
+  of a FLAC block is dropped with a warning. No PICTURE block on another sink.
 - The writer offers no in-band metadata: native FLAC cannot start a new
   stream inside a stream.
 

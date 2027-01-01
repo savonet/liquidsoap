@@ -42,11 +42,14 @@ let check { channels; sample_rate; bits_per_sample; compression } =
          bits_per_sample)
 
 (* A block holds less than 16 MiB, its other fields included. *)
-let check_picture { data; mime_type } =
-  if String.length data + String.length mime_type > Comments.max_size - 32 then
-    invalid "the picture is larger than a FLAC block";
-  if String.contains mime_type '\000' then
-    invalid "the picture's MIME type is not valid"
+let writable_picture { data; mime_type } =
+  String.length data + String.length mime_type <= Comments.max_size - 32
+  && not (String.contains mime_type '\000')
+
+let check_picture picture =
+  if not (writable_picture picture) then
+    invalid
+      "the picture is larger than a FLAC block, or its MIME type is not valid"
 
 let create_encoder ?serial ~comments ?picture config =
   check config;

@@ -10,6 +10,8 @@ type config = {
 type picture = { mime_type : string; data : string }
 type encoder
 
+val writable_picture : picture -> bool
+
 (** Writes Ogg pages when there is a serial number. The output has the headers
     at once. Raises [Invalid_configuration]. *)
 val create_encoder :

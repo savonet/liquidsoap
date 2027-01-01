@@ -5,8 +5,9 @@ type t = (string * string) list
 (** The most a block takes, in bytes. It is FLAC's limit. *)
 val max_size : int
 
-(** Whether a comment can be written. *)
-val valid : string * string -> bool
+(** The comments a block can hold, in order, and the keys of the others: those
+    not valid, and those that do not fit after the ones before them. *)
+val writable : t -> t * string list
 
 (** Raises [Invalid_comment], with the key at fault. *)
 val check : t -> unit

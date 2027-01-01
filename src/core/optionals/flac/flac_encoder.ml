@@ -26,27 +26,22 @@ open Mm
 
 let log = Log.make ["encoder"; "flac"]
 
-(* The comments: the encoder identification on every sink, the tags on a file
-   only. *)
-let comments ~tags metadata =
-  let legal (key, value) =
-    let legal = Flac.valid_comment (key, value) in
-    if not legal then
-      log#important "Metadata %S cannot be written as a FLAC comment: dropped"
-        key;
-    legal
-  in
+(* The cover goes in its own block. *)
+let without_cover metadata =
   let cover_keys = Metadata_settings.conf_meta_cover#get in
-  let tags =
-    if tags then
-      List.filter
-        (fun (key, _) ->
-          let key = String.lowercase_ascii key in
-          key <> "encoder" && not (List.mem key cover_keys))
-        metadata
-    else []
-  in
-  ("ENCODER", Configure.vendor) :: List.filter legal tags
+  List.filter
+    (fun (key, _) -> not (List.mem (String.lowercase_ascii key) cover_keys))
+    metadata
+
+let picture metadata =
+  match Utils.cover_of_metadata metadata with
+    | None -> None
+    | Some { Utils.mime_type; picture } ->
+        let picture = { Flac.mime_type; data = picture } in
+        if Flac.writable_picture picture then Some picture
+        else (
+          log#important "The cover is too large for a FLAC file: dropped";
+          None)
 
 let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
   let metadata =
@@ -56,13 +51,8 @@ let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
      end. *)
   let file_seek = Encoder.file_seek creation in
   let file_form = file_seek <> None in
-  let picture =
-    if file_form then
-      Option.map
-        (fun { Utils.mime_type; picture } -> { Flac.mime_type; data = picture })
-        (Utils.cover_of_metadata metadata)
-    else None
-  in
+  let tags = if file_form then without_cover metadata else [] in
+  let picture = if file_form then picture metadata else None in
   let channels = flac.Flac_format.channels in
   let samplerate_converter = Audio_converter.Samplerate.create channels in
   let samplerate = Deferred.force flac.Flac_format.samplerate in
@@ -70,7 +60,7 @@ let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
   let dst_freq = float samplerate in
   let enc =
     Flac.Encoder.create
-      ~comments:(comments ~tags:file_form metadata)
+      ~comments:(Encoder.comments ~writable:Flac.writable_comments tags)
       ?picture
       {
         Flac.channels;

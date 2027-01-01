@@ -2372,6 +2372,27 @@
    encoder_deferred_values.liq)))
 
 (rule
+ (alias test_encoder_oversized_tags)
+ (package liquidsoap)
+ (deps
+  encoder_oversized_tags.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   encoder_oversized_tags
+   liquidsoap
+   encoder_oversized_tags.liq)))
+
+(rule
  (alias test_encoder_refusals)
  (package liquidsoap)
  (deps
@@ -5081,6 +5102,7 @@
   (alias test_double-nullable)
   (alias test_drawtext_percent)
   (alias test_encoder_deferred_values)
+  (alias test_encoder_oversized_tags)
   (alias test_encoder_refusals)
   (alias test_encoder_tail)
   (alias test_eval-check-demeth)

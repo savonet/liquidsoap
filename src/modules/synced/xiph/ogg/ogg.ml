@@ -9,7 +9,7 @@ type input = Input.t = {
   seekable : seekable option;
 }
 
-let valid_comment = Comments.valid
+let writable_comments = Comments.writable
 
 module Writer = Writer
 module Reader = Reader

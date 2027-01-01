@@ -21,7 +21,8 @@ type picture = Codec.picture = { mime_type : string; data : string }
 let default ~channels ~sample_rate =
   { channels; sample_rate; bits_per_sample = 16; compression = 5 }
 
-let valid_comment = Comments.valid
+let writable_comments = Comments.writable
+let writable_picture = Codec.writable_picture
 
 module Encoder = Encoder
 module Decoder = Decoder

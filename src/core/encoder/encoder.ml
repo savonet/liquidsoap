@@ -325,6 +325,16 @@ let file_seek { capabilities; sink; _ } =
 
 let log = Log.make ["encoder"]
 
+let comments ~writable tags =
+  let tags =
+    List.filter (fun (key, _) -> String.lowercase_ascii key <> "encoder") tags
+  in
+  let comments, dropped = writable (("ENCODER", Configure.vendor) :: tags) in
+  List.iter
+    (log#important "Metadata %S cannot be written as a comment: dropped")
+    dropped;
+  comments
+
 (* The ID3v2 tag an MPEG audio stream starts with: by default on a file only,
    never in the middle of an extended file nor in HLS, whose segments carry
    their own ID3 tags. *)
