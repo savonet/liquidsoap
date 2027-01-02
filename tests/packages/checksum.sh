@@ -28,8 +28,7 @@ run "run" script.liq
 echo two > content
 run "changed, installed" script.liq
 rm -rf "$store"
-run "changed, auto-install" --auto-install-packages script.liq
-run "changed, install" --install-packages script.liq
+run "changed, install" --install-packages
 installed
 run "add again" --add-package foo sum:address
 run "run" script.liq
@@ -40,9 +39,9 @@ declare_checksum() {
 }
 declare_checksum "sum of three"
 run "expected, run" script.liq
-run "expected, install" --install-packages script.liq
+run "expected, install" --install-packages
 echo three > content
-run "expected, install again" --install-packages script.liq
+run "expected, install again" --install-packages
 run "run" script.liq
 echo four > content
 run "add replaces it" --add-package foo sum:address

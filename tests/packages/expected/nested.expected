@@ -43,13 +43,14 @@ At script.liq, line 2:
 Error 3: Package "foo" is not declared in ./liq_pkg.json.
 exit: 1
 == shared
-Installing package git:file://WORK/foo#tag=v1...
 Installing package git:file://WORK/a#tag=v1...
+Installing package git:file://WORK/foo#tag=v1...
 exit: 0
 -- stored: 2
 == together
-foo v1
-foo v1
-foo v1
-foo v1
+2
 -- stored: 2
+== run
+foo v1
+No output defined, nothing to do.
+exit: 1

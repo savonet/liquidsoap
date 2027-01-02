@@ -9,8 +9,8 @@ printf '%%package "a"\na\n' > b/main.liq
 echo '{"packages": {"b": "file:../b"}}' > a/liq_pkg.json
 echo '{"packages": {"a": "file:'"$work"'/a"}}' > b/liq_pkg.json
 write_script a file:a
-run "two packages" --install-packages script.liq
+run "two packages" --install-packages
 
 printf '%%package "a"\na\n' > a/main.liq
 echo '{"packages": {"a": "file:."}}' > a/liq_pkg.json
-run "one package" --install-packages script.liq
+run "one package" --install-packages

@@ -56,9 +56,6 @@ rather than to a file.
 \--add-package
 : Install a package, e.g. audioscrobbler github:user/repository#tag=v1.0.0. Declare it in liq_pkg.json, lock it in liq_lock.json and print the line that loads it in a script.
 
-\--auto-install-packages
-: Install the locked packages that are missing before loading the script. Same as setting LIQ_AUTO_INSTALL_PACKAGES to true in the environment.
-
 \--build-config
 : Display liquidsoap's build configuration.
 
@@ -96,7 +93,7 @@ rather than to a file.
 : Load wrappers for deprecated operators.
 
 \--install-packages
-: Install the packages that the script needs and write liq_lock.json, but do not run the script.
+: Install the packages declared in the liq_pkg.json of the current directory, in the versions of liq_lock.json.
 
 \--interactive
 : Start an interactive interpreter.

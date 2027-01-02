@@ -2,19 +2,13 @@
 At script.liq, line 1:
 %package "up"
 
-Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages script.liq
+Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run liquidsoap --install-packages.
 exit: 1
 == not installed, check
 At script.liq, line 1:
 %package "up"
 
-Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages script.liq
-exit: 1
-== not locked
-At script.liq, line 1:
-%package "up"
-
-Error 3: Package git:file://WORK/up#tag=v1 is not in liq_lock.json. Run: liquidsoap --install-packages script.liq
+Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run liquidsoap --install-packages.
 exit: 1
 -- stored: 0
 == install
@@ -33,12 +27,8 @@ exit: 0
 hello v1
 No output defined, nothing to do.
 exit: 1
-== moved tag, locked
-Installing package git:file://WORK/up#commit=COMMIT...
-hello v1
-No output defined, nothing to do.
-exit: 1
 == moved tag, install
+Installing package git:file://WORK/up#commit=COMMIT...
 exit: 0
 == moved tag, run
 hello v1
@@ -61,19 +51,18 @@ exit: 1
 At script.liq, line 1:
 %package "up"
 
-Error 3: Package git:file://WORK/up#path=lib&commit=COMMIT is not in liq_lock.json. Run: liquidsoap --install-packages script.liq
+Error 3: Package git:file://WORK/up#path=lib&commit=COMMIT is not installed. Run liquidsoap --install-packages.
 exit: 1
 == commit, install
 Installing package git:file://WORK/up#path=lib&commit=COMMIT...
 exit: 0
 == commit, locked
 Installing package git:file://WORK/up#commit=COMMIT&path=lib...
+exit: 0
+== commit, run
 in lib
 No output defined, nothing to do.
 exit: 1
-== no such script
-No such script: missing.liq
-exit: 1
-== no script
---install-packages needs a script.
+== no liq_pkg.json
+There is no liq_pkg.json in this directory.
 exit: 1

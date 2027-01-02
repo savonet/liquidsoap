@@ -10,9 +10,8 @@ echo "up()" >> script.liq
 
 run "not installed" script.liq
 run "not installed, check" --check script.liq
-run "not locked" --auto-install-packages script.liq
 installed
-run "install" --install-packages script.liq
+run "install" --install-packages
 installed
 normalize < liq_lock.json
 
@@ -20,8 +19,7 @@ normalize < liq_lock.json
 commit_package up v1 "moved tag"
 run "moved tag" script.liq
 rm -rf "$store"
-run "moved tag, locked" --auto-install-packages script.liq
-run "moved tag, install" --install-packages script.liq
+run "moved tag, install" --install-packages
 run "moved tag, run" script.liq
 mv up gone
 run "no repository" script.liq
@@ -34,10 +32,11 @@ rm -rf "$store" liq_lock.json
 echo 'print("in lib")' > up/lib/main.liq
 commit up v2
 write_script up "git:file://$work/up#path=lib&commit=$(commit_of up)"
-run "commit, not locked" --auto-install-packages script.liq
-run "commit, install" --install-packages script.liq
+run "commit, not locked" script.liq
+run "commit, install" --install-packages
 rm -rf "$store"
-run "commit, locked" --auto-install-packages script.liq
+run "commit, locked" --install-packages
+run "commit, run" script.liq
 
-run "no such script" --install-packages missing.liq
-run "no script" --install-packages
+mkdir other
+(cd other && run "no liq_pkg.json" --install-packages)

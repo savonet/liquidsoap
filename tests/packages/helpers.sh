@@ -11,7 +11,6 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 
 export LC_ALL=C
-unset LIQ_AUTO_INSTALL_PACKAGES
 # From a git hook, these designate the repository of liquidsoap.
 # shellcheck disable=SC2046
 unset $(git rev-parse --local-env-vars)

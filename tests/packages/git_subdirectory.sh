@@ -25,7 +25,8 @@ run "run" script.liq
 normalize < liq_lock.json
 
 rm -rf "$store"
-run "from the lock" --auto-install-packages script.liq
+run "from the lock" --install-packages
+run "run" script.liq
 
 run "root without main.liq" --add-package other "git:file://$work/all#tag=v1"
 run "no such directory" --add-package other "git:file://$work/all#tag=v1&path=nope" | grep -v '^fatal'

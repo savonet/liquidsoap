@@ -39,9 +39,6 @@ exit: 1
 == unused, check
 Warning: package extra is declared in liq_pkg.json but not used by this script.
 exit: 0
-== unused, install
-Warning: package extra is declared in liq_pkg.json but not used by this script.
-exit: 0
 == add keeps the options
 Installing package git:file://WORK/up#tag=v2...
 Installed in WORK/cache/packages/ID

@@ -16,13 +16,13 @@ chmod +x bin/* here/*
 export PATH="$work/bin:$PATH"
 
 write_script echoed 'echo:some $(touch pwned) address'
-run "custom command" --install-packages script.liq
+run "custom command" --install-packages
 ls
 write_script echoed git:anything
-run "our command replaced" --install-packages script.liq
+run "our command replaced" --install-packages
 
 # A command is never taken from the current directory.
 cd here || exit 1
 write_script here here:address
 PATH=".::$PATH"
-run "relative path" --install-packages script.liq
+run "relative path" --install-packages

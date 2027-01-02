@@ -16,19 +16,9 @@ exit: 1
 one
 No output defined, nothing to do.
 exit: 1
-== changed, auto-install
-Installing package sum:address...
-At script.liq, line 1:
-%package "foo"
-
-Error 3: Package sum:address is not the expected one: its checksum is sum of two, and liq_lock.json has sum of one. To use it, add the package again with --add-package.
-exit: 1
 == changed, install
 Installing package sum:address...
-At script.liq, line 1:
-%package "foo"
-
-Error 3: Package sum:address is not the expected one: its checksum is sum of two, and liq_lock.json has sum of one. To use it, add the package again with --add-package.
+Package sum:address is not the expected one: its checksum is sum of two, and liq_lock.json has sum of one. To use it, add the package again with --add-package.
 exit: 1
 -- stored: 0
 == add again
@@ -48,10 +38,7 @@ Error 3: Package sum:address is not the expected one: its checksum is sum of two
 exit: 1
 == expected, install
 Installing package sum:address...
-At script.liq, line 1:
-%package "foo"
-
-Error 3: Package sum:address is not the expected one: its checksum is sum of two, and liq_pkg.json has sum of three.
+Package sum:address is not the expected one: its checksum is sum of two, and liq_pkg.json has sum of three.
 exit: 1
 == expected, install again
 Installing package sum:address...

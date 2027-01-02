@@ -20,7 +20,6 @@ installed
 echo '{"packages": {"hello": {"src": "git:file://'"$work"'/up#tag=v1", "skipCompatibilityCheck": true}, "extra": "git:nowhere"}}' > liq_pkg.json
 run "unused, run" script.liq
 run "unused, check" --check script.liq
-run "unused, install" --install-packages script.liq
 run "add keeps the options" --add-package hello "git:file://$work/up#tag=v2"
 normalize < liq_pkg.json
 

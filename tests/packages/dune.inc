@@ -94,27 +94,6 @@
   (diff expected/file_protocol.expected file_protocol.actual)))
 
 (rule
- (target git_auto_install_variable.actual)
- (deps
-  helpers.sh
-  %{bin:liquidsoap}
-  %{bin:liquidsoap-package-git}
-  %{bin:liquidsoap-package-github}
-  (package liquidsoap))
- (action
-  (with-stdout-to
-   %{target}
-   (run sh %{dep:git_auto_install_variable.sh}))))
-
-(rule
- (aliases test_packages_git_auto_install_variable citest)
- (package liquidsoap)
- (action
-  (diff
-   expected/git_auto_install_variable.expected
-   git_auto_install_variable.actual)))
-
-(rule
  (target git_default_hash.actual)
  (deps
   helpers.sh

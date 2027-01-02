@@ -30,16 +30,17 @@ run "name of a nested package" script.liq
 # A package stored once.
 echo '{"packages": {"a": "git:file://'"$work"'/a#tag=v1", "foo": "git:file://'"$work"'/foo#tag=v1"}}' > liq_pkg.json
 rm -rf "$store" liq_lock.json
-run "shared" --install-packages script.liq
+run "shared" --install-packages
 installed
 
-# Scripts starting together all get complete packages.
+# Installing at the same time gives complete packages.
 rm -rf "$store"
-printf '%%package "a"\na()\n' > script.liq
 for n in 1 2 3 4; do
-  liquidsoap --no-cache --auto-install-packages script.liq > "$n.log" 2>&1 < /dev/null || true &
+  liquidsoap --no-cache --install-packages > "$n.log" 2>&1 < /dev/null || echo "failed" &
 done
 wait
 echo "== together"
-cat ./?.log | grep "foo v1"
+cat ./?.log | grep -c "^Installing"
 installed
+printf '%%package "a"\na()\n' > script.liq
+run "run" script.liq

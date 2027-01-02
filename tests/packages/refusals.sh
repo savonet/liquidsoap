@@ -11,7 +11,7 @@ git -C empty commit -q -m empty
 
 try() {
   write_script refused "$2"
-  run "$1" --install-packages script.liq 2>&1 |
+  run "$1" --install-packages 2>&1 |
     sed -e '/^fatal: /d' -e '/^Please make sure/d' -e '/^and the repository/d' -e '/^$/d'
 }
 
@@ -26,7 +26,7 @@ try "address read as an option" "git:--upload-pack=touch"
 try "no protocol" "some/file.liq"
 try "protocol with a path" "../git:address"
 printf '%s\n' '{"packages": {"refused": {"src": "git:\u001b[2J"}}}' > liq_pkg.json
-run "control characters in an object" --install-packages script.liq
+run "control characters in an object" --install-packages
 printf '%s\n' '{"packages": {"refused": "git:\u001b[2J"}}' > liq_pkg.json
-run "control characters" --install-packages script.liq
+run "control characters" --install-packages
 installed

@@ -42,7 +42,7 @@ mkdir outer
 printf '%%package "hello"\n()\n' > outer/main.liq
 cp liq_pkg.json outer/liq_pkg.json
 write_script outer file:outer
-run "nested, not skipped" --install-packages script.liq
+run "nested, not skipped" --install-packages
 echo '{"packages": {"hello": {"src": "file:../package", "skipCompatibilityCheck": true}}}' > outer/liq_pkg.json
 run "nested, skipped" script.liq
 write_script hello file:package

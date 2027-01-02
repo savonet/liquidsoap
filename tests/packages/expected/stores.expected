@@ -32,13 +32,11 @@ exit: 0
 At v1/script.liq, line 1:
 %package "up"
 
-Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages v1/script.liq
+Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run liquidsoap --install-packages in v1.
 exit: 1
 == system install
 Installing package git:file://WORK/up#commit=COMMIT...
-hello v1
-No output defined, nothing to do.
-exit: 1
+exit: 0
 == system
 hello v1
 No output defined, nothing to do.

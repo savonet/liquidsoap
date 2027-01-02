@@ -1,11 +1,7 @@
 open Package_files
 
-let install_mode : [ `Never | `Locked | `Always ] ref =
-  ref
-    (match Sys.getenv_opt "LIQ_AUTO_INSTALL_PACKAGES" with
-      | Some ("true" | "1") -> `Locked
-      | _ -> `Never)
-
+(* Set by what installs packages. Loading a script never does. *)
+let installing = ref false
 let script = ref None
 let set_script filename = script := Some filename
 
@@ -258,10 +254,6 @@ let fetch ?(replace = false) ~accept package =
           move_into_place ~replace ~temporary ~store ~resolved dir;
           resolved))
 
-let install_command () =
-  Printf.sprintf "liquidsoap --install-packages %s"
-    (Option.value ~default:"script.liq" !script)
-
 let check_checksum ?(hint = "") ~package ~expected_by expected
     { Lock.checksum; _ } =
   if expected <> None && checksum <> expected then
@@ -286,23 +278,13 @@ let install ~checksum src =
     check_checksum ~package:src ~expected_by:"liq_pkg.json" checksum
   in
   let not_installed () =
-    Printf.ksprintf failwith "Package %s is not installed. Run: %s" src
-      (install_command ())
+    Printf.ksprintf failwith
+      "Package %s is not installed. Run liquidsoap --install-packages%s." src
+      (if dir = Filename.current_dir_name then "" else " in " ^ dir)
   in
   let resolved =
-    match (!install_mode, Lock.find ~dir src) with
-      | `Never, Some locked when installed_dir locked <> None -> locked
-      | `Never, _ -> not_installed ()
-      | `Locked, Some locked ->
-          if installed_dir locked = None then
-            exclusively (fun () ->
-                if installed_dir locked = None then
-                  fetch_locked ~package:src locked);
-          locked
-      | `Locked, None ->
-          Printf.ksprintf failwith "Package %s is not in liq_lock.json. Run: %s"
-            src (install_command ())
-      | `Always, _ ->
+    match Lock.find ~dir src with
+      | _ when !installing ->
           exclusively (fun () ->
               match Lock.find ~dir src with
                 | Some locked
@@ -318,6 +300,8 @@ let install ~checksum src =
                     in
                     Lock.add ~dir src resolved;
                     resolved)
+      | Some locked when installed_dir locked <> None -> locked
+      | _ -> not_installed ()
   in
   check resolved;
   match installed_dir resolved with Some dir -> dir | None -> not_installed ()
@@ -337,7 +321,7 @@ let local_dir ~owner src =
   in
   if not (has_main_script dir) then
     Printf.ksprintf failwith "Package %s has no main.liq in %s." src dir;
-  if !install_mode = `Always then
+  if !installing then
     exclusively (fun () ->
         Lock.add ~dir:(script_dir ()) src { Lock.url = src; checksum = None });
   dir
@@ -419,10 +403,25 @@ let package_script ~packages name =
     check_compatibility ~owner ~name dir;
   main_script dir
 
+let directive name = Printf.sprintf "%%package \"%s\"" name
+
+let install_all ~load:load_directive =
+  let dir = script_dir () in
+  if not (Sys.file_exists (Info.path dir)) then
+    failwith "There is no liq_pkg.json in this directory.";
+  installing := true;
+  List.iter
+    (fun (name, dependency) ->
+      ignore (load ~owner:`Script dependency);
+      (* Installs the packages that it needs. *)
+      load_directive (directive name))
+    (Info.packages (Info.load dir))
+
 let add ~name ~load src =
   check_name name;
+  installing := true;
   let dir = script_dir () in
-  let directive = Printf.sprintf "%%package \"%s\"" name in
+  let directive = directive name in
   exclusively (fun () ->
       restore_on_failure
         [Info.path dir; Lock.path dir]

@@ -15,8 +15,5 @@ replaced git: anything
 exit: 0
 == relative path
 Installing package here:address...
-At script.liq, line 1:
-%package "here"
-
-Error 3: Packages in "here:" need the command liquidsoap-package-here, which was not found.
+Packages in "here:" need the command liquidsoap-package-here, which was not found.
 exit: 1

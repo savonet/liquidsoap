@@ -12,7 +12,7 @@ echo 'print("edited")' > package/main.liq
 run "edited" radio/script.liq
 ls radio
 [ -e cache ] || echo "no cache"
-run "install" --install-packages radio/script.liq
+(cd radio && run "install" --install-packages)
 cat radio/liq_lock.json
 installed
 

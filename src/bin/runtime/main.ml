@@ -143,24 +143,6 @@ let warn_unused_packages () =
         Printf.eprintf "%s\n%!" message;
         exit 1
 
-(* Otherwise a name that is not a file is taken for code, and there is nothing
-   to install. *)
-let check_install_scripts scripts =
-  let fail fmt =
-    Printf.ksprintf
-      (fun message ->
-        Printf.eprintf "%s\n%!" message;
-        exit 1)
-      fmt
-  in
-  if scripts = [] then fail "--install-packages needs a script.";
-  List.iter
-    (function
-      | `Expr_or_file f when not (Sys.file_exists f) ->
-          fail "No such script: %s" f
-      | _ -> ())
-    scripts
-
 (** Evaluate the user script. *)
 let eval () =
   Lifecycle.load ();
@@ -169,7 +151,6 @@ let eval () =
   Stdlib.Lazy.Mutexed.force
     Liquidsoap_builtins.Builtins_settings.settings_module;
   let scripts = Queue.flush_elements to_load in
-  if !Packages.install_mode = `Always then check_install_scripts scripts;
   let script =
     String.concat "\n"
       (List.map
@@ -213,20 +194,19 @@ let lang_doc name =
       try Lang_string.kprint_string ~pager:true (Doc.Value.print name)
       with Not_found -> Printf.printf "Plugin not found!\n%!")
 
-let add_package ~name src =
-  Packages.install_mode := `Always;
-  (* Loading the package installs the ones it needs. *)
-  let load directive = ignore (Runtime.parse directive) in
-  match Packages.add ~name ~load src with
-    | directive ->
-        Printf.printf "%s\n%!" directive;
-        exit 0
+let install_packages install =
+  match install ~load:(fun directive -> ignore (Runtime.parse directive)) with
+    | () -> exit 0
     | exception Runtime.Error ->
         flush_all ();
         exit 1
     | exception Failure message ->
         Printf.eprintf "%s\n%!" message;
         exit 1
+
+let add_package ~name src =
+  install_packages (fun ~load ->
+      Printf.printf "%s\n%!" (Packages.add ~name ~load src))
 
 let clear fn =
   match fn () with
@@ -338,19 +318,9 @@ let options =
           github:user/repository#tag=v1.0.0. Declare it in liq_pkg.json, lock \
           it in liq_lock.json and print the line that loads it in a script." );
        ( ["--install-packages"],
-         Arg.Unit
-           (fun () ->
-             run_streams := false;
-             eval_mode := `Parse_only;
-             check_packages := true;
-             Packages.install_mode := `Always),
-         "Install the packages that the script needs and write liq_lock.json, \
-          but do not run the script." );
-       ( ["--auto-install-packages"],
-         Arg.Unit (fun () -> Packages.install_mode := `Locked),
-         "Install the locked packages that are missing before loading the \
-          script. Same as setting LIQ_AUTO_INSTALL_PACKAGES to true in the \
-          environment." );
+         Arg.Unit (fun () -> install_packages Packages.install_all),
+         "Install the packages declared in the liq_pkg.json of the current \
+          directory, in the versions of liq_lock.json." );
        ( ["--clear-packages"],
          Arg.Unit (fun () -> clear Packages.clear),
          "Remove the packages installed by the user. Scripts using them do not \

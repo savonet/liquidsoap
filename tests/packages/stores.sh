@@ -10,7 +10,7 @@ for version in v1 v2; do
   mkdir $version
   echo '{"packages": {"up": "git:file://'"$work/up#tag=$version"'"}}' > $version/liq_pkg.json
   printf '%%package "up"\nup()\n' > $version/script.liq
-  run "install $version" --install-packages $version/script.liq
+  (cd $version && run "install $version" --install-packages)
 done
 run "run v1" v1/script.liq
 run "run v2" v2/script.liq
@@ -26,7 +26,7 @@ run "run v1" v1/script.liq
 
 # Packages also come from the system directory. Disabling the cache has no effect.
 umask 077
-LIQ_CACHE_USER_DIR="$work/new/system" run "system install" --auto-install-packages v1/script.liq
+(cd v1 && LIQ_CACHE_USER_DIR="$work/new/system" run "system install" --install-packages)
 export LIQ_CACHE_SYSTEM_DIR="$work/new/system" LIQ_CACHE=false
 run "system" v1/script.liq
 echo "-- readable by others"

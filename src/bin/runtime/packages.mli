@@ -1,8 +1,8 @@
 (** Packages loaded by [%package "name"], which [liq_pkg.json] declares.
 
     Linking this module implements {!Hooks.package_script}. The main program
-    sets {!install_mode} and calls {!set_script} before loading the script, and
-    calls {!add} for [--add-package].
+    calls {!set_script} before loading the script, which fails if a package is
+    not installed. Only {!add} and {!install_all} install packages.
 
     Protocol [foo] is the command [liquidsoap-package-foo ADDRESS DIRECTORY]. It
     fills the empty directory with the package, [main.liq] included, and prints
@@ -19,20 +19,9 @@
 
     The lock file next to the script covers nested packages too. *)
 
-(** What to do with a package that is not installed:
-
-    - [`Never]: fail.
-    - [`Locked]: install it if it is in the lock file. This is the initial value
-      when [$LIQ_AUTO_INSTALL_PACKAGES] is true.
-    - [`Always]: install it, and write the lock file. *)
-val install_mode : [ `Never | `Locked | `Always ] ref
-
 (** [liq_pkg.json] and [liq_lock.json] are next to this script, or in the
     current directory without a script. *)
 val set_script : string -> unit
-
-(** Where these files are. *)
-val script_dir : unit -> string
 
 (** Fetch a package even if it is already installed, lock it and print what it
     is on the standard error. It is also declared in [liq_pkg.json]. [load] is
@@ -40,6 +29,12 @@ val script_dir : unit -> string
     files are put back as they were. Raises [Failure] with a message for the
     user. *)
 val add : name:string -> load:(string -> unit) -> string -> string
+
+(** Install what the [liq_pkg.json] of the current directory declares, and what
+    these packages need. The versions are those of the lock file, which gets the
+    missing ones. [load] and errors are as in {!add}, but the packages installed
+    before an error stay. *)
+val install_all : load:(string -> unit) -> unit
 
 (** Remove the packages of the user, and return their directories. *)
 val clear : unit -> string list

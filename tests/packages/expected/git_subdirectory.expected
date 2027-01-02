@@ -31,8 +31,10 @@ exit: 1
   }
 }
 == from the lock
-Installing package git:file://WORK/all#commit=COMMIT&path=deep/two...
 Installing package git:file://WORK/all#commit=COMMIT&path=one...
+Installing package git:file://WORK/all#commit=COMMIT&path=deep/two...
+exit: 0
+== run
 hello from one
 No output defined, nothing to do.
 exit: 1

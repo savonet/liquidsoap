@@ -27,10 +27,15 @@ You choose the name. It must be a valid variable name: `my_package`, not `my-pac
 
 ### Installing on another machine
 
-Liquidsoap does not download anything unless you ask for it: a script does not load when a package is missing. There are two ways to install them:
+Run this in the directory of `liq_pkg.json`, when preparing a machine or building a Docker image:
 
-- `liquidsoap --install-packages script.liq` installs what the script needs, and exits. Use it when preparing a machine or building a Docker image. Packages that are not in `liq_lock.json` are added to it.
-- `liquidsoap --auto-install-packages script.liq` installs what is missing, then starts the script. Setting `LIQ_AUTO_INSTALL_PACKAGES=true` in the environment does the same. It only installs what is in `liq_lock.json`, and the script does not start if a package cannot be installed.
+```
+liquidsoap --install-packages
+```
+
+It installs the packages that `liq_pkg.json` declares, in the versions of `liq_lock.json`. Packages that are not in `liq_lock.json` are added to it.
+
+Running a script never installs anything: when a package is missing, the script does not start.
 
 Installed packages are read from disk, without using the network.
 
@@ -41,14 +46,14 @@ Packages are in the `packages` directory of the [user and system caches](./scrip
 When liquidsoap runs as another user, a service for instance, install the packages where this user finds them:
 
 ```
-LIQ_CACHE_USER_DIR=/var/cache/liquidsoap liquidsoap --install-packages script.liq
+LIQ_CACHE_USER_DIR=/var/cache/liquidsoap liquidsoap --install-packages
 ```
 
-`liquidsoap --clear-packages` removes the packages of the user, including the versions that no script uses any more. Run `--install-packages` for each script afterwards: it installs the versions of its `liq_lock.json`.
+`liquidsoap --clear-packages` removes the packages of the user, including the versions that no script uses any more. Run `--install-packages` again afterwards, next to each `liq_pkg.json`.
 
 ### Changing the version
 
-Run `--add-package` again with the new address, or change it in `liq_pkg.json` and run `liquidsoap --install-packages script.liq`.
+Run `--add-package` again with the new address, or change it in `liq_pkg.json` and run `liquidsoap --install-packages`.
 
 A branch, as in `github:user/audioscrobbler#branch=main`, changes over time, but `liq_lock.json` keeps the version that you installed. Run `--add-package` again to get the latest one.
 
@@ -58,7 +63,7 @@ The programs that install packages use the environment of liquidsoap, so this is
 
 ```sh
 export GIT_SSH_COMMAND="ssh -i /etc/liquidsoap/deploy_key"
-liquidsoap --install-packages script.liq
+liquidsoap --install-packages
 ```
 
 ## `liq_pkg.json`
@@ -87,7 +92,7 @@ The same file describes a script, or a package for the people who use it:
 - `packages` are the names that `%package` can use. Liquidsoap refuses a package that does not support its version, unless `skipCompatibilityCheck` is set.
 - `checksum`, next to `src`, is the checksum that the package must have, even the first time it is installed. With `git:` and `github:`, `#commit=` in the address does the same. It cannot be used with `file:`.
 
-`--check` and `--install-packages` warn about the packages that are declared but not used by the script.
+`--check` warns about the packages that are declared but not used by the script.
 
 ## Where packages come from
 
@@ -212,4 +217,4 @@ Set `max` only when you know that a later version of liquidsoap does not work: i
 
 - **A package can do everything your script can**, such as running programs and reading files. Only use packages from people you trust.
 - With `git:` and `github:`, `liq_lock.json` contains the commit to install. Nobody can change what your script loads, even by moving a tag. This says that the code is the one you installed first, not that it is safe.
-- Installing a package does not run its code. It does contact the servers named by the script and its packages, so do not use `--install-packages` or `--auto-install-packages` with a script you do not trust.
+- Installing a package does not run its code. It does contact the servers named by `liq_pkg.json` and by the packages, so do not use `--install-packages` with files you do not trust.

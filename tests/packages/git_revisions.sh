@@ -17,7 +17,7 @@ try() {
   echo "-- [$1]" | normalize
   echo "{\"packages\": {\"up\": \"git:file://$work/up$1\"}}" > liq_pkg.json
   printf '%%package "up"\nup()\n' > script.liq
-  liquidsoap --install-packages script.liq 2>&1 | normalize |
+  liquidsoap --install-packages 2>&1 | normalize |
     sed -e '/^fatal/d' -e '/^At /d' -e '/^%package/d' -e '/^$/d'
   liquidsoap --no-cache script.liq 2>&1 | grep '^the ' || true
 }
