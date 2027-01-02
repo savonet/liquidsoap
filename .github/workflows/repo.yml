@@ -151,22 +151,25 @@ jobs:
           command: pages deploy site --project-name=liquidsoap-repo --branch=main
       - name: Install from the deployed site
         # Cloudflare's own redirect engine is what serves the packages, and the
-        # verification above only approximates it. One real install says whether
+        # verification above only approximates it. Real downloads say whether
         # what was deployed works.
         run: |
-          channel=$(head -1 site/channels.txt | cut -f1)
-          # The domain serves the previous index for a while after a deploy, and
-          # a rolling release has already deleted the packages it lists.
-          index="${channel}/deb/trixie/InRelease"
-          for attempt in $(seq 30); do
-            curl -fsS "https://repo.liquidsoap.info/${index}" | cmp -s - "site/${index}" && break
-            [ "${attempt}" -lt 30 ] || { echo "The deployed index never went live"; exit 1; }
-            sleep 10
+          # Tagged and rolling channels are served from different repositories.
+          channels=$({ head -1 site/channels.txt; grep '^rolling-' site/channels.txt; } | cut -f1)
+          for channel in ${channels}; do
+            # The domain serves the previous index for a while after a deploy,
+            # and installing from that one says nothing about this deploy.
+            index="${channel}/deb/trixie/InRelease"
+            for attempt in $(seq 30); do
+              curl -fsS "https://repo.liquidsoap.info/${index}" | cmp -s - "site/${index}" && break
+              [ "${attempt}" -lt 30 ] || { echo "The deployed ${channel} index never went live"; exit 1; }
+              sleep 10
+            done
+            docker run --rm -e DEBIAN_FRONTEND=noninteractive debian:trixie sh -c "
+              set -eux
+              apt-get update
+              apt-get install -y --no-install-recommends curl ca-certificates
+              curl -fsSL https://repo.liquidsoap.info/setup.sh | sh -s -- --channel ${channel}
+              apt-get download liquidsoap
+              dpkg-deb -f liquidsoap_*.deb Package Version"
           done
-          docker run --rm -e DEBIAN_FRONTEND=noninteractive debian:trixie sh -c "
-            set -eux
-            apt-get update
-            apt-get install -y --no-install-recommends curl ca-certificates
-            curl -fsSL https://repo.liquidsoap.info/setup.sh | sh -s -- --channel ${channel}
-            apt-get download liquidsoap
-            dpkg-deb -f liquidsoap_*.deb Package Version"
