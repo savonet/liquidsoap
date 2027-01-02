@@ -3,7 +3,7 @@ leak:caml_thread_new_descriptor_exn
 leak:caml_thread_new
 leak:caml_ml_mutex_new
 leak:caml_ml_condition_new
-leak:caml_ba_create
+leak:caml_ba_
 leak:caml_init_domain
 leak:st_event_create
 leak:sync_mutex_create

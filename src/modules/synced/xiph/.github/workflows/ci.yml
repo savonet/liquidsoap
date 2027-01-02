@@ -20,7 +20,9 @@ jobs:
       - name: Install deps
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then
-            brew install ffmpeg flac libogg libvorbis opus sox
+            # The plain ffmpeg formula has no libvorbis nor libtheora.
+            brew install ffmpeg-full flac libogg libvorbis opus sox
+            echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
           else
             sudo apt-get update && sudo apt-get install -y ffmpeg flac sox libsox-fmt-all libflac-dev libogg-dev libvorbis-dev libopus-dev
           fi
