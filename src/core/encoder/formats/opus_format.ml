@@ -21,6 +21,8 @@
  *****************************************************************************)
 
 type application = [ `Voip | `Audio | `Restricted_lowdelay ]
+
+(* In bits per second. *)
 type bitrate = [ `Auto | `Bitrate_max | `Bitrate of int ]
 
 type mode =
@@ -53,7 +55,7 @@ type t = {
 let string_of_bitrate = function
   | `Auto -> "bitrate=\"auto\","
   | `Bitrate_max -> "bitrate=\"max\","
-  | `Bitrate b -> Printf.sprintf "bitrate=%d," b
+  | `Bitrate b -> Printf.sprintf "bitrate=%d," (b / 1000)
 
 let string_of_mode = function
   | CBR -> "vbr=\"none\""
@@ -82,7 +84,7 @@ let string_of_signal = function
 
 let to_string v =
   Printf.sprintf
-    "%%opus(%s,%schannels=%d,%s%s%s%ssamplerate=%d,frame_size=%.02f,dtx=%B,phase_inversion=%b)"
+    "%%opus(%s,%schannels=%d,%s%s%s%ssamplerate=%d,frame_size=%.02f,dtx=%B,phase_inversion=%b%s)"
     (string_of_mode v.mode)
     (string_of_bitrate v.bitrate)
     v.channels
@@ -93,3 +95,4 @@ let to_string v =
     (string_of_bandwidth v.max_bandwidth)
     (string_of_signal v.signal)
     v.samplerate v.frame_size v.dtx v.phase_inversion
+    (Encoder_formats.string_of_bytes_per_page v.fill)

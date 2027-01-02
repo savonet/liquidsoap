@@ -31,3 +31,8 @@ let string_of_id3v2 : int option adaptable -> string = function
   | `Default -> ""
   | `Explicit None -> ",id3v2=false"
   | `Explicit (Some version) -> Printf.sprintf ",id3v2=%d" version
+
+(* The bytes_per_page parameter of the Ogg codecs, printed only when set. *)
+let string_of_bytes_per_page = function
+  | None -> ""
+  | Some size -> Printf.sprintf ",bytes_per_page=%d" size
