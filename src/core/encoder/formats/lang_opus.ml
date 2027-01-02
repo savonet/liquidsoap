@@ -78,12 +78,10 @@ let make params =
                  48000";
             { f with Opus_format.samplerate = i }
         | `Labelled ("bitrate", Value.Int { value = i; pos }) ->
-            let i = i * 1000 in
-            (* Doc say this should be from 500 to 512000. *)
-            if i < 500 || i > 512000 then
+            if i < 1 || i > 512 then
               Format_builders.raise_error ~pos
-                "Opus bitrate should be in 5..512";
-            { f with Opus_format.bitrate = `Bitrate i }
+                "Opus bitrate should be in 1..512";
+            { f with Opus_format.bitrate = `Bitrate (i * 1000) }
         | `Labelled ("bitrate", String { value = "auto" }) ->
             { f with Opus_format.bitrate = `Auto }
         | `Labelled ("bitrate", String { value = "max" }) ->
@@ -111,8 +109,8 @@ let make params =
             { f with Opus_format.signal = Some `Voice }
         | `Labelled ("signal", String { value = "music" }) ->
             { f with Opus_format.signal = Some `Music }
-        | `Labelled ("bytes_per_page", Value.Int { value = i; _ }) ->
-            { f with Opus_format.fill = Some i }
+        | `Labelled ("bytes_per_page", Value.Int { value = i; pos }) ->
+            { f with Opus_format.fill = Format_builders.bytes_per_page ~pos i }
         | `Labelled ("dtx", Value.Bool { value = b; _ }) ->
             { f with Opus_format.dtx = b }
         | `Labelled ("phase_inversion", Value.Bool { value = b; _ }) ->

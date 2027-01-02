@@ -32,16 +32,16 @@ type samplerate_converter =
 let samplerate_converter () =
   let state = ref None in
   fun ~samplerate audio_buf ofs len ->
-    let _channels = Array.length audio_buf in
+    let channels = Array.length audio_buf in
     let audio_dst_rate = float (Lazy.Mutexed.force Frame.audio_rate) in
     let ratio = audio_dst_rate /. float samplerate in
     match !state with
-      | Some converter ->
+      | Some (converter, converted) when converted = channels ->
           Audio_converter.Samplerate.resample converter ratio audio_buf ofs len
-      | None ->
-          let converter = Audio_converter.Samplerate.create _channels in
-          state := Some converter;
-          Audio_converter.Samplerate.resample converter ratio audio_buf 0 len
+      | _ ->
+          let converter = Audio_converter.Samplerate.create channels in
+          state := Some (converter, channels);
+          Audio_converter.Samplerate.resample converter ratio audio_buf ofs len
 
 type wav_converter = bytes -> int -> int -> Content.Audio.data
 

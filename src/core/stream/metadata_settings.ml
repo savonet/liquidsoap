@@ -38,7 +38,7 @@ let conf_meta =
 let conf_meta_cover =
   Dtools.Conf.list ~p:(conf_meta#plug "cover")
     "Metadata labels that represent coverart"
-    ~d:["pic"; "apic"; "metadata_block_picture"; "cover"]
+    ~d:["pic"; "apic"; "metadata_block_picture"; "cover"; "coverart"]
 
 (** The list of metadata fields that should be exported when encoding. *)
 let conf_export_metadata =

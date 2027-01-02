@@ -14,11 +14,8 @@ pages. This is the stated exception to pass-2 decision D14
 ## 1. Format and options
 
 `%ogg(%flac(...))`. The parameters and their checks are those of `%flac`
-([flac.md §1](flac.md#1-format-and-options)), plus `bytes_per_page`
-([ogg-streams.md §1](ogg-streams.md#1-format-and-options)), accepted only
-inside `%ogg`; it has no effect on this stream, whose page sizes are the
-library's (§11). The printed form is `%flac(...)`'s, with `bytes_per_page`
-when set.
+([flac.md §1](flac.md#1-format-and-options)). There is no `bytes_per_page`:
+the page sizes are the library's (§11). The printed form is `%flac(...)`'s.
 
 ## 2. Configuration and library checks
 
@@ -124,6 +121,6 @@ The library keeps no state shared between encoders.
 - On a live sink, STREAMINFO of every link: total samples 0, MD5 zero. On a
   file sink: each link's total and MD5 verify (or, where the writer skipped
   the SHOULD, stay 0 and zero).
-- `%flac(bytes_per_page=1000)` outside `%ogg` fails `--check`.
+- `%ogg(%flac(bytes_per_page=1000))` fails `--check`.
 - Every page of the stream carries the serial the muxer drew; its last page
   carries EOS; the header pages are exactly the outputs with no sample.

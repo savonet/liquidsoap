@@ -51,6 +51,18 @@ let comments ~tags metadata =
   in
   ("ENCODER", Configure.vendor) :: List.filter legal tags
 
+(* A FLAC block holds less than 16 MiB: the picture, its MIME type and 32 bytes
+   of description. *)
+let picture metadata =
+  match Utils.cover_of_metadata metadata with
+    | None -> None
+    | Some { Utils.mime_type; picture }
+      when String.length picture + String.length mime_type + 32 < 1 lsl 24 ->
+        Some { Flac.Encoder.mime_type; picture }
+    | Some _ ->
+        log#important "The cover is too large for a FLAC file: dropped";
+        None
+
 let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
   let metadata =
     Frame.Metadata.to_list (Frame.Metadata.Export.to_metadata initial_metadata)
@@ -59,14 +71,7 @@ let writer flac ({ Encoder.sink; initial_metadata; _ } as creation) =
      end. *)
   let file_seek = Encoder.file_seek creation in
   let file_form = file_seek <> None in
-  let picture =
-    if file_form then
-      Option.map
-        (fun { Utils.mime_type; picture } ->
-          { Flac.Encoder.mime_type; picture })
-        (Utils.cover_of_metadata metadata)
-    else None
-  in
+  let picture = if file_form then picture metadata else None in
   let channels = flac.Flac_format.channels in
   let samplerate_converter = Audio_converter.Samplerate.create channels in
   let samplerate = Deferred.force flac.Flac_format.samplerate in

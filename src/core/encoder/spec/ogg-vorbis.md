@@ -10,7 +10,7 @@ Three names; each alone is `%ogg(<it>)`.
 
 | Name          | Mode                                               | Parameters                                                                                                         |
 | ------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `%vorbis`     | variable bit rate by quality                       | `quality`: float (an int is read as a float) in [-0.2, 1], default 0.3                                             |
+| `%vorbis`     | variable bit rate by quality                       | `quality`: float (an int is read as a float) in [-0.1, 1], default 0.3                                             |
 | `%vorbis.cbr` | constant bit rate                                  | `bitrate`: kbps, positive, default 128                                                                             |
 | `%vorbis.abr` | managed: average with optional minimum and maximum | `bitrate`, `min_bitrate`, `max_bitrate`: kbps, positive, each unset by default; when none is set, `bitrate` is 128 |
 

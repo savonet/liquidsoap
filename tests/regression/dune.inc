@@ -2504,6 +2504,24 @@
   (run %{run_test} drawtext_percent liquidsoap drawtext_percent.liq)))
 
 (rule
+ (alias test_encoder_coverart_tag)
+ (package liquidsoap)
+ (deps
+  encoder_coverart_tag.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} encoder_coverart_tag liquidsoap encoder_coverart_tag.liq)))
+
+(rule
  (alias test_encoder_deferred_values)
  (package liquidsoap)
  (deps
@@ -2524,6 +2542,28 @@
    encoder_deferred_values
    liquidsoap
    encoder_deferred_values.liq)))
+
+(rule
+ (alias test_encoder_oversized_tags)
+ (package liquidsoap)
+ (deps
+  encoder_oversized_tags.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run
+   %{run_test}
+   encoder_oversized_tags
+   liquidsoap
+   encoder_oversized_tags.liq)))
 
 (rule
  (alias test_encoder_refusals)
@@ -3398,6 +3438,24 @@
   (run %{run_test} mp3_id3v2_append liquidsoap mp3_id3v2_append.liq)))
 
 (rule
+ (alias test_ogg_chained_channels)
+ (package liquidsoap)
+ (deps
+  ogg_chained_channels.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_chained_channels liquidsoap ogg_chained_channels.liq)))
+
+(rule
  (alias test_ogg_end_of_stream)
  (package liquidsoap)
  (deps
@@ -3450,6 +3508,42 @@
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} ogg_pages liquidsoap ogg_pages.liq)))
+
+(rule
+ (alias test_ogg_printed_formats)
+ (package liquidsoap)
+ (deps
+  ogg_printed_formats.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_printed_formats liquidsoap ogg_printed_formats.liq)))
+
+(rule
+ (alias test_ogg_refused)
+ (package liquidsoap)
+ (deps
+  ogg_refused.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  ./theora-test.mp4
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_refused liquidsoap ogg_refused.liq)))
 
 (rule
  (alias test_ogg_theora_late_listener)
@@ -5318,7 +5412,9 @@
   (alias test_delay_track_advance)
   (alias test_double-nullable)
   (alias test_drawtext_percent)
+  (alias test_encoder_coverart_tag)
   (alias test_encoder_deferred_values)
+  (alias test_encoder_oversized_tags)
   (alias test_encoder_refusals)
   (alias test_encoder_tail)
   (alias test_eval-check-demeth)
@@ -5362,9 +5458,12 @@
   (alias test_metadata_cache)
   (alias test_mp3_file_form)
   (alias test_mp3_id3v2_append)
+  (alias test_ogg_chained_channels)
   (alias test_ogg_end_of_stream)
   (alias test_ogg_flac_chained)
   (alias test_ogg_pages)
+  (alias test_ogg_printed_formats)
+  (alias test_ogg_refused)
   (alias test_ogg_theora_late_listener)
   (alias test_opus_pre_skip)
   (alias test_output_current_metadata)
