@@ -12,7 +12,7 @@ git -C empty commit -q -m empty
 try() {
   printf '%%package "%s"\nprint("loaded")\n' "$2" > script.liq
   run "$1" --auto-install-packages script.liq 2>&1 |
-    grep -v '^fatal: \|^Please make sure\|^and the repository\|^$'
+    sed -e '/^fatal: /d' -e '/^Please make sure/d' -e '/^and the repository/d' -e '/^$/d'
 }
 
 try "no commit" "git:file://$work/up#tag=v1"
