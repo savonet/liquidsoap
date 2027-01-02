@@ -158,6 +158,8 @@
   - `%mp3` segfault on musl.
   - Wrong Opus pre-skip.
   - Chained Ogg/FLAC streams stopping after their first track.
+  - `coverart` metadata written as a tag: twice in `%flac` files, and in live Ogg streams.
+  - A cover over 16 MiB breaking `%flac` files: it is left out.
   - Ogg parameters with no effect, such as `bytes_per_page` on `%flac` or a second audio stream in `%ogg`: they are refused.
   - `mad` seeking.
 - Requests, files and processes ([#5639](https://github.com/savonet/liquidsoap/pull/5639), [#5637](https://github.com/savonet/liquidsoap/pull/5637), [#5630](https://github.com/savonet/liquidsoap/issues/5630), [#5708](https://github.com/savonet/liquidsoap/issues/5708), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5533](https://github.com/savonet/liquidsoap/pull/5533)):
