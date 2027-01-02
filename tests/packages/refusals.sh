@@ -1,0 +1,28 @@
+#!/bin/sh
+# shellcheck disable=SC1091,SC2016,SC2154
+
+. ./helpers.sh
+
+commit_package up v1 "hello v1"
+git init -q empty
+echo nothing > empty/README
+git -C empty add .
+git -C empty commit -q -m empty
+
+try() {
+  printf '%%package "%s"\nprint("loaded")\n' "$2" > script.liq
+  run "$1" --auto-install-packages script.liq 2>&1 |
+    grep -v '^fatal: \|^Please make sure\|^and the repository\|^$'
+}
+
+try "no commit" "git:file://$work/up@v1"
+try "short commit" "git:file://$work/up@v1#0123456789"
+try "unknown commit" "git:file://$work/up#0123456789012345678901234567890123456789"
+try "no repository" "git:file://$work/nowhere#$(commit_of up)"
+try "git transport running a command" "git:ext::sh://x#$(commit_of up)"
+try "no main.liq" "git:file://$work/empty#$(commit_of empty)"
+try "no command" "nosuchprotocol:address"
+try "address read as an option" "git:--upload-pack=touch"
+try "no protocol" "some/file.liq"
+try "protocol with a path" "../git:address"
+installed

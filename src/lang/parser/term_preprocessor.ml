@@ -90,7 +90,11 @@ let includer_reducer ~pos = function
                        ( inc_pos,
                          "Cannot include " ^ inc_name
                          ^ ": the standard library's directory is unknown." )))
-            | v -> (
+            | `Package -> (
+                try Hooks.get Hooks.package_script inc_name
+                with Failure message ->
+                  raise (Term.Parse_error (inc_pos, message)))
+            | (`Default | `Extra) as v -> (
                 try
                   let current_dir =
                     Filename.dirname (fst inc_pos).Lexing.pos_fname

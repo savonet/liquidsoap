@@ -11,6 +11,7 @@ RUN --mount=type=bind,from=downloader,source=/downloads,target=/downloads \
       echo 'https://dl-cdn.alpinelinux.org/alpine/edge/testing' >> /etc/apk/repositories; \
       apk add --allow-untrusted --no-cache \
         /downloads/liquidsoap.apk \
+        git \
       ;
 
 USER liquidsoap

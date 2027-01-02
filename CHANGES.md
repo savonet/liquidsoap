@@ -21,6 +21,9 @@
   - Per-listener encoding.
   - Icecast-style logs and limits.
   - Configuration reload on `SIGHUP` or `reload()`.
+- `%package "git:github.com/user/repository@v1.0.0#<commit>"` loads scripts published by other people. See [packages](doc/content/packages.md).
+  - `--add-package`, `--install-packages` and `--auto-install-packages` install them. Nothing is downloaded otherwise.
+  - `git:` and `file:` are supported. A program named `liquidsoap-package-foo` adds `foo:`.
 - Subtitles as a dedicated content type ([#4860](https://github.com/savonet/liquidsoap/pull/4860), [#4861](https://github.com/savonet/liquidsoap/pull/4861), [#4862](https://github.com/savonet/liquidsoap/pull/4862)).
   - Native SRT decoding.
   - FFmpeg encoding and decoding: `%subtitle`, `%subtitle.copy`.

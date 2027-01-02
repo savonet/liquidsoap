@@ -1,0 +1,54 @@
+#!/bin/sh
+
+# Sourced by every test. Each one prints what it does, and its output is
+# compared with expected/<test>.expected.
+
+set -eu
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/liq-packages-XXXXXX")
+work=$(cd "$work" && pwd -P)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+
+export LC_ALL=C
+unset LIQ_AUTO_INSTALL_PACKAGES LIQ_PACKAGES_DIR
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
+
+# commit_package REPOSITORY TAG MESSAGE: a package printing MESSAGE.
+commit_package() {
+  [ -d "$1" ] || git init -q "$1"
+  mkdir -p "$1/lib"
+  echo '%include "lib/hello.liq"' > "$1/main.liq"
+  echo "def hello() = print(\"$3\") end" > "$1/lib/hello.liq"
+  git -C "$1" add .
+  git -C "$1" commit -q -m "$3"
+  git -C "$1" tag -f "$2" > /dev/null
+}
+
+commit_of() { git -C "$1" rev-parse HEAD; }
+
+# Drops what changes between runs: logs, temporary paths and commits.
+normalize() {
+  sed -E \
+    -e '/^[0-9]{4}\/[0-9]{2}\/[0-9]{2} /d' \
+    -e "s#$work#WORK#g" \
+    -e 's/[0-9a-f]{40,64}/COMMIT/g' \
+    -e 's/, char 0-[0-9]+:$/:/'
+}
+
+# run TITLE ARGUMENTS...
+run() {
+  echo "== $1"
+  shift
+  status=0
+  liquidsoap --no-cache "$@" > output.log 2>&1 < /dev/null || status=$?
+  normalize < output.log
+  echo "exit: $status"
+}
+
+# How many packages there are, anything left by a failed install included.
+installed() {
+  echo "-- installed: $(find liq_packages -mindepth 2 -maxdepth 2 2> /dev/null | wc -l | tr -d ' ')"
+}

@@ -1,0 +1,21 @@
+== install
+Installing package git:file://WORK/outer#COMMIT...
+Installing package git:file://WORK/inner#COMMIT...
+exit: 0
+-- installed: 2
+== run
+hello from inner
+No output defined, nothing to do.
+exit: 1
+== add
+Installing package git:file://WORK/outer...
+Installing package git:file://WORK/inner#COMMIT...
+%package "git:file://WORK/outer#COMMIT"
+exit: 0
+-- installed: 2
+== together
+hello from inner
+hello from inner
+hello from inner
+hello from inner
+-- installed: 2

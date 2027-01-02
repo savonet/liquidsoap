@@ -145,6 +145,12 @@ let eval () =
                Printf.sprintf "%%include %s" (Lang_string.quote_string f))
          scripts)
   in
+  List.find_map
+    (function
+      | `Expr_or_file f when Sys.file_exists f -> Some f
+      | `Stdin | `Expr_or_file _ -> None)
+    scripts
+  |> Option.iter Packages.set_script;
   let t = Sys.time () in
   try
     eval_script script;
@@ -169,6 +175,22 @@ let lang_doc name =
   with_toplevel (fun () ->
       try Lang_string.kprint_string ~pager:true (Doc.Value.print name)
       with Not_found -> Printf.printf "Plugin not found!\n%!")
+
+let add_package address =
+  Packages.auto_install := true;
+  match Packages.add address with
+    | directive -> (
+        (* Loading the package installs the ones it needs. *)
+        try
+          ignore (Runtime.parse directive);
+          Printf.printf "%s\n%!" directive;
+          exit 0
+        with Runtime.Error ->
+          flush_all ();
+          exit 1)
+    | exception Failure message ->
+        Printf.eprintf "%s\n%!" message;
+        exit 1
 
 let process_request s =
   with_toplevel (fun () ->
@@ -250,6 +272,21 @@ let options =
        ( ["-p"; "--parse-only"],
          Arg.Unit (fun () -> eval_mode := `Parse_only),
          "Parse script but do not type-check and run them." );
+       ( ["--add-package"],
+         Arg.String add_package,
+         "Install a package, e.g. git:github.com/user/repository@v1.0.0, and \
+          print the line that loads it in a script." );
+       ( ["--install-packages"],
+         Arg.Unit
+           (fun () ->
+             run_streams := false;
+             eval_mode := `Parse_only;
+             Packages.auto_install := true),
+         "Install the packages that the script needs but do not run it." );
+       ( ["--auto-install-packages"],
+         Arg.Set Packages.auto_install,
+         "Install the packages that the script needs before loading it. Same \
+          as setting LIQ_AUTO_INSTALL_PACKAGES to true in the environment." );
        ( ["--cache-stdlib"],
          Arg.Unit (fun () -> with_toplevel (fun () -> ())),
          "Generate the standard library cache." );

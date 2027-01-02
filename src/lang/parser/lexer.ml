@@ -143,6 +143,18 @@ let time =
         decimal_literal,
         's' ) )]
 
+(* [delimiters] enclose the name in the directive [lexbuf] just matched. *)
+let include_token ~inc_type ~delimiters:(opening, closing) lexbuf =
+  let matched = Sedlexing.Utf8.lexeme lexbuf in
+  let first = String.index matched opening + 1 in
+  let last = String.rindex matched closing in
+  INCLUDE
+    {
+      inc_type;
+      inc_name = String.sub matched first (last - first);
+      inc_pos = Sedlexing.lexing_bytes_positions lexbuf;
+    }
+
 let rec token lexbuf =
   match%sedlex lexbuf with
     | Plus skipped -> token lexbuf
@@ -170,38 +182,13 @@ let rec token lexbuf =
     | "%else" -> PP_ELSE
     | "%endif" -> PP_ENDIF
     | "%include_extra", Star (white_space | '\t'), '"', Star (Compl '"'), '"' ->
-        let matched = Sedlexing.Utf8.lexeme lexbuf in
-        let n = String.index matched '"' in
-        let r = String.rindex matched '"' in
-        let file = String.sub matched (n + 1) (r - n - 1) in
-        INCLUDE
-          {
-            inc_type = `Extra;
-            inc_name = file;
-            inc_pos = Sedlexing.lexing_bytes_positions lexbuf;
-          }
+        include_token ~inc_type:`Extra ~delimiters:('"', '"') lexbuf
     | "%include", Star (white_space | '\t'), '"', Star (Compl '"'), '"' ->
-        let matched = Sedlexing.Utf8.lexeme lexbuf in
-        let n = String.index matched '"' in
-        let r = String.rindex matched '"' in
-        let file = String.sub matched (n + 1) (r - n - 1) in
-        INCLUDE
-          {
-            inc_type = `Default;
-            inc_name = file;
-            inc_pos = Sedlexing.lexing_bytes_positions lexbuf;
-          }
+        include_token ~inc_type:`Default ~delimiters:('"', '"') lexbuf
     | "%include", Star (white_space | '\t'), '<', Star (Compl '>'), '>' ->
-        let matched = Sedlexing.Utf8.lexeme lexbuf in
-        let n = String.index matched '<' in
-        let r = String.rindex matched '>' in
-        let file = String.sub matched (n + 1) (r - n - 1) in
-        INCLUDE
-          {
-            inc_type = `Lib;
-            inc_name = file;
-            inc_pos = Sedlexing.lexing_bytes_positions lexbuf;
-          }
+        include_token ~inc_type:`Lib ~delimiters:('<', '>') lexbuf
+    | "%package", Star (white_space | '\t'), '"', Star (Compl '"'), '"' ->
+        include_token ~inc_type:`Package ~delimiters:('"', '"') lexbuf
     | "%argsof" -> ARGS_OF
     | "%typeof" -> TYPE_OF
     | '#', Star (Compl '\n'), eof -> EOF

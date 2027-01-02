@@ -14,6 +14,7 @@ RUN --mount=type=bind,from=downloader,source=/downloads,target=/downloads \
       apt-get update; \
       apt-get install -y --no-install-recommends \
         ca-certificates \
+        git \
         /downloads/liquidsoap.deb \
         /downloads/liquidsoap-debug.deb \
       ; \

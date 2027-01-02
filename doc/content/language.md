@@ -1527,6 +1527,8 @@ output.icecast(%mp3, host="localhost", port=8000,
 
 so that passwords are not shown in the main script.
 
+To load code published by other people, see [packages](./packages.md).
+
 ### Code comments
 
 Comments can be added to your code in two ways:

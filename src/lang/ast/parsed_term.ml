@@ -33,7 +33,7 @@ type string_param =
 [@@deriving hash]
 
 type track_annotation = string * string_param [@@deriving hash]
-type inc_type = [ `Lib | `Extra | `Default ] [@@deriving hash]
+type inc_type = [ `Lib | `Extra | `Default | `Package ] [@@deriving hash]
 
 type inc = {
   inc_type : inc_type;

@@ -1,0 +1,37 @@
+== not installed
+At script.liq, line 1:
+%package "git:file://WORK/up@v1#COMMIT"
+
+Error 3: Package git:file://WORK/up@v1#COMMIT is not installed. Run: liquidsoap --install-packages script.liq
+exit: 1
+== not installed, check
+At script.liq, line 1:
+%package "git:file://WORK/up@v1#COMMIT"
+
+Error 3: Package git:file://WORK/up@v1#COMMIT is not installed. Run: liquidsoap --install-packages script.liq
+exit: 1
+-- installed: 0
+== add
+Installing package git:file://WORK/up@v1...
+%package "git:file://WORK/up@v1#COMMIT"
+exit: 0
+-- installed: 1
+== install
+Installing package git:file://WORK/up@v1#COMMIT...
+exit: 0
+-- installed: 1
+== moved tag
+hello v1
+No output defined, nothing to do.
+exit: 1
+== moved tag, auto-install
+Installing package git:file://WORK/up@v1#COMMIT...
+hello v1
+No output defined, nothing to do.
+exit: 1
+== no repository
+hello v1
+No output defined, nothing to do.
+exit: 1
+== no repository, check
+exit: 0

@@ -1,0 +1,9 @@
+; The commands behind %package "git:..." and %package "file:...". They share
+; nothing with liquidsoap but the command line described in packages.mli, and
+; any other protocol is added the same way.
+
+(executables
+ (names liquidsoap_package_git liquidsoap_package_file)
+ (public_names liquidsoap-package-git liquidsoap-package-file)
+ (package liquidsoap)
+ (libraries unix))

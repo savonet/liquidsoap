@@ -1,3 +1,4 @@
 usr/bin/liquidsoap usr/bin
+usr/bin/liquidsoap-package-* usr/bin
 usr/share/bash_completion/completions/liquidsoap etc/bash_completion.d
 usr/share/liquidsoap-lang/libs usr/share/liquidsoap

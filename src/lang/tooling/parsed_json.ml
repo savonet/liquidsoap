@@ -635,6 +635,7 @@ and json_of_statement ~to_json ?body { stmt; stmt_pos; _ } : Json.t =
             | `Lib -> "include_lib"
             | `Default -> "include"
             | `Extra -> "include_extra"
+            | `Package -> "package"
         in
         node (ast_node ~typ [("value", `String inc_name)])
 

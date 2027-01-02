@@ -1,0 +1,29 @@
+== add relative
+Installing package file:package...
+%package "file:WORK/package"
+exit: 0
+== run
+first
+No output defined, nothing to do.
+exit: 1
+== edited
+edited
+No output defined, nothing to do.
+exit: 1
+== no main.liq
+Installing package file:WORK/no_main...
+Package file:WORK/no_main has no main.liq.
+exit: 1
+keep
+== relative in a script
+Installing package file:package...
+At script.liq, line 1:
+%package "file:package"
+
+Error 3: Package file:package does not say exactly what to install. Use: %package "file:WORK/package"
+exit: 1
+== not a directory
+Installing package file:nowhere...
+nowhere is not a directory.
+Could not install package file:nowhere.
+exit: 1
