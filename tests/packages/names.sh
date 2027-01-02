@@ -30,7 +30,7 @@ echo '%package "../up"' > script.liq
 run "not a name" script.liq
 echo '%package "git:address"' > script.liq
 run "an address" script.liq
-run "add without a name" --add-package "git:file://$work/up#tag=v1" | sed -n "1p"
+run "add without a name" --add-package "git:file://$work/up#tag=v1" | sed -n "1,2p"
 run "add with a bad name" --add-package my-package "git:file://$work/up#tag=v1"
 echo '{"packages": {"hello": {}}}' > liq_pkg.json
 echo '%package "hello"' > script.liq

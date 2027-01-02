@@ -75,6 +75,7 @@ At script.liq, line 1:
 Error 3: Invalid package name "git:address": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
 exit: 1
 == add without a name
+liquidsoap: --add-package needs a name and an address, e.g. audioscrobbler github:user/repository#tag=v1.0.0.
 == add with a bad name
 Invalid package name "my-package": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
 exit: 1
