@@ -229,6 +229,25 @@
   (diff expected/loop.expected loop.actual)))
 
 (rule
+ (target module.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:module.sh}))))
+
+(rule
+ (aliases test_packages_module citest)
+ (package liquidsoap)
+ (action
+  (diff expected/module.expected module.actual)))
+
+(rule
  (target names.actual)
  (deps
   helpers.sh

@@ -1,0 +1,20 @@
+== foo first
+foo v2
+foo v1
+polymorphic
+1
+No output defined, nothing to do.
+exit: 1
+== a first
+foo v2
+foo v1
+polymorphic
+1
+No output defined, nothing to do.
+exit: 1
+== foo of a is not visible
+At script.liq, line 2:
+foo.version()
+
+Error 4: Undefined variable foo
+exit: 1
