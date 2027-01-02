@@ -55,5 +55,6 @@ let to_string v =
     then ""
     else ","
   in
-  Printf.sprintf "%%vorbis%s%schannels=%d,samplerate=%d)" mode sep v.channels
+  Printf.sprintf "%%vorbis%s%schannels=%d,samplerate=%d%s)" mode sep v.channels
     (Deferred.peek v.samplerate)
+    (Encoder_formats.string_of_bytes_per_page v.fill)

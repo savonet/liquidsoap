@@ -95,8 +95,11 @@ let make params =
             { f with Theora_format.buffer_delay = Some i }
         | `Labelled ("speed", Value.Int { value = i; _ }) ->
             { f with Theora_format.speed = Some i }
-        | `Labelled ("bytes_per_page", Value.Int { value = i; _ }) ->
-            { f with Theora_format.fill = Some i }
+        | `Labelled ("bytes_per_page", Value.Int { value = i; pos }) ->
+            {
+              f with
+              Theora_format.fill = Format_builders.bytes_per_page ~pos i;
+            }
         | t -> Format_builders.raise_generic_error t)
       defaults params
   in

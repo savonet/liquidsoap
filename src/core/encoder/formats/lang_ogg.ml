@@ -20,32 +20,33 @@
 
  *****************************************************************************)
 
-let make p =
-  let ogg_audio e p =
-    match e with
-      | "vorbis" -> Lang_vorbis.make p
-      | "vorbis.cbr" -> Lang_vorbis.make_cbr p
-      | "vorbis.abr" -> Lang_vorbis.make_abr p
-      | "opus" -> Lang_opus.make p
-      | "speex" -> Lang_speex.make p
-      | "flac" -> Lang_flac.make_ogg p
-      | _ -> raise Not_found
-  in
-  let ogg_audio_opt e p = try Some (ogg_audio e p) with Not_found -> None in
-  let ogg_video e p =
-    match e with "theora" -> Lang_theora.make p | _ -> raise Not_found
-  in
-  let ogg_video_opt e p = try Some (ogg_video e p) with Not_found -> None in
-  let audio =
-    List.find_map
-      (function `Encoder (e, p) -> ogg_audio_opt e p | _ -> None)
-      p
-  in
-  let video =
-    List.find_map
-      (function `Encoder (e, p) -> ogg_video_opt e p | _ -> None)
-      p
-  in
-  Format_value.Ogg { Ogg_format.audio; video }
+let make_audio name params =
+  match name with
+    | "vorbis" -> Some (Lang_vorbis.make params)
+    | "vorbis.cbr" -> Some (Lang_vorbis.make_cbr params)
+    | "vorbis.abr" -> Some (Lang_vorbis.make_abr params)
+    | "opus" -> Some (Lang_opus.make params)
+    | "speex" -> Some (Lang_speex.make params)
+    | "flac" -> Some (Lang_flac.make_ogg params)
+    | _ -> None
+
+let raise_error = Format_builders.raise_error ~pos:None
+
+let add_stream ogg = function
+  | `Encoder ("theora", params) ->
+      if ogg.Ogg_format.video <> None then
+        raise_error "%ogg takes a single video stream";
+      { ogg with Ogg_format.video = Some (Lang_theora.make params) }
+  | `Encoder (name, params) -> (
+      match make_audio name params with
+        | None -> raise_error (Printf.sprintf "%%ogg cannot hold %%%s" name)
+        | Some _ when ogg.Ogg_format.audio <> None ->
+            raise_error "%ogg takes a single audio stream"
+        | audio -> { ogg with Ogg_format.audio })
+  | param -> Format_builders.raise_generic_error param
+
+let make params =
+  Format_value.Ogg
+    (List.fold_left add_stream { Ogg_format.audio = None; video = None } params)
 
 let () = Format_builders.register "ogg" make

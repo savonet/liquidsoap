@@ -72,8 +72,8 @@ let make params =
               Format_builders.raise_error ~pos
                 "Speex complexity should be in 1..10";
             { f with Speex_format.complexity = Some i }
-        | `Labelled ("bytes_per_page", Value.Int { value = i; _ }) ->
-            { f with Speex_format.fill = Some i }
+        | `Labelled ("bytes_per_page", Value.Int { value = i; pos }) ->
+            { f with Speex_format.fill = Format_builders.bytes_per_page ~pos i }
         | `Labelled ("dtx", Value.Bool { value = b; _ }) ->
             { f with Speex_format.dtx = b }
         | `Labelled ("vad", Value.Bool { value = b; _ }) ->

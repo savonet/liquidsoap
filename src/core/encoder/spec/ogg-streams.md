@@ -51,7 +51,7 @@ audio codecs:
   encodes. Its default is the codec file's, possibly deferred
   ([formats.md §6](formats.md#6-deferred-values)).
 
-Common to every codec:
+Common to every codec but FLAC, whose library forms the pages:
 
 - `bytes_per_page=<int>`, in 1..65025, default 4096: the
   `page_target_size` of this logical stream's data pages

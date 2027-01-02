@@ -19,20 +19,19 @@ It relies on: the contract ([encoder.md](encoder.md)); format values
 
 ## 1. Format and options
 
-| Parameter                                                     | Value                                                                                                  | Default                          | Effect                                                                          |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------- |
-| `mono`, `stereo` (anonymous); `mono=`, `stereo=`, `channels=` | a channel count with a layout, 1 to 8, literal                                                         | 2                                | the stream's channels                                                           |
-| `samplerate`                                                  | int, 1 to 655 350 Hz                                                                                   | the frame's audio rate, deferred | the stream's rate                                                               |
-| `compression`                                                 | int 0..8                                                                                               | 5                                | the library's compression level                                                 |
-| `bits_per_sample`                                             | 8, 16, 24, 32                                                                                          | 16                               | the stream's sample size                                                        |
-| `bytes_per_page`                                              | refused on native `%flac`; accepted inside `%ogg` ([ogg-flac.md §1](ogg-flac.md#1-format-and-options)) | —                                | native FLAC has no pages: the error says to use `%ogg(%flac(bytes_per_page=…))` |
+| Parameter                                                     | Value                                          | Default                          | Effect                          |
+| ------------------------------------------------------------- | ---------------------------------------------- | -------------------------------- | ------------------------------- |
+| `mono`, `stereo` (anonymous); `mono=`, `stereo=`, `channels=` | a channel count with a layout, 1 to 8, literal | 2                                | the stream's channels           |
+| `samplerate`                                                  | int, 1 to 655 350 Hz                           | the frame's audio rate, deferred | the stream's rate               |
+| `compression`                                                 | int 0..8                                       | 5                                | the library's compression level |
+| `bits_per_sample`                                             | 8, 16, 24, 32                                  | 16                               | the stream's sample size        |
 
 Checks, per [formats.md §7](formats.md#7-when-a-format-is-validated):
 
 | Check                                                                                                                     | Phase                                     |
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | channel count                                                                                                             | type checking                             |
-| literal rate, compression, sample size; `bytes_per_page` on native FLAC                                                   | type checking                             |
+| literal rate, compression, sample size                                                                                    | type checking                             |
 | the same, computed                                                                                                        | evaluation                                |
 | `bits_per_sample=32` against the library's version (32-bit encoding needs libFLAC 1.4 or later), read without side effect | evaluation                                |
 | a deferred rate                                                                                                           | start-up                                  |
@@ -160,7 +159,8 @@ with no rewriting.
   cover), the MIME type (`image/jpeg` or `image/png`, as for `APIC` in
   [mp3.md §7.2](mp3.md#72-id3v2-rendering)), an empty description, and the
   picture; a FLAC picture block in the metadata is passed as it is. A value
-  that is not a JPEG or PNG picture is not written. No PICTURE block on
+  that is not a JPEG or PNG picture is not written, and one larger than the
+  16 MiB of a FLAC block is dropped with a warning. No PICTURE block on
   another sink. A key the comment syntax
   cannot hold (an `=` or a byte outside 0x20–0x7D) is dropped with a
   warning; the writer does not fail for it.
@@ -228,7 +228,7 @@ without coordination.
 
 | Fault                                                           | Class               | When                                |
 | --------------------------------------------------------------- | ------------------- | ----------------------------------- |
-| a value out of range; `bytes_per_page` on native FLAC           | configuration error | type checking or evaluation         |
+| a value out of range                                            | configuration error | type checking or evaluation         |
 | `%flac` given to a continuing output                            | configuration error | construction of the output          |
 | 32 bits with a library that cannot encode them                  | configuration error | evaluation                          |
 | a deferred rate out of range                                    | configuration error | start-up                            |
@@ -261,7 +261,8 @@ frame walker, a finite source of a known sample count.
 6. `%flac` to `output.file(append=true)` is refused at evaluation, the
    error naming `%ogg(%flac)`; every access point the writer marked falls
    on a frame start the walker finds, one per frame.
-7. `%flac(samplerate=1000000)` and `%flac(bytes_per_page=500)` fail
+7. `%flac(samplerate=1000000)` and `%flac(bytes_per_page=500)`, which is
+   not a parameter of `%flac`, fail
    `--check`; a configuration the library refuses fails at creation with
    the library's status, never as an empty file.
 8. `encoder.content_type(%flac)` is `audio/flac`.
