@@ -1,0 +1,33 @@
+== run
+first
+No output defined, nothing to do.
+exit: 1
+== edited
+edited
+No output defined, nothing to do.
+exit: 1
+liq_pkg.json
+script.liq
+no cache
+== install
+exit: 0
+{ "packages": { "file:../package": { "url": "file:../package" } } }
+-- stored: 0
+== nested
+nested
+No output defined, nothing to do.
+exit: 1
+== absolute
+nested
+No output defined, nothing to do.
+exit: 1
+== add
+%package "package"
+exit: 0
+{ "packages": { "package": "file:../package" } }
+== no main.liq
+Package file:.. has no main.liq in ./...
+exit: 1
+== no directory
+Package file:nowhere has no main.liq in ./nowhere.
+exit: 1

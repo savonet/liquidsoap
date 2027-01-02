@@ -345,6 +345,7 @@ let json_of_let_decoration ~to_json : Parsed_term.let_decoration -> Json.t =
   | `None -> `Null
   | `Recursive -> `Assoc (ast_node ~typ:"var" [("value", `String "rec")])
   | `Replaces -> `Assoc (ast_node ~typ:"var" [("value", `String "replaces")])
+  | `Export -> `Assoc (ast_node ~typ:"var" [("value", `String "export")])
   | `Eval -> `Assoc (ast_node ~typ:"var" [("value", `String "eval")])
   | `Sqlite_query ->
       `Assoc (ast_node ~typ:"var" [("value", `String "sqlite.query")])
@@ -635,6 +636,7 @@ and json_of_statement ~to_json ?body { stmt; stmt_pos; _ } : Json.t =
             | `Lib -> "include_lib"
             | `Default -> "include"
             | `Extra -> "include_extra"
+            | `Package -> "package"
         in
         node (ast_node ~typ [("value", `String inc_name)])
 

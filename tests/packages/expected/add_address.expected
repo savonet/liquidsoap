@@ -1,0 +1,54 @@
+== no name
+Installing package git:file://WORK/up#tag=v1...
+Package git:file://WORK/up#tag=v1 has no name. Choose a name with: liquidsoap --add-package NAME "git:file://WORK/up#tag=v1"
+exit: 1
+== add
+Installing package git:file://WORK/up#tag=v2...
+hello - 2
+Installed in WORK/cache/packages/ID
+%package "hello"
+exit: 0
+== another version
+Installing package git:file://WORK/up#tag=v3...
+hello - 3
+Installed in WORK/cache/packages/ID
+%package "hello"
+exit: 0
+{
+  "packages": {
+    "hello": "git:file://WORK/up#tag=v3"
+  }
+}
+== run
+hello v3
+No output defined, nothing to do.
+exit: 1
+== same name
+./liq_pkg.json already declares "hello", from git:file://WORK/up#tag=v3. Choose a name with: liquidsoap --add-package NAME "file:other"
+exit: 1
+{
+  "packages": {
+    "hello": "git:file://WORK/up#tag=v3"
+  }
+}
+== same name, renamed
+hello
+%package "other"
+exit: 0
+== same name, replaced
+hello
+%package "hello"
+exit: 0
+{ "packages": { "hello": "file:other", "other": "file:other" } }
+== not a variable name
+Package file:other calls itself "my-package". A name is made of letters, digits and "_". Choose a name with: liquidsoap --add-package NAME "file:other"
+exit: 1
+== empty
+Package file:other calls itself "". A name is made of letters, digits and "_". Choose a name with: liquidsoap --add-package NAME "file:other"
+exit: 1
+== not a string
+./other/liq_pkg.json: "name" must be a string.
+exit: 1
+{ "packages": { "hello": "file:other", "other": "file:other" } }
+== no address
+liquidsoap: --add-package needs an address, e.g. github:user/repository#tag=v1.0.0.

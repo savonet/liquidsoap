@@ -37,6 +37,28 @@ let unicode_escape_sequence =
       ascii_hex_digit,
       ascii_hex_digit )]
 
+(* A character outside of the basic plane is escaped as two surrogates. *)
+let surrogate_pair_escape_sequence =
+  [%sedlex.regexp?
+    ( "\\u",
+      ('d' | 'D'),
+      ('8' | '9' | 'a' | 'b' | 'A' | 'B'),
+      ascii_hex_digit,
+      ascii_hex_digit,
+      "\\u",
+      ('d' | 'D'),
+      ('c' .. 'f' | 'C' .. 'F'),
+      ascii_hex_digit,
+      ascii_hex_digit )]
+
+let unescape_surrogate_pair s =
+  let unit_at n = int_of_string ("0x" ^ String.sub s n 4) in
+  let b = Buffer.create 4 in
+  Buffer.add_utf_8_uchar b
+    (Uchar.of_int
+       (0x10000 + ((unit_at 2 - 0xd800) lsl 10) + (unit_at 8 - 0xdc00)));
+  Buffer.contents b
+
 let decimal_digit = [%sedlex.regexp? '0' .. '9']
 let one_nine = [%sedlex.regexp? '1' .. '9']
 let non_null_integer = [%sedlex.regexp? one_nine, Star decimal_digit]
@@ -102,6 +124,10 @@ and read_string pos buf lexbuf =
         read_string pos buf lexbuf
     | '\\', 't' ->
         Buffer.add_char buf '\t';
+        read_string pos buf lexbuf
+    | surrogate_pair_escape_sequence ->
+        Buffer.add_string buf
+          (unescape_surrogate_pair (Sedlexing.Utf8.lexeme lexbuf));
         read_string pos buf lexbuf
     | unicode_escape_sequence ->
         let matched = Sedlexing.Utf8.lexeme lexbuf in
@@ -292,6 +318,10 @@ and read_json5_string sep pos buf lexbuf =
         read_json5_string sep pos buf lexbuf
     | 0x2029 ->
         Buffer.add_utf_8_uchar buf (Uchar.of_int 0x2029);
+        read_json5_string sep pos buf lexbuf
+    | surrogate_pair_escape_sequence ->
+        Buffer.add_string buf
+          (unescape_surrogate_pair (Sedlexing.Utf8.lexeme lexbuf));
         read_json5_string sep pos buf lexbuf
     | unicode_escape_sequence ->
         let matched = Sedlexing.Utf8.lexeme lexbuf in

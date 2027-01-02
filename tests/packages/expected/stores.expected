@@ -1,0 +1,45 @@
+== install v1
+Installing package git:file://WORK/up#tag=v1...
+exit: 0
+== install v2
+Installing package git:file://WORK/up#tag=v2...
+exit: 0
+== run v1
+hello v1
+No output defined, nothing to do.
+exit: 1
+== run v2
+hello v2
+No output defined, nothing to do.
+exit: 1
+-- stored: 2
+== clear the cache
+Removed WORK/cache/script.liq-cache
+exit: 0
+== clear
+Removed WORK/cache/packages/ID
+Removed WORK/cache/packages/ID
+exit: 0
+cache:
+packages
+
+cache/packages:
+mine
+== clear nothing
+Nothing to remove.
+exit: 0
+== run v1
+At v1/script.liq, line 1:
+%package "up"
+
+Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run liquidsoap --install-packages in v1.
+exit: 1
+== system install
+Installing package git:file://WORK/up#commit=COMMIT...
+exit: 0
+== system
+hello v1
+No output defined, nothing to do.
+exit: 1
+-- readable by others
+-- stored: 1

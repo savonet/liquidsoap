@@ -18,7 +18,8 @@ Depends:
  adduser
 Recommends:
  logrotate,
- ffmpeg
+ ffmpeg,
+ git
 Suggests:
  icecast2,
  awscli

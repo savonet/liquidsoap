@@ -82,6 +82,9 @@ let eval_mode : [ `Parse_only | `Parse_and_type | `Eval | `Eval_toplevel ] ref =
 
 let print_json_term = ref false
 
+(* Report the packages that are declared but not used? *)
+let check_packages = ref false
+
 (* Should we error if stdlib is not found? *)
 let is_relative = Filename.is_relative Sys.argv.(0)
 
@@ -126,6 +129,20 @@ let eval_script expr =
         in
         if not retained_toplevel then Environment.clear_toplevel_environments ()
 
+(* Several scripts can share the file, hence not at every start. *)
+let warn_unused_packages () =
+  match Packages.unused () with
+    | names ->
+        List.iter
+          (Printf.eprintf
+             "Warning: package %s is declared in liq_pkg.json but not used by \
+              this script.\n\
+              %!")
+          names
+    | exception Failure message ->
+        Printf.eprintf "%s\n%!" message;
+        exit 1
+
 (** Evaluate the user script. *)
 let eval () =
   Lifecycle.load ();
@@ -145,9 +162,16 @@ let eval () =
                Printf.sprintf "%%include %s" (Lang_string.quote_string f))
          scripts)
   in
+  List.find_map
+    (function
+      | `Expr_or_file f when Sys.file_exists f -> Some f
+      | `Stdin | `Expr_or_file _ -> None)
+    scripts
+  |> Option.iter Packages.set_script;
   let t = Sys.time () in
   try
     eval_script script;
+    if !check_packages then warn_unused_packages ();
     log#important "User script loaded in %.02f seconds." (Sys.time () -. t)
   with Runtime.Error ->
     (* The error is reported on its own; pending logs would only bury it. *)
@@ -169,6 +193,45 @@ let lang_doc name =
   with_toplevel (fun () ->
       try Lang_string.kprint_string ~pager:true (Doc.Value.print name)
       with Not_found -> Printf.printf "Plugin not found!\n%!")
+
+let install_packages install =
+  match install ~load:(fun directive -> ignore (Runtime.parse directive)) with
+    | () -> exit 0
+    | exception Runtime.Error ->
+        flush_all ();
+        exit 1
+    | exception Failure message ->
+        Printf.eprintf "%s\n%!" message;
+        exit 1
+
+let add_package ?name src =
+  install_packages (fun ~load ->
+      Printf.printf "%s\n%!" (Packages.add ?name ~load src))
+
+let clear fn =
+  match fn () with
+    | removed ->
+        if removed = [] then print_endline "Nothing to remove."
+        else List.iter (Printf.printf "Removed %s\n%!") removed;
+        exit 0
+    | exception (Failure message | Sys_error message) ->
+        Printf.eprintf "%s\n%!" message;
+        exit 1
+    | exception Unix.Unix_error (error, _, path) ->
+        Printf.eprintf "%s: %s\n%!" path (Unix.error_message error);
+        exit 1
+
+(* [--add-package] takes an address, with a name before it or not. *)
+let add_package_option arg =
+  let next = !Arg.current + 2 in
+  if String.contains arg ':' then add_package arg
+  else if next < Array.length Shebang.argv then
+    add_package ~name:arg Shebang.argv.(next)
+  else
+    raise
+      (Arg.Bad
+         "--add-package needs an address, e.g. \
+          github:user/repository#tag=v1.0.0")
 
 let process_request s =
   with_toplevel (fun () ->
@@ -244,12 +307,30 @@ let options =
            (fun () ->
              run_streams := false;
              eval_mode := `Parse_and_type;
+             check_packages := true;
              cache := false),
          "Parse, type-check but do not evaluate the script. The script cache \
           is not used, so every warning is reported." );
        ( ["-p"; "--parse-only"],
          Arg.Unit (fun () -> eval_mode := `Parse_only),
          "Parse script but do not type-check and run them." );
+       ( ["--add-package"],
+         Arg.String add_package_option,
+         "Install a package, e.g. github:user/repository#tag=v1.0.0. Write a \
+          name before the address to use another one than its own. Declare it \
+          in liq_pkg.json, lock it in liq_lock.json and print the line that \
+          loads it in a script." );
+       ( ["--install-packages"],
+         Arg.Unit (fun () -> install_packages Packages.install_all),
+         "Install the packages declared in the liq_pkg.json of the current \
+          directory, in the versions of liq_lock.json." );
+       ( ["--clear-packages"],
+         Arg.Unit (fun () -> clear Packages.clear),
+         "Remove the packages installed by the user. Scripts using them do not \
+          start until they are installed again." );
+       ( ["--clear-cache"],
+         Arg.Unit (fun () -> clear (fun () -> Cache.clear `User)),
+         "Remove the cached scripts of the user." );
        ( ["--cache-stdlib"],
          Arg.Unit (fun () -> with_toplevel (fun () -> ())),
          "Generate the standard library cache." );

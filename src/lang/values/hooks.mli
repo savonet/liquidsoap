@@ -22,6 +22,11 @@ val make_log : (string list -> log) t
 val log : string list -> log
 val liq_libs_dir : (unit -> string) t
 
+(** The script to load for a [%package]. [packages] are the scripts returned for
+    the packages that contain it, innermost first. Raises [Failure] with a
+    message for the user when there is none. *)
+val package_script : (packages:string list -> string -> string) t
+
 (** A fast 64-bit hash over a stream of bytes: [update s off len] feeds a slice,
     [digest ()] returns the hash of everything fed so far. The cache uses it to
     check its files, and reports every access as an error in a process with no

@@ -1,0 +1,82 @@
+== add with a name
+Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
+%package "hello"
+exit: 0
+{
+  "title": "My radio é",
+  "other": [ 1, 2.5, null ],
+  "packages": {
+    "hello": "git:file://WORK/up#tag=v1"
+  }
+}
+== run
+hello v1
+No output defined, nothing to do.
+exit: 1
+-- stored: 1
+== change the version
+Installing package git:file://WORK/up#tag=v2...
+Installed in WORK/cache/packages/ID
+%package "hello"
+exit: 0
+{
+  "title": "My radio é",
+  "other": [ 1, 2.5, null ],
+  "packages": {
+    "hello": "git:file://WORK/up#tag=v2"
+  }
+}
+== run
+hello v2
+No output defined, nothing to do.
+exit: 1
+-- stored: 2
+== unused, run
+hello v1
+No output defined, nothing to do.
+exit: 1
+== unused, check
+Warning: package extra is declared in liq_pkg.json but not used by this script.
+exit: 0
+== add keeps the options
+Installing package git:file://WORK/up#tag=v2...
+Installed in WORK/cache/packages/ID
+%package "hello"
+exit: 0
+{
+  "packages": {
+    "hello": {
+      "src": "git:file://WORK/up#tag=v2",
+      "skipCompatibilityCheck": true
+    },
+    "extra": "git:nowhere"
+  }
+}
+== not declared
+At script.liq, line 1:
+%package "nope"
+
+Error 3: Package "nope" is not declared in ./liq_pkg.json.
+exit: 1
+== not a name
+At script.liq, line 1:
+%package "../up"
+
+Error 3: Invalid package name "../up": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
+exit: 1
+== an address
+At script.liq, line 1:
+%package "git:address"
+
+Error 3: Invalid package name "git:address": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
+exit: 1
+== add with a bad name
+Invalid package name "my-package": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
+exit: 1
+== no src
+At script.liq, line 1:
+%package "hello"
+
+Error 3: ./liq_pkg.json: package "hello" has no "src".
+exit: 1

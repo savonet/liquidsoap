@@ -1,0 +1,30 @@
+== absolute path
+other
+package
+No output defined, nothing to do.
+exit: 1
+== relative path
+other
+package
+No output defined, nothing to do.
+exit: 1
+== include first
+other
+package
+No output defined, nothing to do.
+exit: 1
+== package first
+other
+package
+No output defined, nothing to do.
+exit: 1
+== included by a package
+inner
+No output defined, nothing to do.
+exit: 1
+== loop through a link
+At package/lib/value.liq, line 1:
+%package "inner"
+
+Error 3: Package inner cannot be loaded here: it loads the package that needs it.
+exit: 1

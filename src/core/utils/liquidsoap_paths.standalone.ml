@@ -9,14 +9,16 @@ let logdir_descr = "./log"
 let liq_libs_dir () = path "libs"
 let liq_libs_dir_descr = "./libs"
 
-let user_cache_override () =
+(* A relative directory would be looked for where liquidsoap is started. *)
+let absolute_path name =
   let dir = Filename.dirname Sys.executable_name in
   let cwd = Sys.getcwd () in
   Sys.chdir dir;
   let dir = Sys.getcwd () in
   Sys.chdir cwd;
-  Some (Filename.concat dir ".cache")
+  Filename.concat dir name
 
-let user_cache_override_descr = "./cache"
-let system_cache_override () = Some "./cache"
+let user_cache_override () = Some (absolute_path ".cache")
+let user_cache_override_descr = "./.cache"
+let system_cache_override () = Some (absolute_path "cache")
 let system_cache_override_descr = "./cache"

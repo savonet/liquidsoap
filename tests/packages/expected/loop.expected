@@ -1,0 +1,12 @@
+== two packages
+At a/../b/main.liq, line 1:
+%package "a"
+
+Error 3: Package a cannot be loaded here: it loads the package that needs it.
+exit: 1
+== one package
+At a/main.liq, line 1:
+%package "a"
+
+Error 3: Package a cannot be loaded here: it loads the package that needs it.
+exit: 1

@@ -21,6 +21,12 @@
   - Per-listener encoding.
   - Icecast-style logs and limits.
   - Configuration reload on `SIGHUP` or `reload()`.
+- `%package "name"` defines a variable from scripts published by other people. See [packages](doc/content/packages.md) ([#5854](https://github.com/savonet/liquidsoap/pull/5854)).
+  - `liq_pkg.json` says where packages come from, and `liq_lock.json` keeps the exact versions.
+  - `--add-package` and `--install-packages` install them. Running a script never installs anything.
+  - Packages come from `github:`, `git:` and `file:` (a local directory). A program named `liquidsoap-package-foo` adds `foo:`.
+  - All the scripts share the installed packages. `--clear-packages` removes them.
+- `--clear-cache` removes the cached scripts of the user.
 - Subtitles as a dedicated content type ([#4860](https://github.com/savonet/liquidsoap/pull/4860), [#4861](https://github.com/savonet/liquidsoap/pull/4861), [#4862](https://github.com/savonet/liquidsoap/pull/4862)).
   - Native SRT decoding.
   - FFmpeg encoding and decoding: `%subtitle`, `%subtitle.copy`.

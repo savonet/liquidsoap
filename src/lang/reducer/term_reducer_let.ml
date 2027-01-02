@@ -130,6 +130,7 @@ let string_of_let_decoration = function
   | `None -> ""
   | `Recursive -> "rec"
   | `Replaces -> "replaces"
+  | `Export -> "export"
   | `Eval -> "eval"
   | `Sqlite_query -> "sqlite.query"
   | `Sqlite_row -> "sqlite.row"
@@ -184,7 +185,7 @@ let mk_let ~env ~pos ~to_term ~comments ~throw ~body
       | _ -> None
   in
   match (arglist, decoration) with
-    | Some (mk_def, arglist), `None | Some (mk_def, arglist), `Replaces ->
+    | Some (mk_def, arglist), (`None | `Export | `Replaces) ->
         let replace = decoration = `Replaces in
         let def = mk_def def in
         let def = mk_fun ~pos arglist def in
@@ -197,7 +198,7 @@ let mk_let ~env ~pos ~to_term ~comments ~throw ~body
         let def = annotated def in
         let body = mk_body def in
         pattern_reducer ?doc ~body ~pat def
-    | None, `None | None, `Replaces ->
+    | None, (`None | `Export | `Replaces) ->
         let replace = decoration = `Replaces in
         let def = annotated def in
         let body = mk_body def in

@@ -532,6 +532,23 @@
   (diff expected/json_parse.expected json_parse.actual)))
 
 (rule
+ (target let_export.actual)
+ (deps
+  (:case cases/let_export.liq)
+  (glob_files cases/*.liq-inc)
+  (:snapshot snapshot.exe))
+ (action
+  (with-stdout-to
+   %{target}
+   (run %{snapshot} %{case}))))
+
+(rule
+ (aliases lang_snapshot runtest)
+ (package liquidsoap)
+ (action
+  (diff expected/let_export.expected let_export.actual)))
+
+(rule
  (target let_patterns.actual)
  (deps
   (:case cases/let_patterns.liq)

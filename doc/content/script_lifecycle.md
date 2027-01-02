@@ -185,6 +185,8 @@ On Windows, the default cache directory for both types of cache locations is in 
 
 ### Cache maintenance
 
+`liquidsoap --clear-cache` removes the cached files of the user. [Packages](./packages.md) are in the same directories, and are not removed by it.
+
 There is a cache maintenance routine which runs after each new cache file is written. It deletes cache files that have not been used for `10` days and keeps at most `20` files in each cache directory, removing the least recently used first.
 
 You can run the cache maintenance routine by calling `liquidsoap.cache.maintenance(mode=<mode>)` manually. Here, too, `mode` should be one of: `"user"` or `"system"`.

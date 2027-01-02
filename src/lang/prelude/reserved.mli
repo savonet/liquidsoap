@@ -30,6 +30,9 @@ val null : string
     [💣], which they could also redefine. *)
 val any : string
 
+(** What a package exports, as methods. *)
+val exports : string
+
 (** The function behind [let eval]. *)
 val eval : string
 

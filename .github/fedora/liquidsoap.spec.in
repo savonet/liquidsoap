@@ -6,6 +6,7 @@ License: GPL-2.0-only
 URL: https://liquidsoap.info/
 Requires: SDL2 SDL2_image SDL2_ttf
 Requires(post): shadow-utils
+Recommends: git-core
 
 # The binary is built by build-posix.sh before rpmbuild runs, so there are no
 # sources and no debuginfo to extract.
@@ -53,6 +54,7 @@ chown -R liquidsoap:liquidsoap /var/log/liquidsoap /var/cache/liquidsoap
 
 %files
 /usr/bin/liquidsoap
+/usr/bin/liquidsoap-package-*
 /usr/share/liquidsoap
 /usr/share/bash-completion/completions/liquidsoap
 /usr/share/man/man1/liquidsoap.1*

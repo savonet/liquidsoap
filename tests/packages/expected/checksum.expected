@@ -1,0 +1,52 @@
+== add
+Installing package sum:address...
+Installed in WORK/cache/packages/ID
+%package "foo"
+exit: 0
+{
+  "packages": {
+    "sum:address": { "url": "sum:address", "checksum": "sum of one" }
+  }
+}
+== run
+one
+No output defined, nothing to do.
+exit: 1
+== changed, installed
+one
+No output defined, nothing to do.
+exit: 1
+== changed, install
+Installing package sum:address...
+Package sum:address is not the expected one: its checksum is sum of two, and liq_lock.json has sum of one. To use it, add the package again with --add-package.
+exit: 1
+-- stored: 0
+== add again
+Installing package sum:address...
+Installed in WORK/cache/packages/ID
+%package "foo"
+exit: 0
+== run
+two
+No output defined, nothing to do.
+exit: 1
+== printed text
+Installing package bad:text...
+liquidsoap-package-bad did not print what it installed: this is not valid JSON.
+exit: 1
+== printed [1]
+Installing package bad:[1]...
+liquidsoap-package-bad did not print what it installed: an object is expected.
+exit: 1
+== printed {"checksum": "1"}
+Installing package bad:{"checksum": "1"}...
+liquidsoap-package-bad did not print what it installed: "url" is missing.
+exit: 1
+== printed {"url": "other:address"}
+Installing package bad:{"url": "other:address"}...
+liquidsoap-package-bad did not print what it installed: "other:address" does not start with "bad:".
+exit: 1
+== printed {"url": "bad:x", "checksum": 1}
+Installing package bad:{"url": "bad:x", "checksum": 1}...
+liquidsoap-package-bad did not print what it installed: invalid "checksum".
+exit: 1

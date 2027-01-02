@@ -1,0 +1,10 @@
+== variable
+Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
+%package "up"
+exit: 0
+== configuration
+Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
+%package "up"
+exit: 0

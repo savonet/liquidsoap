@@ -53,6 +53,9 @@ rather than to a file.
 \--
 : Stop parsing the command\-line and pass subsequent items to the script.
 
+\--add-package
+: Install a package, e.g. github:user/repository#tag=v1.0.0. Write a name before the address to use another one than its own. Declare it in liq_pkg.json, lock it in liq_lock.json and print the line that loads it in a script.
+
 \--build-config
 : Display liquidsoap's build configuration.
 
@@ -61,6 +64,12 @@ rather than to a file.
 
 \--cache-stdlib
 : Generate the standard library cache.
+
+\--clear-cache
+: Remove the cached scripts of the user.
+
+\--clear-packages
+: Remove the packages installed by the user. Scripts using them do not start until they are installed again.
 
 \--debug
 : Print debugging log messages.
@@ -82,6 +91,9 @@ rather than to a file.
 
 \--enable-deprecated
 : Load wrappers for deprecated operators.
+
+\--install-packages
+: Install the packages declared in the liq_pkg.json of the current directory, in the versions of liq_lock.json.
 
 \--interactive
 : Start an interactive interpreter.

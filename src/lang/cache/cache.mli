@@ -9,6 +9,12 @@ val user_dir_override : (unit -> string option) ref
 val system_dir_override : (unit -> string option) ref
 val dir : dirtype -> string option
 
+(** Same as {!dir}, even when the cache is disabled. *)
+val location : dirtype -> string option
+
+(** Remove the cached files, and return them. Raises [Sys_error]. *)
+val clear : dirtype -> string list
+
 (** Evict entries that are too old, and the oldest ones past
     [$LIQ_CACHE_MAX_FILES]. Run automatically after every [store]. *)
 val maintenance : dirtype -> unit

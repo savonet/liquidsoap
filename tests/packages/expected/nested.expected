@@ -1,0 +1,56 @@
+== add a
+Installing package git:file://WORK/a#tag=v1...
+Installing package git:file://WORK/foo#tag=v1...
+Installed in WORK/cache/packages/ID
+%package "a"
+exit: 0
+== add b
+Installing package git:file://WORK/b#tag=v1...
+Installing package git:file://WORK/foo#tag=v2...
+Installed in WORK/cache/packages/ID
+%package "b"
+exit: 0
+== run
+foo v1
+foo v2
+No output defined, nothing to do.
+exit: 1
+-- stored: 4
+{
+  "packages": {
+    "git:file://WORK/a#tag=v1": {
+      "url": "git:file://WORK/a#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/b#tag=v1": {
+      "url": "git:file://WORK/b#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/foo#tag=v1": {
+      "url": "git:file://WORK/foo#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/foo#tag=v2": {
+      "url": "git:file://WORK/foo#commit=COMMIT",
+      "checksum": "COMMIT"
+    }
+  }
+}
+== name of a nested package
+At script.liq, line 2:
+%package "foo"
+
+Error 3: Package "foo" is not declared in ./liq_pkg.json.
+exit: 1
+== shared
+Installing package git:file://WORK/a#tag=v1...
+Installing package git:file://WORK/foo#tag=v1...
+exit: 0
+-- stored: 2
+== together
+2
+-- stored: 2
+== run
+foo v1
+No output defined, nothing to do.
+exit: 1

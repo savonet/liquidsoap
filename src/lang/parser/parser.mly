@@ -54,6 +54,7 @@ open Parser_helper
 %token TRY CATCH FINALLY DO
 %token IF THEN ELSE ELSIF
 %token OPEN
+%token EXPORT
 %token LPAR RPAR COMMA SEQ SEQSEQ COLON COLONCOLON DOT
 %token <string> DOTVAR
 %token LBRA RBRA LCUR RCUR
@@ -585,6 +586,7 @@ let_opt:
   | let_opt_el COMMA let_opt { $1::$3 }
 
 _let:
+  | LET EXPORT { `Export }
   | LET { Parser_helper.let_decoration_of_lexer_let_decoration $1 }
   | LETLBRA let_opt RBRA {
       match $1 with
@@ -592,9 +594,12 @@ _let:
         | _ -> raise (Term.Parse_error ($loc, "Invalid let constructor")) }
 
 def:
+  | DEF EXPORT { `Export }
   | DEF { Parser_helper.let_decoration_of_lexer_let_decoration $1 }
 
 explicit_binding:
+  | _let VAR                 { if $1 <> `Export then raise (Term.Parse_error ($loc, "Missing value: let " ^ $2 ^ " = ..."));
+                               Parser_helper.(let_args ~kind:`Let ~decoration:$1 ~pat:({ pat_pos = $loc($2); pat_entry = `PVar [$2] }) ~def:(mk ~pos:$loc($2) (`Var $2)) ()) }
   | _let pattern GETS expr   { Parser_helper.(let_args ~kind:`Let ~decoration:$1 ~pat:$2 ~def:$4 ()) }
   | _let LPAR pattern COLON ty RPAR GETS expr
                              { Parser_helper.(let_args ~kind:`Let ~decoration:$1 ~pat:$3 ~def:$8 ~cast:$5 ()) }
