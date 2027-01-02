@@ -45,11 +45,15 @@ def f() =
       "%ogg(%theora, %vorbis)",
       "%ogg(%vorbis, %theora)",
       "%ogg(%vorbis, %vorbis)",
+      "%ogg(%vorbis, %mp3)",
+      "%ogg(%vorbis, foo = 1)",
       "%ogg(%mp3)",
       "%ogg()",
       "%vorbis(quality = -0.2)",
       "%vorbis(bytes_per_page = 0)",
-      "%ogg(%flac(bytes_per_page = 500))"
+      "%vorbis(bytes_per_page = 65026)",
+      "%ogg(%flac(bytes_per_page = 500))",
+      "%flac(bytes_per_page = 500)"
     ]
   )
   test.pass()

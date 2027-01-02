@@ -62,33 +62,22 @@ jobs:
           echo "" >> $GITHUB_OUTPUT
           cat CHANGES.md | sed -e "/---/,\$d" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
-      - name: Delete old release assets
-        uses: mknejp/delete-release-assets@v1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ inputs.branch }}
-          assets: "*"
-          fail-if-no-release: false
-          fail-if-no-assets: false
-      - name: Upload assets to main repo release
-        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag_name: ${{ inputs.branch }}
-          files: ${{ steps.release_assets.outputs.release_assets }}
-          prerelease: ${{ inputs.is_rolling_release == 'true' || inputs.prerelease != '' }}
-          body: ${{ steps.release_notes.outputs.release_notes }}
-          draft: ${{ inputs.is_rolling_release != 'true' }}
+      # The package repository serves rolling packages from the assets repository,
+      # so it is updated before the main release drops its previous build.
       - name: Manage release assets repo limit
-        id: manage_release_assets
+        # Room is left for later builds, so a failed cleanup does not stop this one.
+        continue-on-error: true
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: ${{ secrets.LIQUIDSOAP_RELEASE_ASSETS_TOKEN }}
+          retries: 3
           script: |
             const owner = 'savonet';
             const repo = 'liquidsoap-release-assets';
             const tag = '${{ inputs.branch }}';
+            // GitHub's limit for one release.
             const maxAssets = 1000;
+            const buildsToFit = 3;
 
             const newFiles = `${{ steps.release_assets.outputs.release_assets }}`.trim().split('\n').filter(f => f.length > 0);
             const newFilesCount = newFiles.length;
@@ -105,7 +94,6 @@ jobs:
             } catch (error) {
               if (error.status === 404) {
                 core.info(`No existing release found for tag ${tag}, nothing to clean up`);
-                core.setOutput('assets_to_delete', '');
                 return;
               }
               throw error;
@@ -128,12 +116,11 @@ jobs:
 
             core.info(`Found ${assets.length} existing assets`);
 
-            const maxOldAssets = maxAssets - newFilesCount;
+            const maxOldAssets = maxAssets - buildsToFit * newFilesCount;
             core.info(`Maximum old assets to keep: ${maxOldAssets}`);
 
             if (assets.length <= maxOldAssets) {
               core.info(`Current asset count (${assets.length}) is within limit, no deletion needed`);
-              core.setOutput('assets_to_delete', '');
               return;
             }
 
@@ -143,20 +130,14 @@ jobs:
             core.info(`Assets to delete: ${assetsToDeleteCount}`);
 
             const assetsToDelete = assets.slice(0, assetsToDeleteCount);
-            const assetNamesToDelete = assetsToDelete.map(a => a.name);
-
-            core.info(`Deleting assets: ${assetNamesToDelete.join(', ')}`);
-            core.setOutput('assets_to_delete', assetNamesToDelete.join('\n'));
-      - name: Delete old release assets from release repo
-        if: steps.manage_release_assets.outputs.assets_to_delete != ''
-        uses: mknejp/delete-release-assets@v1
-        with:
-          token: ${{ secrets.LIQUIDSOAP_RELEASE_ASSETS_TOKEN }}
-          tag: ${{ inputs.branch }}
-          assets: ${{ steps.manage_release_assets.outputs.assets_to_delete }}
-          repository: savonet/liquidsoap-release-assets
-          fail-if-no-release: false
-          fail-if-no-assets: false
+            for (const asset of assetsToDelete) {
+              core.info(`Deleting ${asset.name}`);
+              try {
+                await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+              } catch (error) {
+                core.warning(`Could not delete ${asset.name}: ${error.message}`);
+              }
+            }
       - name: Upload assets to release repo
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
@@ -166,4 +147,23 @@ jobs:
           repository: savonet/liquidsoap-release-assets
           prerelease: ${{ inputs.is_rolling_release == 'true' || inputs.prerelease != '' }}
           body: ${{ steps.release_assets_notes.outputs.release_notes }}
+          draft: ${{ inputs.is_rolling_release != 'true' }}
+      - name: Delete old release assets
+        # Leftovers are older versions, and the next build deletes them.
+        continue-on-error: true
+        uses: mknejp/delete-release-assets@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ inputs.branch }}
+          assets: "*"
+          fail-if-no-release: false
+          fail-if-no-assets: false
+      - name: Upload assets to main repo release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ inputs.branch }}
+          files: ${{ steps.release_assets.outputs.release_assets }}
+          prerelease: ${{ inputs.is_rolling_release == 'true' || inputs.prerelease != '' }}
+          body: ${{ steps.release_notes.outputs.release_notes }}
           draft: ${{ inputs.is_rolling_release != 'true' }}

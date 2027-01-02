@@ -20,7 +20,7 @@ set -euo pipefail
 SITE="${1:-site}"
 BASE_URL="${REPO_BASE_URL:-https://repo.liquidsoap.info}"
 RELEASE_REPO="${RELEASE_REPO:-savonet/liquidsoap}"
-PACKAGE_BASE_URL="${PACKAGE_BASE_URL:-https://github.com/${RELEASE_REPO}/releases/download}"
+ROLLING_PACKAGE_REPO="${ROLLING_PACKAGE_REPO:-savonet/liquidsoap-release-assets}"
 
 fail() {
   echo "build-repo: $1" >&2
@@ -115,6 +115,35 @@ select_packages() {
   [ -s "${WORK}/debs" ] && [ -s "${WORK}/apks" ]
 }
 
+# Whether the repository $2 holds the selected packages of channel $1, byte for
+# byte: the index carries the checksums of the copies downloaded from the release.
+holds_packages() {
+  local channel="$1" repo="$2" release_id package name digest
+  release_id=$(gh api "repos/${repo}/releases/tags/${channel}" --jq .id) || return 1
+  gh api --paginate "repos/${repo}/releases/${release_id}/assets?per_page=100" \
+    --jq '.[] | select(.state == "uploaded") | "\(.name) \(.digest)"' > "${WORK}/held" || return 1
+  while IFS= read -r package; do
+    name=$(basename "${package}")
+    digest=$(sha256sum "${package}" | cut -d' ' -f1)
+    grep -qxF "${name} sha256:${digest}" "${WORK}/held" || {
+      echo "::warning::build-repo: ${name} is missing or different in ${repo} ${channel}" >&2
+      return 1
+    }
+  done < <(cat "${WORK}/debs" "${WORK}/apks" "${WORK}/rpms")
+}
+
+# The main rolling release only holds its latest build, so an index that outlives
+# it lists packages that are gone. The assets repository keeps earlier builds, and
+# a channel it does not hold falls back alone rather than stop the others.
+package_repo() {
+  local channel="$1" kind="$2"
+  if [ "${kind}" = rolling ] && holds_packages "${channel}" "${ROLLING_PACKAGE_REPO}"; then
+    echo "${ROLLING_PACKAGE_REPO}"
+  else
+    echo "${RELEASE_REPO}"
+  fi
+}
+
 # Listed from what was built, so the page cannot name a distribution or an
 # architecture a channel does not carry.
 dir_names() {
@@ -183,7 +212,7 @@ EOF
     # Asset names are unique across distributions and architectures already,
     # because the version they carry names both, so one splat covers the pool.
     printf '/%s/deb/%s/pool/*  %s/%s/:splat  302\n' \
-      "${channel}" "${codename}" "${PACKAGE_BASE_URL}" "${channel}" >> "${SITE}/_redirects"
+      "${channel}" "${codename}" "${CHANNEL_BASE_URL}" "${channel}" >> "${SITE}/_redirects"
   done
 }
 
@@ -204,7 +233,7 @@ build_apk() {
     # name never reaches a client and the redirect has to put it back.
     printf '/%s/alpine/%s/%s  %s/%s/%s  302\n' \
       "${channel}" "${arch}" "${canonical}" \
-      "${PACKAGE_BASE_URL}" "${channel}" "$(basename "${apk}")" >> "${SITE}/_redirects"
+      "${CHANNEL_BASE_URL}" "${channel}" "$(basename "${apk}")" >> "${SITE}/_redirects"
   done < "${WORK}/apks"
 
   for dir in "${stage}"/*/; do
@@ -270,8 +299,8 @@ build_rpm() {
     # Packages are not signed one by one: the signed repomd.xml carries the
     # checksum of every package it lists.
     #
-    # Metadata expires quickly because a rolling release deletes the packages
-    # its previous index lists.
+    # Metadata expires quickly because the packages a rolling index lists are
+    # eventually deleted.
     cat > "${out}/liquidsoap.repo" << EOF
 [liquidsoap]
 name=Liquidsoap ${channel}
@@ -284,11 +313,11 @@ metadata_expire=10m
 gpgkey=${BASE_URL}/liquidsoap.asc
 EOF
     printf '/%s/fedora/%s/pool/*  %s/%s/:splat  302\n' \
-      "${channel}" "${fedora}" "${PACKAGE_BASE_URL}" "${channel}" >> "${SITE}/_redirects"
+      "${channel}" "${fedora}" "${CHANNEL_BASE_URL}" "${channel}" >> "${SITE}/_redirects"
   done
 }
 
-while IFS=$'\t' read -r channel description package_ocaml; do
+while IFS=$'\t' read -r channel kind description package_ocaml; do
   [ -n "${channel}" ] || continue
 
   if ! gh release view "${channel}" -R "${RELEASE_REPO}" --json isDraft > "${WORK}/release.json" 2> /dev/null; then
@@ -317,12 +346,16 @@ while IFS=$'\t' read -r channel description package_ocaml; do
     continue
   fi
 
+  serving_repo=$(package_repo "${channel}" "${kind}")
+  echo "build-repo: ${channel} is served from ${serving_repo}"
+  CHANNEL_BASE_URL="${PACKAGE_BASE_URL:-https://github.com/${serving_repo}/releases/download}"
+
   build_deb "${channel}"
   build_apk "${channel}"
   build_rpm "${channel}"
 
   printf '%s\t%s\n' "${channel}" "${description}" >> "${SITE}/channels.txt"
-done < <(.github/scripts/release-channels.sh | cut -f1,4,5)
+done < <(.github/scripts/release-channels.sh | cut -f1,2,4,5)
 
 [ -s "${SITE}/channels.txt" ] || fail "no channel could be built"
 

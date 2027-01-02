@@ -25,9 +25,7 @@ let raise_error = Format_builders.raise_error ~pos:None
 let removed name =
   raise_error
     (Printf.sprintf
-       "%%%s was removed in Liquidsoap 2.5.0: use %%ffmpeg, e.g. \
-        %%ffmpeg(format=\"ogg\", %s)"
-       name
+       "%%%s was removed: use %%ffmpeg, e.g. %%ffmpeg(format=\"ogg\", %s)" name
        (match name with
          | "theora" -> "%video(codec=\"libtheora\")"
          | _ -> "%audio(codec=\"libspeex\")"))

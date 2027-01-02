@@ -3239,6 +3239,23 @@
   (run %{run_test} mp3_id3v2_append liquidsoap mp3_id3v2_append.liq)))
 
 (rule
+ (alias test_ogg_chained_channels)
+ (package liquidsoap)
+ (deps
+  ogg_chained_channels.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_chained_channels liquidsoap ogg_chained_channels.liq)))
+
+(rule
  (alias test_ogg_chained_formats)
  (package liquidsoap)
  (deps
@@ -5181,6 +5198,7 @@
   (alias test_metadata_cache)
   (alias test_mp3_file_form)
   (alias test_mp3_id3v2_append)
+  (alias test_ogg_chained_channels)
   (alias test_ogg_chained_formats)
   (alias test_ogg_end_of_stream)
   (alias test_ogg_flac_chained)

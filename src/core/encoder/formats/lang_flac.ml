@@ -54,9 +54,6 @@ let flac_gen params =
             if not (List.mem i accepted_bits_per_sample) then
               Format_builders.raise_error ~pos "invalid bits_per_sample value";
             { f with Flac_format.bits_per_sample = i }
-        | `Labelled ("bytes_per_page", value) ->
-            Format_builders.raise_error ~pos:(Value.pos value)
-              "%flac has no bytes_per_page: the FLAC library makes the pages"
         | `Anonymous s when String.lowercase_ascii s = "mono" ->
             { f with Flac_format.channels = 1 }
         | `Anonymous s when String.lowercase_ascii s = "stereo" ->

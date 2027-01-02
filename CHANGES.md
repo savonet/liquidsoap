@@ -74,7 +74,6 @@
   - Chained files play to their end whatever codecs they chain, with exact duration and seeking.
   - Damaged data is skipped and decoding goes on.
   - `%ogg(%flac)` files carry their length and checksum.
-  - `%ogg` refuses what it cannot encode instead of ignoring it.
 - FFmpeg layer rewrite; script syntax is unchanged ([#5541](https://github.com/savonet/liquidsoap/pull/5541), [#5302](https://github.com/savonet/liquidsoap/pull/5302), [#5332](https://github.com/savonet/liquidsoap/pull/5332), [#5388](https://github.com/savonet/liquidsoap/pull/5388), [#5469](https://github.com/savonet/liquidsoap/pull/5469), [#2333](https://github.com/savonet/liquidsoap/issues/2333), [#3329](https://github.com/savonet/liquidsoap/issues/3329), [#4502](https://github.com/savonet/liquidsoap/issues/4502), [#2358](https://github.com/savonet/liquidsoap/issues/2358), [#5665](https://github.com/savonet/liquidsoap/issues/5665)).
   - Copied streams start on keyframes and stay in sync across switches.
   - `%video.raw` keeps the input frame rate unless `framerate` is set.
@@ -164,6 +163,10 @@
   - `%mp3` segfault on musl.
   - Wrong Opus pre-skip.
   - Chained Ogg/FLAC streams stopping after their first track.
+  - Chained Ogg streams stopping when the number of channels changes.
+  - `coverart` metadata written as a tag: twice in `%flac` files, and in live Ogg streams.
+  - A cover over 16 MiB breaking `%flac` files: it is left out.
+  - Ogg parameters with no effect, such as `bytes_per_page` on `%flac` or a second audio stream in `%ogg`: they are refused.
   - `mad` seeking.
 - Requests, files and processes ([#5639](https://github.com/savonet/liquidsoap/pull/5639), [#5637](https://github.com/savonet/liquidsoap/pull/5637), [#5630](https://github.com/savonet/liquidsoap/issues/5630), [#5708](https://github.com/savonet/liquidsoap/issues/5708), [#5668](https://github.com/savonet/liquidsoap/pull/5668), [#5533](https://github.com/savonet/liquidsoap/pull/5533)):
   - Race on the request pool.
