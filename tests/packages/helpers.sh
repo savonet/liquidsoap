@@ -16,14 +16,18 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
 
-# commit_package REPOSITORY TAG MESSAGE: a package printing MESSAGE.
+# commit_package REPOSITORY TAG MESSAGE: a package whose hello() prints MESSAGE.
 commit_package() {
   [ -d "$1" ] || git init -q "$1"
   mkdir -p "$1/lib"
   echo '%include "lib/hello.liq"' > "$1/main.liq"
   echo "def hello() = print(\"$3\") end" > "$1/lib/hello.liq"
+  commit "$1" "$2"
+}
+
+commit() {
   git -C "$1" add .
-  git -C "$1" commit -q -m "$3"
+  git -C "$1" commit -q -m "$2"
   git -C "$1" tag -f "$2" > /dev/null
 }
 
@@ -35,6 +39,8 @@ normalize() {
     -e '/^[0-9]{4}\/[0-9]{2}\/[0-9]{2} /d' \
     -e "s#$work#WORK#g" \
     -e 's/[0-9a-f]{40,64}/COMMIT/g' \
+    -e 's/This is liquidsoap [^ ]+\. /This is liquidsoap VERSION. /' \
+    -e 's#\.store/[^/]+/#.store/ID/#g' \
     -e 's/, char 0-[0-9]+:$/:/'
 }
 
@@ -48,7 +54,10 @@ run() {
   echo "exit: $status"
 }
 
-# How many packages there are, anything left by a failed install included.
+# The links to packages, and how many are stored: anything that a failed install
+# left behind counts.
 installed() {
-  echo "-- installed: $(find liq_packages -mindepth 2 -maxdepth 2 2> /dev/null | wc -l | tr -d ' ')"
+  echo "-- stored: $(find liq_packages/.store -mindepth 1 -maxdepth 1 2> /dev/null | wc -l | tr -d ' ')"
+  find liq_packages -type l ! -name package 2> /dev/null |
+    sed -E 's#.store/.*/packages/#.store/*/packages/#' | sort
 }

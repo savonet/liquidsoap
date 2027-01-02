@@ -10,6 +10,7 @@
   liquidsoap_optionals
   liquidsoap_tooling
   duppy.stdlib_utils
+  fileutils
   threads.posix
   (select
    runner.ml

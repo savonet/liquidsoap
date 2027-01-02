@@ -82,6 +82,9 @@ let eval_mode : [ `Parse_only | `Parse_and_type | `Eval | `Eval_toplevel ] ref =
 
 let print_json_term = ref false
 
+(* Report the packages that are declared but not used? *)
+let check_packages = ref false
+
 (* Should we error if stdlib is not found? *)
 let is_relative = Filename.is_relative Sys.argv.(0)
 
@@ -126,6 +129,20 @@ let eval_script expr =
         in
         if not retained_toplevel then Environment.clear_toplevel_environments ()
 
+(* Several scripts can share the file, hence not at every start. *)
+let warn_unused_packages () =
+  match Packages.unused () with
+    | names ->
+        List.iter
+          (Printf.eprintf
+             "Warning: package %s is declared in liq_pkg.json but not used by \
+              this script.\n\
+              %!")
+          names
+    | exception Failure message ->
+        Printf.eprintf "%s\n%!" message;
+        exit 1
+
 (** Evaluate the user script. *)
 let eval () =
   Lifecycle.load ();
@@ -154,6 +171,7 @@ let eval () =
   let t = Sys.time () in
   try
     eval_script script;
+    if !check_packages then warn_unused_packages ();
     log#important "User script loaded in %.02f seconds." (Sys.time () -. t)
   with Runtime.Error ->
     (* The error is reported on its own; pending logs would only bury it. *)
@@ -176,9 +194,9 @@ let lang_doc name =
       try Lang_string.kprint_string ~pager:true (Doc.Value.print name)
       with Not_found -> Printf.printf "Plugin not found!\n%!")
 
-let add_package address =
-  Packages.auto_install := true;
-  match Packages.add address with
+let add_package ?name src =
+  Packages.install_mode := `Always;
+  match Packages.add ?name src with
     | directive -> (
         (* Loading the package installs the ones it needs. *)
         try
@@ -191,6 +209,14 @@ let add_package address =
     | exception Failure message ->
         Printf.eprintf "%s\n%!" message;
         exit 1
+
+(* [--add-package] takes an optional name before the address. *)
+let add_package_option argument =
+  let next = !Arg.current + 2 in
+  if String.contains argument ':' then add_package argument
+  else if next < Array.length Shebang.argv then
+    add_package ~name:argument Shebang.argv.(next)
+  else raise (Arg.Bad (Printf.sprintf "package %s has no address" argument))
 
 let process_request s =
   with_toplevel (fun () ->
@@ -266,6 +292,7 @@ let options =
            (fun () ->
              run_streams := false;
              eval_mode := `Parse_and_type;
+             check_packages := true;
              cache := false),
          "Parse, type-check but do not evaluate the script. The script cache \
           is not used, so every warning is reported." );
@@ -273,20 +300,25 @@ let options =
          Arg.Unit (fun () -> eval_mode := `Parse_only),
          "Parse script but do not type-check and run them." );
        ( ["--add-package"],
-         Arg.String add_package,
-         "Install a package, e.g. git:github.com/user/repository@v1.0.0, and \
-          print the line that loads it in a script." );
+         Arg.String add_package_option,
+         "Install a package, e.g. audioscrobbler \
+          git:github.com/user/repository@v1.0.0. With a name, declare it in \
+          liq_pkg.json. Lock it in liq_lock.json and print the line that loads \
+          it in a script." );
        ( ["--install-packages"],
          Arg.Unit
            (fun () ->
              run_streams := false;
              eval_mode := `Parse_only;
-             Packages.auto_install := true),
-         "Install the packages that the script needs but do not run it." );
+             check_packages := true;
+             Packages.install_mode := `Always),
+         "Install the packages that the script needs and write liq_lock.json, \
+          but do not run the script." );
        ( ["--auto-install-packages"],
-         Arg.Set Packages.auto_install,
-         "Install the packages that the script needs before loading it. Same \
-          as setting LIQ_AUTO_INSTALL_PACKAGES to true in the environment." );
+         Arg.Unit (fun () -> Packages.install_mode := `Locked),
+         "Install the locked packages that are missing before loading the \
+          script. Same as setting LIQ_AUTO_INSTALL_PACKAGES to true in the \
+          environment." );
        ( ["--cache-stdlib"],
          Arg.Unit (fun () -> with_toplevel (fun () -> ())),
          "Generate the standard library cache." );

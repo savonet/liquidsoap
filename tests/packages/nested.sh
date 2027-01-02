@@ -3,26 +3,50 @@
 
 . ./helpers.sh
 
-commit_package inner v1 "hello from inner"
-git init -q outer
-printf '%%package "git:file://%s/inner#%s"\ndef outer() = hello() end\n' "$work" "$(commit_of inner)" > outer/main.liq
-git -C outer add .
-git -C outer commit -q -m outer
-printf '%%package "git:file://%s/outer#%s"\nouter()\n' "$work" "$(commit_of outer)" > script.liq
+# a and b both have a package named foo, in two versions.
+commit_package foo v1 "foo v1"
+commit_package foo v2 "foo v2"
+for package in a b; do
+  git init -q $package
+  mkdir $package/lib
+  echo '%include "lib/module.liq"' > $package/main.liq
+  printf '%%package "foo"\ndef %s() = hello() end\n' $package > $package/lib/module.liq
+done
+echo '{"packages": {"foo": "git:file://'"$work"'/foo@v1"}}' > a/liq_pkg.json
+echo '{"packages": {"foo": "git:file://'"$work"'/foo@v2"}}' > b/liq_pkg.json
+commit a v1
+commit b v1
 
-run "install" --install-packages script.liq
-installed
+run "add a" --add-package a "git:file://$work/a@v1"
+run "add b" --add-package b "git:file://$work/b@v1"
+printf '%%package "a"\n%%package "b"\na()\nb()\n' > script.liq
 run "run" script.liq
-rm -rf liq_packages
-run "add" --add-package "git:file://$work/outer"
+installed
+normalize < liq_lock.json
+echo "-- through the links"
+for link in a b; do
+  id=$(readlink liq_packages/$link | cut -d/ -f2)
+  cat "liq_packages/.store/$id/packages/foo/lib/hello.liq"
+done
+git -C liq_packages/a status --short
+
+# The names of a package are not those of the script.
+printf '%%package "a"\n%%package "foo"\n' > script.liq
+run "name of a nested package" script.liq
+
+# A package stored once.
+echo '{"packages": {"a": "git:file://'"$work"'/a@v1", "foo": "git:file://'"$work"'/foo@v1"}}' > liq_pkg.json
+rm -rf liq_packages liq_lock.json
+run "shared" --install-packages script.liq
 installed
 
 # Scripts starting together all get complete packages.
 rm -rf liq_packages
+printf '%%package "a"\na()\n' > script.liq
 for n in 1 2 3 4; do
   liquidsoap --no-cache --auto-install-packages script.liq > "$n.log" 2>&1 < /dev/null || true &
 done
 wait
 echo "== together"
-cat ./?.log | grep "hello from inner"
+cat ./?.log | grep "foo v1"
 installed

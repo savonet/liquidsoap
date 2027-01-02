@@ -1,7 +1,7 @@
 (* liquidsoap-package-git ADDRESS DIRECTORY
 
-   ADDRESS is REPOSITORY[@TAG][#COMMIT]. A commit decides what is fetched, and
-   the tag is then only there for people to read. *)
+   ADDRESS is REPOSITORY[//SUBDIRECTORY][@TAG][#COMMIT]. A commit decides what
+   is fetched, and the tag is then only there for people to read. *)
 
 let fail fmt =
   Printf.ksprintf
@@ -50,9 +50,9 @@ let git ?(stdout = Unix.stderr) ~dir arguments =
     | Unix.WEXITED 127 -> fail "git is needed to install this package."
     | _ -> fail "git %s failed." (List.hd arguments)
 
-let head ~dir =
+let fetched_commit ~dir =
   let output, stdout = Unix.pipe ~cloexec:true () in
-  git ~stdout ~dir ["rev-parse"; "HEAD"];
+  git ~stdout ~dir ["rev-parse"; "FETCH_HEAD^{commit}"];
   Unix.close stdout;
   input_line (Unix.in_channel_of_descr output)
 
@@ -72,11 +72,20 @@ let find_from s n sub =
 let split_at s n =
   (String.sub s 0 n, Some (String.sub s (n + 1) (String.length s - n - 1)))
 
+let host_start s = match find_from s 0 "://" with Some n -> n + 3 | None -> 0
+
 (* The "@" of a tag comes after the host, unlike the one of "git@host:". *)
 let split_tag s =
-  let host = match find_from s 0 "://" with Some n -> n + 3 | None -> 0 in
-  match Option.bind (find_from s host "/") (fun n -> find_from s n "@") with
+  match
+    Option.bind (find_from s (host_start s) "/") (fun n -> find_from s n "@")
+  with
     | Some n -> split_at s n
+    | None -> (s, None)
+
+let split_subdirectory s =
+  match find_from s (host_start s) "//" with
+    | Some n ->
+        (String.sub s 0 n, Some (String.sub s (n + 2) (String.length s - n - 2)))
     | None -> (s, None)
 
 let split_commit s =
@@ -95,7 +104,8 @@ let () =
   match Sys.argv with
     | [| _; address; dir |] ->
         let name, commit = split_commit address in
-        let repository, tag = split_tag name in
+        let location, tag = split_tag name in
+        let repository, subdirectory = split_subdirectory location in
         let revision =
           match (commit, tag) with
             | Some commit, _ when is_commit commit -> commit
@@ -106,7 +116,14 @@ let () =
         in
         git ~dir ["init"; "-q"];
         git ~dir ["fetch"; "-q"; "--depth"; "1"; "--"; url repository; revision];
-        git ~dir ["checkout"; "-q"; "--detach"; "FETCH_HEAD"];
-        Printf.printf "%s#%s\n" name (head ~dir)
+        (match subdirectory with
+          | None -> git ~dir ["checkout"; "-q"; "--detach"; "FETCH_HEAD"]
+          | Some subdirectory ->
+              (* Writes the content of the subdirectory at the root. *)
+              git ~dir
+                ["read-tree"; "--reset"; "-u"; "FETCH_HEAD:" ^ subdirectory]);
+        Printf.printf "%s#%s\n" name (fetched_commit ~dir)
     | _ ->
-        fail "Usage: liquidsoap-package-git REPOSITORY[@TAG][#COMMIT] DIRECTORY"
+        fail
+          "Usage: liquidsoap-package-git \
+           REPOSITORY[//SUBDIRECTORY][@TAG][#COMMIT] DIRECTORY"

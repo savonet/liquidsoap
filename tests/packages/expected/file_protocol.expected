@@ -1,5 +1,5 @@
-== add relative
-Installing package file:package...
+== add
+Installing package file:WORK/package...
 %package "file:WORK/package"
 exit: 0
 == run
@@ -10,20 +10,19 @@ exit: 1
 edited
 No output defined, nothing to do.
 exit: 1
+main.liq
 == no main.liq
 Installing package file:WORK/no_main...
 Package file:WORK/no_main has no main.liq.
 exit: 1
 keep
-== relative in a script
+== relative
 Installing package file:package...
-At script.liq, line 1:
-%package "file:package"
-
-Error 3: Package file:package does not say exactly what to install. Use: %package "file:WORK/package"
+package is not an absolute path.
+Could not install package file:package.
 exit: 1
 == not a directory
-Installing package file:nowhere...
-nowhere is not a directory.
-Could not install package file:nowhere.
+Installing package file:/nowhere...
+/nowhere is not a directory.
+Could not install package file:/nowhere.
 exit: 1

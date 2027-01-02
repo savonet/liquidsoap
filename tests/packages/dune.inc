@@ -77,6 +77,63 @@
   (diff expected/git_install.expected git_install.actual)))
 
 (rule
+ (target git_subdirectory.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:git_subdirectory.sh}))))
+
+(rule
+ (aliases test_packages_git_subdirectory citest)
+ (package liquidsoap)
+ (action
+  (diff expected/git_subdirectory.expected git_subdirectory.actual)))
+
+(rule
+ (target loop.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:loop.sh}))))
+
+(rule
+ (aliases test_packages_loop citest)
+ (package liquidsoap)
+ (action
+  (diff expected/loop.expected loop.actual)))
+
+(rule
+ (target names.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:names.sh}))))
+
+(rule
+ (aliases test_packages_names citest)
+ (package liquidsoap)
+ (action
+  (diff expected/names.expected names.actual)))
+
+(rule
  (target nested.actual)
  (deps
   helpers.sh
@@ -94,6 +151,25 @@
  (package liquidsoap)
  (action
   (diff expected/nested.expected nested.actual)))
+
+(rule
+ (target package_info.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:package_info.sh}))))
+
+(rule
+ (aliases test_packages_package_info citest)
+ (package liquidsoap)
+ (action
+  (diff expected/package_info.expected package_info.actual)))
 
 (rule
  (target refusals.actual)

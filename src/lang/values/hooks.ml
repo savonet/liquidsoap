@@ -32,7 +32,8 @@ let encoder_available = make "encoder_available" (fun _ -> false)
 let liq_libs_dir = make "liq_libs_dir" (fun () -> raise Not_found)
 
 let package_script =
-  make "package_script" (fun _ -> failwith "Packages are not supported here.")
+  make "package_script" (fun ~file:_ _ ->
+      failwith "Packages are not supported here.")
 
 type hasher = { update : string -> int -> int -> unit; digest : unit -> int64 }
 

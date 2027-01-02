@@ -14,4 +14,4 @@ run "true" scripts/script.liq
 ls scripts
 export LIQ_PACKAGES_DIR="$work/elsewhere"
 run "other directory" scripts/script.liq
-ls elsewhere
+ls -A elsewhere

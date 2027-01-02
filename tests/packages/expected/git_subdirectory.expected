@@ -1,0 +1,49 @@
+== one
+Installing package git:file://WORK/all//one@v1...
+%package "one"
+exit: 0
+== run
+hello from one
+No output defined, nothing to do.
+exit: 1
+lib
+main.liq
+A  lib/hello.liq
+A  main.liq
+== two
+Installing package git:file://WORK/all//deep/two@v1...
+%package "two"
+exit: 0
+== run
+hello from one
+No output defined, nothing to do.
+exit: 1
+{
+  "packages": {
+    "git:file://WORK/all//deep/two@v1": "git:file://WORK/all//deep/two@v1#COMMIT",
+    "git:file://WORK/all//one@v1": "git:file://WORK/all//one@v1#COMMIT"
+  }
+}
+== from the lock
+Installing package git:file://WORK/all//deep/two@v1#COMMIT...
+Installing package git:file://WORK/all//one@v1#COMMIT...
+hello from one
+No output defined, nothing to do.
+exit: 1
+== root without main.liq
+Installing package git:file://WORK/all@v1...
+Package git:file://WORK/all@v1 has no main.liq.
+exit: 1
+== no such directory
+Installing package git:file://WORK/all//nope@v1...
+git read-tree failed.
+Could not install package git:file://WORK/all//nope@v1.
+exit: 1
+== outside
+Installing package git:file://WORK/all//../all@v1...
+git read-tree failed.
+Could not install package git:file://WORK/all//../all@v1.
+exit: 1
+-- stored: 2
+liq_packages/.store/*/packages/one
+liq_packages/two

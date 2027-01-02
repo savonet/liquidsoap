@@ -16,4 +16,4 @@ Installing package git:file://WORK/up#COMMIT...
 hello v1
 No output defined, nothing to do.
 exit: 1
-git
+.store

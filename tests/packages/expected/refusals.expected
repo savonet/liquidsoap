@@ -2,7 +2,7 @@
 Installing package git:file://WORK/up@v1...
 At script.liq, line 1:
 %package "git:file://WORK/up@v1"
-Error 3: Package git:file://WORK/up@v1 does not say exactly what to install. Use: %package "git:file://WORK/up@v1#COMMIT"
+Error 3: Package git:file://WORK/up@v1 is not locked, and now designates git:file://WORK/up@v1#COMMIT. To use it, run: liquidsoap --install-packages script.liq
 exit: 1
 == short commit
 Installing package git:file://WORK/up@v1#0123456789...
@@ -52,11 +52,11 @@ exit: 1
 == no protocol
 At script.liq, line 1:
 %package "some/file.liq"
-Error 3: Invalid package "some/file.liq": expected "protocol:address", e.g. "git:github.com/user/repository@v1.0.0".
+Error 3: Invalid package name "some/file.liq": only letters, digits, "_", "-" and "." are allowed.
 exit: 1
 == protocol with a path
 At script.liq, line 1:
 %package "../git:address"
 Error 3: Invalid package "../git:address": expected "protocol:address", e.g. "git:github.com/user/repository@v1.0.0".
 exit: 1
--- installed: 0
+-- stored: 0

@@ -54,10 +54,10 @@ rather than to a file.
 : Stop parsing the command\-line and pass subsequent items to the script.
 
 \--add-package
-: Install a package, e.g. git:github.com/user/repository@v1.0.0, and print the line that loads it in a script.
+: Install a package, e.g. audioscrobbler git:github.com/user/repository@v1.0.0. With a name, declare it in liq_pkg.json. Lock it in liq_lock.json and print the line that loads it in a script.
 
 \--auto-install-packages
-: Install the packages that the script needs before loading it. Same as setting LIQ_AUTO_INSTALL_PACKAGES to true in the environment.
+: Install the locked packages that are missing before loading the script. Same as setting LIQ_AUTO_INSTALL_PACKAGES to true in the environment.
 
 \--build-config
 : Display liquidsoap's build configuration.
@@ -90,7 +90,7 @@ rather than to a file.
 : Load wrappers for deprecated operators.
 
 \--install-packages
-: Install the packages that the script needs but do not run it.
+: Install the packages that the script needs and write liq_lock.json, but do not run the script.
 
 \--interactive
 : Start an interactive interpreter.
