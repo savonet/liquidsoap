@@ -115,23 +115,33 @@ select_packages() {
   [ -s "${WORK}/debs" ] && [ -s "${WORK}/apks" ]
 }
 
-# The main rolling release only holds its latest build, so an index that outlives
-# it lists packages that are gone. The assets repository keeps earlier builds.
-package_repo() {
-  case "$1" in rolling) echo "${ROLLING_PACKAGE_REPO}" ;; *) echo "${RELEASE_REPO}" ;; esac
+# Whether the repository $2 holds the selected packages of channel $1, byte for
+# byte: the index carries the checksums of the copies downloaded from the release.
+holds_packages() {
+  local channel="$1" repo="$2" release_id package name digest
+  release_id=$(gh api "repos/${repo}/releases/tags/${channel}" --jq .id) || return 1
+  gh api --paginate "repos/${repo}/releases/${release_id}/assets?per_page=100" \
+    --jq '.[] | select(.state == "uploaded") | "\(.name) \(.digest)"' > "${WORK}/held" || return 1
+  while IFS= read -r package; do
+    name=$(basename "${package}")
+    digest=$(sha256sum "${package}" | cut -d' ' -f1)
+    grep -qxF "${name} sha256:${digest}" "${WORK}/held" || {
+      echo "::warning::build-repo: ${name} is missing or different in ${repo} ${channel}" >&2
+      return 1
+    }
+  done < <(cat "${WORK}/debs" "${WORK}/apks" "${WORK}/rpms")
 }
 
-# Packages are indexed from one repository and may be served from another, so a
-# redirect is only as good as the upload to the second one.
-check_served() {
-  local channel="$1" repo="$2" release_id package
-  release_id=$(gh api "repos/${repo}/releases/tags/${channel}" --jq .id)
-  gh api --paginate "repos/${repo}/releases/${release_id}/assets?per_page=100" \
-    --jq '.[] | select(.state == "uploaded") | .name' > "${WORK}/served"
-  while IFS= read -r package; do
-    grep -qxF "$(basename "${package}")" "${WORK}/served" ||
-      fail "$(basename "${package}") is not in ${repo} ${channel}"
-  done < <(cat "${WORK}/debs" "${WORK}/apks" "${WORK}/rpms")
+# The main rolling release only holds its latest build, so an index that outlives
+# it lists packages that are gone. The assets repository keeps earlier builds, and
+# a channel it does not hold falls back alone rather than stop the others.
+package_repo() {
+  local channel="$1" kind="$2"
+  if [ "${kind}" = rolling ] && holds_packages "${channel}" "${ROLLING_PACKAGE_REPO}"; then
+    echo "${ROLLING_PACKAGE_REPO}"
+  else
+    echo "${RELEASE_REPO}"
+  fi
 }
 
 # Listed from what was built, so the page cannot name a distribution or an
@@ -336,8 +346,8 @@ while IFS=$'\t' read -r channel kind description package_ocaml; do
     continue
   fi
 
-  serving_repo=$(package_repo "${kind}")
-  check_served "${channel}" "${serving_repo}"
+  serving_repo=$(package_repo "${channel}" "${kind}")
+  echo "build-repo: ${channel} is served from ${serving_repo}"
   CHANNEL_BASE_URL="${PACKAGE_BASE_URL:-https://github.com/${serving_repo}/releases/download}"
 
   build_deb "${channel}"

@@ -132,7 +132,11 @@ jobs:
             const assetsToDelete = assets.slice(0, assetsToDeleteCount);
             for (const asset of assetsToDelete) {
               core.info(`Deleting ${asset.name}`);
-              await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+              try {
+                await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: asset.id });
+              } catch (error) {
+                core.warning(`Could not delete ${asset.name}: ${error.message}`);
+              }
             }
       - name: Upload assets to release repo
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
@@ -145,6 +149,8 @@ jobs:
           body: ${{ steps.release_assets_notes.outputs.release_notes }}
           draft: ${{ inputs.is_rolling_release != 'true' }}
       - name: Delete old release assets
+        # Leftovers are older versions, and the next build deletes them.
+        continue-on-error: true
         uses: mknejp/delete-release-assets@v1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
