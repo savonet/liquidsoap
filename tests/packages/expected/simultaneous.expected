@@ -1,0 +1,35 @@
+    "p1": "git:file://WORK/up#tag=t1"
+    "p2": "git:file://WORK/up#tag=t2"
+    "p3": "git:file://WORK/up#tag=t3"
+    "p4": "git:file://WORK/up#tag=t4"
+    "p5": "git:file://WORK/up#tag=t5"
+    "p6": "git:file://WORK/up#tag=t6"
+{
+  "packages": {
+    "git:file://WORK/up#tag=t1": {
+      "url": "git:file://WORK/up#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/up#tag=t2": {
+      "url": "git:file://WORK/up#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/up#tag=t3": {
+      "url": "git:file://WORK/up#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/up#tag=t4": {
+      "url": "git:file://WORK/up#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/up#tag=t5": {
+      "url": "git:file://WORK/up#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/up#tag=t6": {
+      "url": "git:file://WORK/up#commit=COMMIT",
+      "checksum": "COMMIT"
+    }
+  }
+}
+-- stored: 1

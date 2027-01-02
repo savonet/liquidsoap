@@ -33,7 +33,7 @@ function Run($what) {
 
 Run "run"
 & $Liquidsoap --clear-packages; Check "--clear-packages"
-if (Get-ChildItem "$work\cache\packages") { Write-Host "Packages are left."; exit 1 }
+if (Get-ChildItem "$work\cache\packages" -Exclude .lock) { Write-Host "Packages are left."; exit 1 }
 Run "--auto-install-packages" --auto-install-packages
 Write-Host "Packages work."
 exit 0

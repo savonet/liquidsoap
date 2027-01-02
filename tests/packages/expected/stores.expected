@@ -43,4 +43,5 @@ exit: 1
 hello v1
 No output defined, nothing to do.
 exit: 1
+-- readable by others
 -- stored: 1

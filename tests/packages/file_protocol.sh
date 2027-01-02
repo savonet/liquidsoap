@@ -3,20 +3,32 @@
 
 . ./helpers.sh
 
-mkdir package
+# Used where it is, without installing it.
+mkdir -p radio package/nested
 echo 'print("first")' > package/main.liq
-printf '%%package "file:%s/package"\n' "$work" > script.liq
-
-run "add" --add-package "file:$work/package"
-run "run" script.liq
+echo '%package "file:../package"' > radio/script.liq
+run "run" radio/script.liq
 echo 'print("edited")' > package/main.liq
-run "edited" script.liq
-ls package
+run "edited" radio/script.liq
+ls radio
+[ -e cache ] || echo "no cache"
+run "install" --install-packages radio/script.liq
+cat radio/liq_lock.json
+installed
 
-# The package is a link: what it designates is never removed.
-mkdir no_main
-touch no_main/keep
-run "no main.liq" --add-package "file:$work/no_main"
-ls no_main
-run "relative" --add-package file:package
-run "not a directory" --add-package file:/nowhere
+# A relative path starts from the package that needs it.
+echo '{"packages": {"nested": "file:nested"}}' > package/liq_pkg.json
+echo '%package "nested"' > package/main.liq
+echo 'print("nested")' > package/nested/main.liq
+run "nested" radio/script.liq
+printf '%%package "file:%s/package"\n' "$work" > radio/script.liq
+run "absolute" radio/script.liq
+
+cd radio || exit 1
+run "add" --add-package package file:../package
+cat liq_pkg.json
+run "no main.liq" --add-package file:..
+run "no directory" --add-package file:nowhere
+echo '{"packages": {"package": {"src": "file:../package", "checksum": "abc"}}}' > liq_pkg.json
+echo '%package "package"' > script.liq
+run "checksum" script.liq

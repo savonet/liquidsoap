@@ -1,13 +1,11 @@
 == two packages
-Installing package file:WORK/a...
-Installing package file:WORK/b...
-At WORK/cache/packages/ID/main.liq, line 1:
+At WORK/b/main.liq, line 1:
 %package "a"
 
 Error 3: Package a cannot be loaded here: it loads the package that needs it.
 exit: 1
 == one package
-At WORK/cache/packages/ID/main.liq, line 1:
+At WORK/a/main.liq, line 1:
 %package "file:WORK/a"
 
 Error 3: Package file:WORK/a cannot be loaded here: it loads the package that needs it.

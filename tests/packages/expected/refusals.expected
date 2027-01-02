@@ -1,9 +1,3 @@
-== no commit
-Installing package git:file://WORK/up#tag=v1...
-At script.liq, line 1:
-%package "git:file://WORK/up#tag=v1"
-Error 3: Package git:file://WORK/up#tag=v1 is not locked, and now designates git:file://WORK/up#commit=COMMIT. To use it, run: liquidsoap --install-packages script.liq
-exit: 1
 == short commit
 Installing package git:file://WORK/up#commit=0123456789...
 "0123456789" is not a full commit hash, in lowercase.
@@ -37,6 +31,13 @@ Installing package git:file://WORK/empty#commit=COMMIT...
 At script.liq, line 1:
 %package "git:file://WORK/empty#commit=COMMIT"
 Error 3: Package git:file://WORK/empty#commit=COMMIT has no main.liq.
+exit: 1
+== SHA-256 commit
+Installing package git:file://WORK/up#commit=COMMIT...
+"COMMIT" is not a full commit hash, in lowercase.
+At script.liq, line 1:
+%package "git:file://WORK/up#commit=COMMIT"
+Error 3: Could not install package git:file://WORK/up#commit=COMMIT.
 exit: 1
 == no command
 Installing package nosuchprotocol:address...

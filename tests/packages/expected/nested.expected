@@ -18,10 +18,22 @@ exit: 1
 -- stored: 4
 {
   "packages": {
-    "git:file://WORK/a#tag=v1": "git:file://WORK/a#commit=COMMIT",
-    "git:file://WORK/b#tag=v1": "git:file://WORK/b#commit=COMMIT",
-    "git:file://WORK/foo#tag=v1": "git:file://WORK/foo#commit=COMMIT",
-    "git:file://WORK/foo#tag=v2": "git:file://WORK/foo#commit=COMMIT"
+    "git:file://WORK/a#tag=v1": {
+      "url": "git:file://WORK/a#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/b#tag=v1": {
+      "url": "git:file://WORK/b#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/foo#tag=v1": {
+      "url": "git:file://WORK/foo#commit=COMMIT",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/foo#tag=v2": {
+      "url": "git:file://WORK/foo#commit=COMMIT",
+      "checksum": "COMMIT"
+    }
   }
 }
 == name of a nested package

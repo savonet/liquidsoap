@@ -6,20 +6,25 @@
 
     Protocol [foo] is the command [liquidsoap-package-foo ADDRESS DIRECTORY]. It
     fills the empty directory with the package, [main.liq] included, and prints
-    the address that always gives this content: the package is pinned.
+    what goes in the lock file: [{"url": "foo:...", "checksum": "..."}]. The
+    next time it is given this URL, and must print the same checksum.
 
-    Each package is stored once by pinned address, in [packages/ID] of the user
-    or system directory of {!Cache}. Several versions of a package are there
-    side by side. Each package has its own names: those of its [liq_pkg.json].
+    [file:] has no command: the package is used where it is. A relative path
+    starts from the directory of the script or package that needs it.
+
+    Each package is stored once by URL and checksum, in [packages/ID] of the
+    user or system directory of {!Cache}. Several versions of a package are
+    there side by side. Each package has its own names: those of its
+    [liq_pkg.json].
 
     The lock file next to the script covers nested packages too. *)
 
 (** What to do with a package that is not installed:
 
     - [`Never]: fail.
-    - [`Locked]: fetch it if it is pinned, in the lock file or by its address.
-      [`Never] means this when [$LIQ_AUTO_INSTALL_PACKAGES] is true.
-    - [`Always]: fetch it, and write the lock file. *)
+    - [`Locked]: install it if it is in the lock file. This is the initial value
+      when [$LIQ_AUTO_INSTALL_PACKAGES] is true.
+    - [`Always]: install it, and write the lock file. *)
 val install_mode : [ `Never | `Locked | `Always ] ref
 
 (** [liq_pkg.json] and [liq_lock.json] are next to this script, or in the

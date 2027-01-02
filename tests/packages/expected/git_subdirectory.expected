@@ -20,8 +20,14 @@ No output defined, nothing to do.
 exit: 1
 {
   "packages": {
-    "git:file://WORK/all#tag=v1&path=deep/two": "git:file://WORK/all#commit=COMMIT&path=deep/two",
-    "git:file://WORK/all#tag=v1&path=one": "git:file://WORK/all#commit=COMMIT&path=one"
+    "git:file://WORK/all#tag=v1&path=deep/two": {
+      "url": "git:file://WORK/all#commit=COMMIT&path=deep/two",
+      "checksum": "COMMIT"
+    },
+    "git:file://WORK/all#tag=v1&path=one": {
+      "url": "git:file://WORK/all#commit=COMMIT&path=one",
+      "checksum": "COMMIT"
+    }
   }
 }
 == from the lock

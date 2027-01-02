@@ -61,5 +61,5 @@ run() {
 
 # How many packages are stored: anything that a failed install left behind counts.
 installed() {
-  echo "-- stored: $(find "$store" -mindepth 1 -maxdepth 1 2> /dev/null | wc -l | tr -d ' ')"
+  echo "-- stored: $(find "$store" -mindepth 1 -maxdepth 1 ! -name .lock 2> /dev/null | wc -l | tr -d ' ')"
 }

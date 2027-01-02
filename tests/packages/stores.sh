@@ -25,7 +25,9 @@ run "clear nothing" --clear-packages
 run "run v1" v1/script.liq
 
 # Packages also come from the system directory. Disabling the cache has no effect.
-LIQ_CACHE_USER_DIR="$work/system" run "system install" --auto-install-packages v1/script.liq
-export LIQ_CACHE_SYSTEM_DIR="$work/system" LIQ_CACHE=false
+LIQ_CACHE_USER_DIR="$work/new/system" run "system install" --auto-install-packages v1/script.liq
+export LIQ_CACHE_SYSTEM_DIR="$work/new/system" LIQ_CACHE=false
 run "system" v1/script.liq
+echo "-- readable by others"
+find new -type d ! -perm -005 ! -path "*/.git*"
 installed

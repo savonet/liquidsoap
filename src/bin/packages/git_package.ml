@@ -55,11 +55,12 @@ type address = {
   location : string;
   revision : string;
   path : string option;
-  is_pinned : bool;
+  commit : string option;
 }
 
+(* git cannot fetch a SHA-256 repository into the SHA-1 one created here. *)
 let is_commit s =
-  List.mem (String.length s) [40; 64]
+  String.length s = 40
   && String.for_all (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false) s
 
 let parse_option option =
@@ -100,7 +101,7 @@ let parse address =
     location;
     revision;
     path = List.assoc_opt "path" options;
-    is_pinned = List.mem_assoc "commit" options;
+    commit = List.assoc_opt "commit" options;
   }
 
 let fetch ~url ~dir { revision; path; _ } =
@@ -112,11 +113,21 @@ let fetch ~url ~dir { revision; path; _ } =
         (* Writes the content of the path at the root. *)
         git ~dir ["read-tree"; "--reset"; "-u"; "FETCH_HEAD:" ^ path]
 
-let pinned_address ~dir { location; path; _ } =
-  Printf.sprintf "%s#commit=%s%s" location (fetched_commit ~dir)
-    (match path with None -> "" | Some path -> "&path=" ^ path)
+let json_string s =
+  let b = Buffer.create (String.length s + 2) in
+  Buffer.add_char b '"';
+  String.iter
+    (function
+      | ('"' | '\\') as c ->
+          Buffer.add_char b '\\';
+          Buffer.add_char b c
+      | '\000' .. '\031' as c -> Printf.bprintf b "\\u%04x" (Char.code c)
+      | c -> Buffer.add_char b c)
+    s;
+  Buffer.add_char b '"';
+  Buffer.contents b
 
-let run ~url =
+let run ~protocol ~url =
   match Sys.argv with
     | [| _; argument; dir |] -> (
         let address = parse argument in
@@ -124,10 +135,17 @@ let run ~url =
           | Error message -> fail "%s" message
           | Ok url ->
               fetch ~url ~dir address;
-              (* Options of a pinned address can be in any order. *)
-              print_endline
-                (if address.is_pinned then argument
-                 else pinned_address ~dir address))
+              let commit = fetched_commit ~dir in
+              if Option.value ~default:commit address.commit <> commit then
+                fail "Commit %s was fetched instead." commit;
+              Printf.printf "{\"url\": %s, \"checksum\": %s}\n"
+                (json_string
+                   (Printf.sprintf "%s:%s#commit=%s%s" protocol address.location
+                      commit
+                      (match address.path with
+                        | None -> ""
+                        | Some path -> "&path=" ^ path)))
+                (json_string commit))
     | _ ->
         fail "Usage: %s LOCATION[#KEY=VALUE&...] DIRECTORY"
           (Filename.basename Sys.argv.(0))

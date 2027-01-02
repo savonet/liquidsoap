@@ -1,13 +1,19 @@
 let invalid ~path fmt =
   Printf.ksprintf (fun s -> Printf.ksprintf failwith "%s: %s" path s) fmt
 
+(* Some editors start files with a byte order mark. *)
+let read_text path =
+  let content = In_channel.with_open_bin path In_channel.input_all in
+  let mark = "\xEF\xBB\xBF" in
+  if String.starts_with ~prefix:mark content then
+    String.sub content 3 (String.length content - 3)
+  else content
+
 (* The fields of an object, none if there is no such file. *)
 let read path =
   if not (Sys.file_exists path) then []
   else (
-    match
-      Json.from_string (In_channel.with_open_bin path In_channel.input_all)
-    with
+    match Json.from_string (read_text path) with
       | `Assoc fields -> fields
       | _ -> invalid ~path "an object is expected."
       | exception Sys_error message -> failwith message
@@ -67,7 +73,12 @@ let set_field fields name value =
 
 module Info = struct
   type bound = { text : string; numbers : int list }
-  type dependency = { src : string; skip_compatibility_check : bool }
+
+  type dependency = {
+    src : string;
+    checksum : string option;
+    skip_compatibility_check : bool;
+  }
 
   type t = {
     title : string option;
@@ -109,12 +120,13 @@ module Info = struct
         { text; numbers = List.filter_map Fun.id numbers })
 
   let dependency ~path name = function
-    | `String src -> { src; skip_compatibility_check = false }
+    | `String src -> { src; checksum = None; skip_compatibility_check = false }
     | `Assoc fields -> (
         match string_field ~path fields "src" with
           | Some src ->
               {
                 src;
+                checksum = string_field ~path fields "checksum";
                 skip_compatibility_check =
                   bool_field ~path fields "skipCompatibilityCheck";
               }
@@ -162,13 +174,19 @@ module Info = struct
       | [] -> None
       | l -> Some (String.concat " - " l)
 
-  let declare ~dir ~name src =
+  let declare ~dir ~name ~checksum src =
     let path = path dir in
     let fields = read path in
     let packages = object_field ~path fields "packages" in
     let value =
       match List.assoc_opt name packages with
-        | Some (`Assoc fields) -> `Assoc (set_field fields "src" (`String src))
+        | Some (`Assoc fields) ->
+            let fields = set_field fields "src" (`String src) in
+            `Assoc
+              (match checksum with
+                | Some checksum when List.mem_assoc "checksum" fields ->
+                    set_field fields "checksum" (`String checksum)
+                | _ -> List.remove_assoc "checksum" fields)
         | _ -> `String src
     in
     write path
@@ -176,24 +194,48 @@ module Info = struct
 end
 
 module Lock = struct
+  type resolved = { url : string; checksum : string option }
+
   let path dir = Filename.concat dir "liq_lock.json"
+
+  let parse = function
+    | `Assoc fields -> (
+        let field name =
+          match List.assoc_opt name fields with
+            | Some (`String s) when s <> "" && Info.printable s = s -> Some s
+            | None -> None
+            | Some _ -> Printf.ksprintf failwith "invalid %S" name
+        in
+        match field "url" with
+          | Some url -> { url; checksum = field "checksum" }
+          | None -> failwith "\"url\" is missing")
+    | _ -> failwith "an object is expected"
+
+  let to_json { url; checksum } =
+    `Assoc
+      (("url", `String url)
+      ::
+        (match checksum with
+        | Some checksum -> [("checksum", `String checksum)]
+        | None -> []))
 
   let load dir =
     let path = path dir in
     object_field ~path (read path) "packages"
-    |> List.map (function
-      | src, `String pinned -> (src, pinned)
-      | src, _ -> invalid ~path "%S must be a string." src)
+    |> List.map (fun (src, value) ->
+        match parse value with
+          | resolved -> (src, resolved)
+          | exception Failure message -> invalid ~path "%S: %s." src message)
 
   let find ~dir src = List.assoc_opt src (load dir)
 
-  let add ~dir src pinned =
+  let add ~dir src resolved =
     let packages = load dir in
-    if List.assoc_opt src packages <> Some pinned then (
+    if List.assoc_opt src packages <> Some resolved then (
       let packages =
-        (src, pinned) :: List.remove_assoc src packages
+        (src, resolved) :: List.remove_assoc src packages
         |> List.sort compare
-        |> List.map (fun (src, pinned) -> (src, `String pinned))
+        |> List.map (fun (src, resolved) -> (src, to_json resolved))
       in
       write (path dir) [("packages", `Assoc packages)])
 end

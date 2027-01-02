@@ -30,7 +30,7 @@ Without a name, `--add-package` leaves `liq_pkg.json` alone and the script uses 
 Liquidsoap does not download anything unless you ask for it: a script does not load when a package is missing. There are two ways to install them:
 
 - `liquidsoap --install-packages script.liq` installs what the script needs, and exits. Use it when preparing a machine or building a Docker image. Packages that are not in `liq_lock.json` are added to it.
-- `liquidsoap --auto-install-packages script.liq` installs what is missing, then starts the script. Setting `LIQ_AUTO_INSTALL_PACKAGES=true` in the environment does the same. It only installs what is in `liq_lock.json`, and the script does not start if a package cannot be installed.
+- `liquidsoap --auto-install-packages script.liq` installs what is missing, then starts the script. Setting `LIQ_AUTO_INSTALL_PACKAGES=true` in the environment does the same, but not in a `.env` file. It only installs what is in `liq_lock.json`, and the script does not start if a package cannot be installed.
 
 Installed packages are read from disk, without using the network.
 
@@ -84,6 +84,7 @@ The same file describes a script, or a package for the people who use it:
 - `title`, `version` and `description` are shown by `--add-package`.
 - `liquidsoap` is the oldest and the newest version that the package supports. With `"max": "2.6"`, all the 2.6.x versions are supported.
 - `packages` are the names that `%package` can use. Liquidsoap refuses a package that does not support its version, unless `skipCompatibilityCheck` is set. A package loaded by its address is always checked.
+- `checksum`, next to `src`, is the checksum that the package must have, even the first time it is installed. With `git:` and `github:`, `#commit=` in the address does the same. It cannot be used with `file:`.
 
 `--check` and `--install-packages` warn about the packages that are declared but not used by the script.
 
@@ -114,36 +115,50 @@ Only one of `tag`, `branch`, `commit` and `ref` can be used. Without them, the p
 
 With `path`, a repository can contain several packages. Only this directory is installed, so a package cannot include files from the rest of the repository.
 
-With `commit`, an address always designates the same content, and a script can use it without `liq_lock.json`.
+Repositories using SHA-256 are not supported.
 
 The `git` program must be installed. Private repositories work when it can already access them without asking for a password. For those of GitHub with an SSH key, use `git:git@github.com:user/repository.git`.
 
 ### `file`
 
 ```
-file:/absolute/path/to/directory
+file:../path/to/directory
 ```
 
-The directory is linked, so your changes to it are used the next time the script starts. On Windows it is copied: run `--add-package` again after a change. This is useful to work on a package. To load a file relative to your script, use `%include`.
+The package is used where it is, without installing it, and your changes are used the next time the script starts. This is useful to work on a package, or to keep one with your script. A relative path starts from the directory of the script, or of the package that needs it.
+
+`liq_lock.json` lists these packages, but does not say what they contain. To make sure that a local package does not change, put it in a git repository and use `git:file:///path/to/directory#commit=HASH`.
 
 ### Your own
 
-Protocol `foo` is a program named `liquidsoap-package-foo`, found in the `PATH`, or `liquidsoap-package-foo.exe` on Windows. It is called with two arguments, the address and an empty directory. It must put the package in the directory and print the address. Here is one for Amazon S3:
+Protocol `foo` is a program named `liquidsoap-package-foo`, found in the `PATH`, or `liquidsoap-package-foo.exe` on Windows. It is called with two arguments, the address and an empty directory. It must put the package in the directory, and print what goes in `liq_lock.json`:
+
+```json
+{ "url": "foo:address", "checksum": "anything" }
+```
+
+- `url` is the address to use the next time, with the protocol. If the address can designate several versions, print one that designates this version.
+- `checksum` is anything that changes with the content, such as a hash or a commit. The next time, liquidsoap refuses the package when it is different. Without it, nothing is verified.
+
+Here is one for an archive on Amazon S3:
 
 ```sh
 #!/bin/sh
-# liquidsoap-package-s3: "s3:bucket/path"
+# liquidsoap-package-s3: "s3:bucket/package.tar.gz"
 set -e
-aws s3 cp --quiet --recursive "s3://$1" "$2" >&2
-echo "$1"
+archive=$(mktemp)
+trap 'rm -f "$archive"' EXIT
+aws s3 cp --quiet "s3://$1" "$archive" >&2
+tar -xzf "$archive" -C "$2"
+checksum=$(sha256sum < "$archive" | cut -d " " -f 1)
+echo "{\"url\": \"s3:$1\", \"checksum\": \"$checksum\"}"
 ```
 
-- It gets the environment of liquidsoap, with [passwords and keys](#passwords-and-keys).
-- If the address can designate different contents over time, print one that cannot. This is what goes in `liq_lock.json`, and what the program is called with the next time.
 - Print everything else on the standard error, and exit with a status other than 0 when something fails.
+- It gets the environment of liquidsoap, with [passwords and keys](#passwords-and-keys).
 - The address comes from the script or from another package. Quote it, and never run it as a command.
 
-`git`, `github` and `file` are such programs, installed with liquidsoap. A program of the same name that comes first in the `PATH` replaces them.
+`git` and `github` are such programs, installed with liquidsoap. A program of the same name that comes first in the `PATH` replaces them.
 
 ## Publishing a package
 
@@ -161,7 +176,7 @@ end
 
 `main.liq` can use `%include` for the other files of the package, and `%package` for the packages it needs. Each package has its own `packages`, and decides for them:
 
-- Two packages can use the same name for different packages, or for different versions of one package. Each gets its own.
+- Two packages can use the same name for different packages, or for different versions of one package. Each loads its own. What they define is visible in the script though: if two versions of one package are loaded, the script gets the module of the last one. Load the packages that the script itself uses last.
 - A package is checked against the `skipCompatibilityCheck` of the package that needs it, not the one of the script.
 - Their versions are kept in the `liq_lock.json` of the script. The one of a package is ignored.
 
@@ -171,4 +186,4 @@ Set `max` only when you know that a later version of liquidsoap does not work: i
 
 - **A package can do everything your script can**, such as running programs and reading files. Only use packages from people you trust.
 - With `git:` and `github:`, `liq_lock.json` contains the commit to install. Nobody can change what your script loads, even by moving a tag. This says that the code is the one you installed first, not that it is safe.
-- Installing a package does not run its code. It does contact the servers named by the script and its packages, so do not use `--install-packages` or `--auto-install-packages` with a script you do not trust.
+- Installing a package does not run its code. It does use the `.env` next to the script, and contact the servers named by the script and its packages, so do not use `--install-packages` or `--auto-install-packages` with a script you do not trust.

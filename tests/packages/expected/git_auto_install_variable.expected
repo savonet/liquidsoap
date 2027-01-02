@@ -1,3 +1,13 @@
+== lock
+Installing package git:file://WORK/up#commit=COMMIT...
+exit: 0
+== in .env
+At scripts/script.liq, line 1:
+%package "git:file://WORK/up#commit=COMMIT"
+
+Error 3: Package git:file://WORK/up#commit=COMMIT is not installed. Run: liquidsoap --install-packages scripts/script.liq
+exit: 1
+-- stored: 0
 == false
 At scripts/script.liq, line 1:
 %package "git:file://WORK/up#commit=COMMIT"
@@ -9,4 +19,5 @@ Installing package git:file://WORK/up#commit=COMMIT...
 hello v1
 No output defined, nothing to do.
 exit: 1
+liq_lock.json
 script.liq

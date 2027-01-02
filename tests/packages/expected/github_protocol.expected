@@ -9,7 +9,10 @@ No output defined, nothing to do.
 exit: 1
 {
   "packages": {
-    "github:user/repository#tag=v1": "github:user/repository#commit=COMMIT"
+    "github:user/repository#tag=v1": {
+      "url": "github:user/repository#commit=COMMIT",
+      "checksum": "COMMIT"
+    }
   }
 }
 == directory

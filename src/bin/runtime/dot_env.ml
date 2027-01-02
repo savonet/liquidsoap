@@ -41,8 +41,7 @@ let set (name, value) =
 let load dir =
   let path = Filename.concat dir ".env" in
   if Sys.file_exists path && not (Sys.is_directory path) then
-    In_channel.with_open_bin path In_channel.input_all
-    |> parse |> List.filter set |> List.map fst
+    Package_files.read_text path |> parse |> List.filter set |> List.map fst
   else []
 
 let environment () =

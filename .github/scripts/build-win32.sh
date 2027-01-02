@@ -43,8 +43,7 @@ export LIQUIDSOAP_LDFLAGS="-lcurl -lssh2 -lsecur32 -lpsl -liphlpapi -lnghttp2 -l
 dune build -x windows --release --verbose \
   _build/default.windows/src/bin/liquidsoap.exe \
   _build/default.windows/src/bin/packages/liquidsoap_package_git.exe \
-  _build/default.windows/src/bin/packages/liquidsoap_package_github.exe \
-  _build/default.windows/src/bin/packages/liquidsoap_package_file.exe
+  _build/default.windows/src/bin/packages/liquidsoap_package_github.exe
 
 echo "::endgroup::"
 
@@ -66,7 +65,7 @@ cp -R "${BASE_DIR}/src/libs" "liquidsoap-$BUILD"
 cd "liquidsoap-$BUILD"
 cp "${BASE_DIR}/_build/default.windows/src/bin/liquidsoap.exe" ./liquidsoap.exe
 mkdir -p bin
-for protocol in git github file; do
+for protocol in git github; do
   cp "${BASE_DIR}/_build/default.windows/src/bin/packages/liquidsoap_package_${protocol}.exe" "bin/liquidsoap-package-${protocol}.exe"
 done
 cd ..

@@ -11,11 +11,10 @@ At script.liq, line 1:
 Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages script.liq
 exit: 1
 == not locked
-Installing package git:file://WORK/up#tag=v1...
 At script.liq, line 1:
 %package "git:file://WORK/up#tag=v1"
 
-Error 3: Package git:file://WORK/up#tag=v1 is not locked, and now designates git:file://WORK/up#commit=COMMIT. To use it, run: liquidsoap --install-packages script.liq
+Error 3: Package git:file://WORK/up#tag=v1 is not in liq_lock.json. Run: liquidsoap --install-packages script.liq
 exit: 1
 -- stored: 0
 == install
@@ -24,7 +23,10 @@ exit: 0
 -- stored: 1
 {
   "packages": {
-    "git:file://WORK/up#tag=v1": "git:file://WORK/up#commit=COMMIT"
+    "git:file://WORK/up#tag=v1": {
+      "url": "git:file://WORK/up#commit=COMMIT",
+      "checksum": "COMMIT"
+    }
   }
 }
 == moved tag
@@ -55,17 +57,17 @@ exit: 0
 moved tag
 No output defined, nothing to do.
 exit: 1
-== pinned in the script
-Installing package git:file://WORK/up#commit=COMMIT...
-moved tag
-No output defined, nothing to do.
+== commit, not locked
+At script.liq, line 1:
+%package "git:file://WORK/up#path=lib&commit=COMMIT"
+
+Error 3: Package git:file://WORK/up#path=lib&commit=COMMIT is not in liq_lock.json. Run: liquidsoap --install-packages script.liq
 exit: 1
-cache
-output.log
-script.liq
-up
-== options in another order
+== commit, install
 Installing package git:file://WORK/up#path=lib&commit=COMMIT...
+exit: 0
+== commit, locked
+Installing package git:file://WORK/up#commit=COMMIT&path=lib...
 in lib
 No output defined, nothing to do.
 exit: 1

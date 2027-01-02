@@ -1,8 +1,3 @@
-== add
-Installing package file:WORK/package...
-Installed in WORK/cache/packages/ID
-%package "file:WORK/package"
-exit: 0
 == run
 first
 No output defined, nothing to do.
@@ -11,19 +6,33 @@ exit: 1
 edited
 No output defined, nothing to do.
 exit: 1
-main.liq
+script.liq
+no cache
+== install
+exit: 0
+{ "packages": { "file:../package": { "url": "file:../package" } } }
+-- stored: 0
+== nested
+nested
+No output defined, nothing to do.
+exit: 1
+== absolute
+nested
+No output defined, nothing to do.
+exit: 1
+== add
+%package "package"
+exit: 0
+{ "packages": { "package": "file:../package" } }
 == no main.liq
-Installing package file:WORK/no_main...
-Package file:WORK/no_main has no main.liq.
+Package file:.. has no main.liq in ./...
 exit: 1
-keep
-== relative
-Installing package file:package...
-package is not an absolute path.
-Could not install package file:package.
+== no directory
+Package file:nowhere has no main.liq in ./nowhere.
 exit: 1
-== not a directory
-Installing package file:/nowhere...
-/nowhere is not a directory.
-Could not install package file:/nowhere.
+== checksum
+At script.liq, line 1:
+%package "package"
+
+Error 3: Package file:../package cannot have a checksum: its files are used where they are.
 exit: 1

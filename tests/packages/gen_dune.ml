@@ -16,7 +16,6 @@ let () =
   %%{bin:liquidsoap}
   %%{bin:liquidsoap-package-git}
   %%{bin:liquidsoap-package-github}
-  %%{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to

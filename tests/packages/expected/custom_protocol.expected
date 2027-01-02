@@ -1,20 +1,17 @@
 == custom command
 Installing package echo:some $(touch pwned) address...
 echo command: some $(touch pwned) address
-some $(touch pwned) address
-No output defined, nothing to do.
-exit: 1
+exit: 0
 bin
 cache
 here
+liq_lock.json
 output.log
 script.liq
 == our command replaced
 Installing package git:anything...
 replaced git: anything
-anything
-No output defined, nothing to do.
-exit: 1
+exit: 0
 == relative path
 Installing package here:address...
 At script.liq, line 1:

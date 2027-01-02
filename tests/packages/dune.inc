@@ -5,7 +5,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -19,13 +18,31 @@
   (diff expected/add_failure.expected add_failure.actual)))
 
 (rule
+ (target checksum.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:checksum.sh}))))
+
+(rule
+ (aliases test_packages_checksum citest)
+ (package liquidsoap)
+ (action
+  (diff expected/checksum.expected checksum.actual)))
+
+(rule
  (target custom_protocol.actual)
  (deps
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -45,7 +62,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -65,7 +81,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -85,7 +100,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -107,7 +121,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -127,7 +140,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -147,7 +159,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -167,7 +178,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -187,7 +197,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -207,7 +216,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -227,7 +235,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -247,7 +254,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -267,7 +273,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -287,7 +292,6 @@
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to
@@ -301,13 +305,31 @@
   (diff expected/refusals.expected refusals.actual)))
 
 (rule
+ (target simultaneous.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:simultaneous.sh}))))
+
+(rule
+ (aliases test_packages_simultaneous citest)
+ (package liquidsoap)
+ (action
+  (diff expected/simultaneous.expected simultaneous.actual)))
+
+(rule
  (target stores.actual)
  (deps
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
   %{bin:liquidsoap-package-github}
-  %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
   (with-stdout-to

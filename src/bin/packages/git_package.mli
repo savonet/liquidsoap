@@ -5,6 +5,6 @@
     repository does. [path] is the directory of the package in the repository.
 *)
 
-(** Run the command, and exit. [url] returns the git URL of a location, or an
-    error for the user. *)
-val run : url:(string -> (string, string) result) -> unit
+(** Run the command of a protocol. [url] returns the git URL of a location, or
+    an error for the user. *)
+val run : protocol:string -> url:(string -> (string, string) result) -> unit

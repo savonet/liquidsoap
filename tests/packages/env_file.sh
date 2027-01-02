@@ -53,17 +53,13 @@ cat > bin/liquidsoap-package-env << 'S'
 echo "print('$1 installed with [${PLAIN-unset}] [${NESTED-unset}]')" > "$2/main.liq"
 [ "$1" = nested ] || echo '%package "env:nested"' >> "$2/main.liq"
 echo 'NESTED=nested' > "$2/.env"
-echo "$1"
+echo "{\"url\": \"env:$1\"}"
 S
 chmod +x bin/*
 export PATH="$work/bin:$PATH"
 echo '%package "env:outer"' > scripts/script.liq
 run "install" --install-packages scripts/script.liq
 run "run" scripts/script.liq
-
-rm -rf "$store"
-echo 'LIQ_AUTO_INSTALL_PACKAGES=true' >> scripts/.env
-run "auto-install from the file" scripts/script.liq
 
 cd scripts || exit 1
 run "add" --add-package env:added
@@ -77,6 +73,11 @@ mkdir directory
 mkdir directory/.env
 echo 'print("started")' > directory/script.liq
 run "directory" directory/script.liq
+
+mkdir mark
+printf '\357\273\277MARKED=value\n' > mark/.env
+echo 'print(environment.get("MARKED"))' > mark/script.liq
+run "byte order mark" mark/script.liq
 
 mkdir restart
 echo VALUE=old > restart/.env

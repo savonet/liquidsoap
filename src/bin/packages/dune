@@ -1,15 +1,9 @@
-; The commands behind the "git:", "github:" and "file:" packages. They share
+; The commands behind the "git:" and "github:" packages. They share
 ; nothing with liquidsoap but the command line described in packages.mli, and
 ; any other protocol is added the same way.
 
 (executables
- (names
-  liquidsoap_package_git
-  liquidsoap_package_github
-  liquidsoap_package_file)
- (public_names
-  liquidsoap-package-git
-  liquidsoap-package-github
-  liquidsoap-package-file)
+ (names liquidsoap_package_git liquidsoap_package_github)
+ (public_names liquidsoap-package-git liquidsoap-package-github)
  (package liquidsoap)
  (libraries unix))

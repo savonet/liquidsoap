@@ -69,13 +69,6 @@ outer installed with [plain value] [unset]
 nested installed with [plain value] [unset]
 No output defined, nothing to do.
 exit: 1
-== auto-install from the file
-Installing package env:outer...
-Installing package env:nested...
-outer installed with [plain value] [unset]
-nested installed with [plain value] [unset]
-No output defined, nothing to do.
-exit: 1
 == add
 Installing package env:added...
 Installed in WORK/cache/packages/ID
@@ -94,6 +87,10 @@ No output defined, nothing to do.
 exit: 1
 == directory
 started
+No output defined, nothing to do.
+exit: 1
+== byte order mark
+value
 No output defined, nothing to do.
 exit: 1
 -- restart
