@@ -1,7 +1,5 @@
 open Package_files
 
-(* Read before [.env]: checking a script that comes with one must not be enough
-   to install what it asks for. *)
 let install_mode : [ `Never | `Locked | `Always ] ref =
   ref
     (match Sys.getenv_opt "LIQ_AUTO_INSTALL_PACKAGES" with

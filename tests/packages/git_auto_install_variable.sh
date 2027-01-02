@@ -11,10 +11,6 @@ commit=$(commit_of up)
 run "lock" --install-packages scripts/script.liq
 rm -rf "$store"
 
-# A script that is only checked must not turn this on with its own file.
-echo LIQ_AUTO_INSTALL_PACKAGES=true > scripts/.env
-run "in .env" --check scripts/script.liq
-installed
 export LIQ_AUTO_INSTALL_PACKAGES=false
 run "false" scripts/script.liq
 export LIQ_AUTO_INSTALL_PACKAGES=true

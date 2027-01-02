@@ -137,9 +137,6 @@ rather than to a file.
 \--no-deprecated
 : Deprecated: use `--disable-deprecated`
 
-\--no-dotenv
-: Do not load the .env file next to the script. Put it before --add-package.
-
 \--no-external-plugins
 : Disable external plugins.
 

@@ -30,7 +30,7 @@ You choose the name. It must be a valid variable name: `my_package`, not `my-pac
 Liquidsoap does not download anything unless you ask for it: a script does not load when a package is missing. There are two ways to install them:
 
 - `liquidsoap --install-packages script.liq` installs what the script needs, and exits. Use it when preparing a machine or building a Docker image. Packages that are not in `liq_lock.json` are added to it.
-- `liquidsoap --auto-install-packages script.liq` installs what is missing, then starts the script. Setting `LIQ_AUTO_INSTALL_PACKAGES=true` in the environment does the same, but not in a `.env` file. It only installs what is in `liq_lock.json`, and the script does not start if a package cannot be installed.
+- `liquidsoap --auto-install-packages script.liq` installs what is missing, then starts the script. Setting `LIQ_AUTO_INSTALL_PACKAGES=true` in the environment does the same. It only installs what is in `liq_lock.json`, and the script does not start if a package cannot be installed.
 
 Installed packages are read from disk, without using the network.
 
@@ -54,10 +54,11 @@ A branch, as in `github:user/audioscrobbler#branch=main`, changes over time, but
 
 ### Passwords and keys
 
-The programs that install packages use the environment of liquidsoap, so this is where passwords and keys go, and not in `liq_pkg.json`. A [`.env` file](./language.md#environment-variables) next to the script can set them:
+The programs that install packages use the environment of liquidsoap, so this is where passwords and keys go, and not in `liq_pkg.json`. For instance:
 
 ```sh
-GIT_SSH_COMMAND="ssh -i /etc/liquidsoap/deploy_key"
+export GIT_SSH_COMMAND="ssh -i /etc/liquidsoap/deploy_key"
+liquidsoap --install-packages script.liq
 ```
 
 ## `liq_pkg.json`
@@ -211,4 +212,4 @@ Set `max` only when you know that a later version of liquidsoap does not work: i
 
 - **A package can do everything your script can**, such as running programs and reading files. Only use packages from people you trust.
 - With `git:` and `github:`, `liq_lock.json` contains the commit to install. Nobody can change what your script loads, even by moving a tag. This says that the code is the one you installed first, not that it is safe.
-- Installing a package does not run its code. It does use the `.env` next to the script, and contact the servers named by the script and its packages, so do not use `--install-packages` or `--auto-install-packages` with a script you do not trust.
+- Installing a package does not run its code. It does contact the servers named by the script and its packages, so do not use `--install-packages` or `--auto-install-packages` with a script you do not trust.

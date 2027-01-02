@@ -11,7 +11,6 @@
   liquidsoap_tooling
   duppy.stdlib_utils
   fileutils
-  re
   threads.posix
   (select
    runner.ml

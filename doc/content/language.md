@@ -1529,29 +1529,6 @@ so that passwords are not shown in the main script.
 
 To load code published by other people, see [packages](./packages.md).
 
-### Environment variables
-
-Passwords can also be kept out of the script in a `.env` file next to it, or in the current directory when there is no script file:
-
-```sh
-# .env
-RADIO_PASSWORD="secret password"
-```
-
-Its variables are added to the environment when liquidsoap starts:
-
-```liquidsoap
-radio_pass = environment.get("RADIO_PASSWORD")
-```
-
-- A variable that is already in the environment keeps its value.
-- `liquidsoap --no-dotenv script.liq` ignores the file.
-- Values can be quoted with `"` or `'`, and then span several lines. In `"`, write `\"`, `\\` and `\n` for a quote, a backslash and a new line. Variables are not expanded.
-- After a space, `#` starts a comment, unless the value is quoted.
-- Programs started by the script get these variables too.
-- The names of the variables are logged at level 4, and never their values.
-- Do not publish this file.
-
 ### Code comments
 
 Comments can be added to your code in two ways:

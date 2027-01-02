@@ -143,18 +143,6 @@ let warn_unused_packages () =
         Printf.eprintf "%s\n%!" message;
         exit 1
 
-let dotenv = ref true
-
-(* Logged once the script has set the log level. *)
-let load_dot_env () =
-  match if !dotenv then Dot_env.load (Packages.script_dir ()) else [] with
-    | [] -> ()
-    | names ->
-        Lifecycle.before_start ~name:"log .env variables" (fun () ->
-            log#info "Variables set from .env: %s." (String.concat ", " names))
-    | exception Sys_error message ->
-        Printf.eprintf "Warning: .env is ignored: %s\n%!" message
-
 (* Otherwise a name that is not a file is taken for code, and there is nothing
    to install. *)
 let check_install_scripts scripts =
@@ -199,8 +187,6 @@ let eval () =
       | `Stdin | `Expr_or_file _ -> None)
     scripts
   |> Option.iter Packages.set_script;
-  (* Asking for help must not read the directory it is asked from. *)
-  if scripts <> [] then load_dot_env ();
   let t = Sys.time () in
   try
     eval_script script;
@@ -228,7 +214,6 @@ let lang_doc name =
       with Not_found -> Printf.printf "Plugin not found!\n%!")
 
 let add_package ~name src =
-  load_dot_env ();
   Packages.install_mode := `Always;
   (* Loading the package installs the ones it needs. *)
   let load directive = ignore (Runtime.parse directive) in
@@ -244,7 +229,6 @@ let add_package ~name src =
         exit 1
 
 let clear fn =
-  load_dot_env ();
   match fn () with
     | removed ->
         if removed = [] then print_endline "Nothing to remove."
@@ -374,10 +358,6 @@ let options =
        ( ["--clear-cache"],
          Arg.Unit (fun () -> clear (fun () -> Cache.clear `User)),
          "Remove the cached scripts of the user." );
-       ( ["--no-dotenv"],
-         Arg.Clear dotenv,
-         "Do not load the .env file next to the script. Put it before \
-          --add-package." );
        ( ["--cache-stdlib"],
          Arg.Unit (fun () -> with_toplevel (fun () -> ())),
          "Generate the standard library cache." );
@@ -775,7 +755,7 @@ let () =
       match (Tutils.exit_code (), !Configure.restart) with
         | 0, true ->
             log#important "Restarting...";
-            Unix.execve Sys.executable_name Sys.argv (Dot_env.environment ())
+            Unix.execv Sys.executable_name Sys.argv
         | _ ->
             flush_all ();
             Tutils.exit ())
