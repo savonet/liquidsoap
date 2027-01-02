@@ -158,6 +158,7 @@
   - `%mp3` segfault on musl.
   - Wrong Opus pre-skip.
   - Chained Ogg/FLAC streams stopping after their first track.
+  - Chained Ogg streams stopping when the number of channels changes.
   - `coverart` metadata written as a tag: twice in `%flac` files, and in live Ogg streams.
   - A cover over 16 MiB breaking `%flac` files: it is left out.
   - Ogg parameters with no effect, such as `bytes_per_page` on `%flac` or a second audio stream in `%ogg`: they are refused.
