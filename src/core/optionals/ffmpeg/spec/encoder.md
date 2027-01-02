@@ -409,8 +409,8 @@ built at evaluation. By the muxer's name:
 
 | Muxer                        | ID3 setting | Declaration                                                                                                                |
 | ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `mpegts`                     | not `false` | `in_stream`: the writer adds a timed-ID3 data stream (§8.5)                                                                |
-| `mpegts`                     | `false`     | `none`                                                                                                                     |
+| `mpegts`, ISO family         | not `false` | `in_stream`: the writer adds a timed-ID3 data stream (§8.5)                                                                |
+| `mpegts`, ISO family         | `false`     | `none`                                                                                                                     |
 | `adts`, `mp3`, `ac3`, `eac3` | `false`     | refused at evaluation: packed audio requires ID3                                                                           |
 | `adts`, `mp3`, `ac3`, `eac3` | otherwise   | `prepended`: `insert_id3` returns a raw ID3 tag to prepend to the segment (the generic HLS ID3 builder, version default 3) |
 | other                        | `true`      | refused at evaluation: the format carries no HLS ID3 metadata                                                              |
@@ -490,8 +490,10 @@ the bytes of the explicit header write (§5 step 2), which the muxer writes
 before its first media data (fragmented MP4: `ftyp` and `moov`). With the
 default `delay_moov`, kept because copied and primed streams need their
 first packet's parameters in `moov`, the muxer writes `moov` with the first
-fragment: the header then ends at the first `styp`, `sidx` or `moof` box,
-found by scanning the boxes written
+flush, and only it: that flush is followed by a second one, which writes the
+fragment, so that a split point has all earlier media before it. The header
+then ends at the first `styp`, `emsg`, `sidx` or `moof` box, found by scanning
+the boxes written
 ([ffmpeg.md §5](../../../encoder/spec/ffmpeg.md#5-bytes-and-markers) item 1). For a
 format without one (MPEG-TS, ADTS, MP3) it is empty. The HLS output accepts
 only the segment formats of RFC 8216
@@ -522,7 +524,7 @@ interval (§3 step 2); a split request does not make a key frame.
 
 Holding (§8.2 step 3) only delays bytes.
 
-### 8.5 Timed ID3 in mpegts
+### 8.5 Timed ID3
 
 With the `in_stream` ID3 mode (§8.1), stream creation adds a data stream of codec `timed_id3`, time base `1/audio_rate`.
 `insert_id3 ~time m` builds an ID3v2 tag (version
@@ -535,7 +537,16 @@ of any copy group and does not count in the whole-output switch test
 the queue runs after the piece that wrote that packet, in order. Reason: a muxer fixes its shift of
 negative timestamps (codec priming) from the first packet it receives, so
 the media streams must reach it first. It returns none (the tag is in the stream, not
-prepended). `insert_id3` is an operation of the HLS contract, not in-band
+prepended).
+
+The mov muxer writes each packet of that stream as an `emsg` box, at once,
+while the media waits for the next flush: the box precedes the fragment of its
+time. With a delayed `moov` (§8.3), a tag due before it is held, and written
+between `moov` and the first fragment; the queue above then starts once the
+streams exist. Reason: written earlier, the box would come before `ftyp`, in
+the init segment, which players do not read events from.
+
+`insert_id3` is an operation of the HLS contract, not in-band
 metadata ([encoder.md §4](../../../encoder/spec/encoder.md#4-the-segmenting-face)).
 
 ### 8.6 Properties
@@ -607,6 +618,8 @@ What this writer provides to them:
   20 s within one internal frame.
 - An MP4 variant: the init segment is non-empty and the first media
   segment holds the first frame.
+- An audio-only MP4 variant: every segment, the first included, holds the
+  media its playlist announces, within one codec frame.
 - Two MPEG-TS variants, AAC with H.264 with and without B-frames, 1 s
   segments: no timestamp of either first segment is negative or wrapped,
   each holds audio and video, and both start at the same audio and video

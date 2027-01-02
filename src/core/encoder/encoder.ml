@@ -571,9 +571,12 @@ let buffered ?pos ~name ~capabilities ~initial_metadata format =
   }
 
 (* The HLS ID3 transport of a format, for a variant's [id3] field: in the
-   stream for MPEG-TS, before each segment for packed audio (RFC 8216 §3.4),
-   none otherwise. *)
+   stream for MPEG-TS and fragmented MP4, before each segment for packed audio
+   (RFC 8216 §3.4), none otherwise. *)
 let packed_audio = ["adts"; "mp3"; "ac3"; "eac3"]
+
+let in_stream_id3 m =
+  m = "mpegts" || List.mem m Liquidsoap_ffmpeg_formats.Encoder_format.iso_family
 
 let hls_id3_mode ?id3 format =
   let muxer =
@@ -584,8 +587,8 @@ let hls_id3_mode ?id3 format =
   in
   match (muxer, id3) with
     | None, _ -> Error "a format is required"
-    | Some "mpegts", Some false -> Ok `None
-    | Some "mpegts", _ -> Ok `In_stream
+    | Some m, Some false when in_stream_id3 m -> Ok `None
+    | Some m, _ when in_stream_id3 m -> Ok `In_stream
     | Some m, Some false when List.mem m packed_audio ->
         Error "packed audio requires ID3 (RFC 8216 §3.4)"
     | Some m, _ when List.mem m packed_audio -> Ok `Prepended

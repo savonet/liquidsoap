@@ -442,6 +442,11 @@ object
 
   method private frame_end : Frame.t -> segment_end
 
+  (** Called from [generate_frame] to state where the data it returns ends, when
+      the source knows it from what it read. [None], the default for each
+      generation, leaves it to [frame_end]. *)
+  method private state_segment_end : segment_end option -> unit
+
   (** This method requests a specific field of the frame that can be mutated. It
       is used by a consumer of the source that will modify the source's data
       (e.g. [amplify]). The source will do its best to minimize data copy

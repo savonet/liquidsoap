@@ -84,6 +84,11 @@ Reason: other outputs in the child clock learn that the child ended only on a
 tick where it is down, and a child that ends its track exactly at a frame
 edge is down right after the tick that read its last sample.
 
+An operator that delivers what it takes and finds the intake empty ends its
+empty segment as the child ended the one it just read: a child that finds the
+end of its track by producing nothing states `track end`, and the operator
+relays it ([source-contract.md §1b](source-contract.md#1b-delivery)).
+
 ## 5. Lifetime
 
 - When the operator is woken: the child clock is registered with the

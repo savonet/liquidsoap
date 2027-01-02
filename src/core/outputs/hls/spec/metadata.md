@@ -30,7 +30,7 @@ version ([encoder-contract.md §3](encoder-contract.md#3-id3-mode)):
 
 - **none**: no ID3;
 - **in-stream**: the encoder carries tags inside its container, at a media
-  time (MPEG-TS timed ID3);
+  time (MPEG-TS timed ID3, fragmented MP4 `emsg` boxes);
 - **prepended**: a tag is written at the start of every segment (packed
   audio, RFC 8216 §3.4).
 
@@ -47,6 +47,12 @@ sees the current track. Reason: in-stream tag times MUST strictly increase.
 A cut can land at a split point before the last tag's time, and a replay
 there would label earlier media with the new track, and a muxer drops a tag
 whose time goes back.
+
+On `Restarting {time}` with sent `m` and `replay_id3` true, `insert_id3` is
+called at once with `time` and `m`, under the same condition; the segment that
+`Restart` opens then needs no other tag. Reason: an fMP4 encoder gives
+`Restart` once the new init segment is complete, when the first fragment may
+already be written.
 
 **Prepended.** When a segment opens, `insert_id3` is called with the
 segment's start and:

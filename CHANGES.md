@@ -44,6 +44,7 @@
 - Package repositories for Debian, Ubuntu, Fedora and Alpine, at https://repo.liquidsoap.info. See [installing](doc/content/install.md#package-repositories) ([#5419](https://github.com/savonet/liquidsoap/pull/5419), [#5473](https://github.com/savonet/liquidsoap/pull/5473)).
   - `apt`, `dnf` and `apk` install liquidsoap and keep it up to date, with one channel per release.
   - Fedora packages are new.
+- HLS: track metadata in fragmented MP4 segments, as ID3 in `emsg` boxes ([#5840](https://github.com/savonet/liquidsoap/issues/5840)).
 - JACK I/O uses native OCaml bindings; `bjack` is no longer needed ([#5028](https://github.com/savonet/liquidsoap/pull/5028)).
 - `output.harbor` encoder mode: one encoder per listener ([#5003](https://github.com/savonet/liquidsoap/pull/5003)).
 - `cross.plan` and `cross.apply`: the fade placement of `cross`, reusable in custom transitions ([#5656](https://github.com/savonet/liquidsoap/pull/5656)).

@@ -196,7 +196,7 @@ class eat ~track_sensitive ~at_beginning ~start_blank ~max_blank ~min_noise
       let frame = ref self#empty_frame in
       while self#child_is_ready && (!first || stripping) do
         first := false;
-        frame := self#child_get_frame ();
+        frame := self#deliver_child_frame;
         let frame = !frame in
         if track_sensitive () && Frame.track_marks frame <> [] then (
           stripping <- false;
