@@ -1,0 +1,22 @@
+== add
+Installing package git:file://WORK/up#branch=main...
+Installed in WORK/cache/packages/ID
+%package "up"
+exit: 0
+== add again
+Installing package git:file://WORK/up#branch=main...
+At line 1:
+
+Error 3: Package up needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
+exit: 1
+== run
+hello v1
+No output defined, nothing to do.
+exit: 1
+== first package
+Installing package git:file://WORK/up#branch=main...
+At line 1:
+
+Error 3: Package up needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
+exit: 1
+output.log

@@ -1,5 +1,6 @@
 == add
 Installing package github:user/repository#tag=v1...
+Installed in WORK/cache/packages/ID
 %package "hello"
 exit: 0
 == run

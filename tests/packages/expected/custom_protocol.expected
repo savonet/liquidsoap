@@ -5,8 +5,8 @@ some $(touch pwned) address
 No output defined, nothing to do.
 exit: 1
 bin
+cache
 here
-liq_packages
 output.log
 script.liq
 == our command replaced

@@ -11,7 +11,12 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 
 export LC_ALL=C
-unset LIQ_AUTO_INSTALL_PACKAGES LIQ_PACKAGES_DIR
+unset LIQ_AUTO_INSTALL_PACKAGES
+# From a git hook, these designate the repository of liquidsoap.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+export LIQ_CACHE_USER_DIR="$work/cache"
+store="$work/cache/packages"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
@@ -40,7 +45,7 @@ normalize() {
     -e "s#$work#WORK#g" \
     -e 's/[0-9a-f]{40,64}/COMMIT/g' \
     -e 's/This is liquidsoap [^ ]+\. /This is liquidsoap VERSION. /' \
-    -e 's#\.store/[^/]+/#.store/ID/#g' \
+    -e 's#/packages/[a-z]+_[^/ ]*-[0-9a-f]{32}#/packages/ID#g' \
     -e 's/, char 0-[0-9]+:$/:/'
 }
 
@@ -54,10 +59,7 @@ run() {
   echo "exit: $status"
 }
 
-# The links to packages, and how many are stored: anything that a failed install
-# left behind counts.
+# How many packages are stored: anything that a failed install left behind counts.
 installed() {
-  echo "-- stored: $(find liq_packages/.store -mindepth 1 -maxdepth 1 2> /dev/null | wc -l | tr -d ' ')"
-  find liq_packages -type l ! -name package 2> /dev/null |
-    sed -E 's#.store/.*/packages/#.store/*/packages/#' | sort
+  echo "-- stored: $(find "$store" -mindepth 1 -maxdepth 1 2> /dev/null | wc -l | tr -d ' ')"
 }

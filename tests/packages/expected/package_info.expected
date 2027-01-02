@@ -1,6 +1,7 @@
 == title and description
 Installing package file:WORK/package...
 Hello - 1.2 - Says [31m hello
+Installed in WORK/cache/packages/ID
 %package "file:WORK/package"
 exit: 0
 == min, this version
@@ -65,10 +66,10 @@ Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION.
 exit: 1
 == nested, not skipped
 Installing package file:WORK/outer...
-At liq_packages/.store/ID/package/main.liq, line 1:
+At WORK/cache/packages/ID/main.liq, line 1:
 %package "hello"
 
-Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. It is needed by ./liq_packages/.store/ID/package/liq_pkg.json.
+Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. It is needed by WORK/cache/packages/ID/liq_pkg.json.
 exit: 1
 == nested, skipped
 loaded
@@ -84,17 +85,17 @@ exit: 1
 At script.liq, line 1:
 %package "file:WORK/package"
 
-Error 3: ./liq_packages/.store/ID/package/liq_pkg.json: "min" must be a version such as "2.5" or "2.5.0", not "latest".
+Error 3: WORK/cache/packages/ID/liq_pkg.json: "min" must be a version such as "2.5" or "2.5.0", not "latest".
 exit: 1
 == not a string
 At script.liq, line 1:
 %package "file:WORK/package"
 
-Error 3: ./liq_packages/.store/ID/package/liq_pkg.json: "title" must be a string.
+Error 3: WORK/cache/packages/ID/liq_pkg.json: "title" must be a string.
 exit: 1
 == not json
 At script.liq, line 1:
 %package "file:WORK/package"
 
-Error 3: ./liq_packages/.store/ID/package/liq_pkg.json: this is not valid JSON.
+Error 3: WORK/cache/packages/ID/liq_pkg.json: this is not valid JSON.
 exit: 1

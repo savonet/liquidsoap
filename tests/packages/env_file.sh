@@ -3,7 +3,7 @@
 
 . ./helpers.sh
 
-names="PLAIN DOUBLE SINGLE EXPORTED COMMENTED EMPTY UNEXPANDED SHELL_WINS TWICE"
+names="PLAIN DOUBLE SINGLE EXPORTED COMMENTED EMPTY UNEXPANDED SHELL_WINS TWICE ESCAPED LINES ONLY_COMMENT HASH UNTERMINATED"
 mkdir scripts
 cat > scripts/.env << 'S'
 # A comment=ignored
@@ -18,6 +18,12 @@ UNEXPANDED=$HOME
 SHELL_WINS=file
 TWICE=first
 TWICE=second
+ESCAPED="a\"b\\c\nd"
+LINES="line1
+NOT_A_VARIABLE=line2"
+ONLY_COMMENT= # comment
+HASH=#secret
+UNTERMINATED="open
 S
 export SHELL_WINS=shell
 for name in $names; do
@@ -55,13 +61,34 @@ echo '%package "env:outer"' > scripts/script.liq
 run "install" --install-packages scripts/script.liq
 run "run" scripts/script.liq
 
-rm -rf scripts/liq_packages
+rm -rf "$store"
 echo 'LIQ_AUTO_INSTALL_PACKAGES=true' >> scripts/.env
 run "auto-install from the file" scripts/script.liq
 
 cd scripts || exit 1
 run "add" --add-package env:added
 run "add without the file" --no-dotenv --add-package env:bare
-grep -h bare liq_packages/.store/*/package/main.liq
+grep -h bare "$store"/*/main.liq
 echo '%package "env:added"' > script.liq
 run "run" script.liq
+
+cd ..
+mkdir directory
+mkdir directory/.env
+echo 'print("started")' > directory/script.liq
+run "directory" directory/script.liq
+
+mkdir restart
+echo VALUE=old > restart/.env
+cat > restart/script.liq << 'S'
+value = environment.get("VALUE")
+file.write(data="#{value}\n", append=true, "restart/values")
+if value == "old" then
+  file.write(data="VALUE=new", "restart/.env")
+  output.dummy(blank())
+  thread.run(delay=0.1, restart)
+end
+S
+liquidsoap --no-cache restart/script.liq > /dev/null 2>&1 < /dev/null || true
+echo "-- restart"
+cat restart/values

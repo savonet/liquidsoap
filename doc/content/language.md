@@ -1546,7 +1546,8 @@ radio_pass = environment.get("RADIO_PASSWORD")
 
 - A variable that is already in the environment keeps its value.
 - `liquidsoap --no-dotenv script.liq` ignores the file.
-- Values can be quoted with `"` or `'`. Variables in them are not expanded.
+- Values can be quoted with `"` or `'`, and then span several lines. In `"`, write `\"`, `\\` and `\n` for a quote, a backslash and a new line. Variables are not expanded.
+- After a space, `#` starts a comment, unless the value is quoted.
 - Programs started by the script get these variables too.
 - The names of the variables are logged at level 4, and never their values.
 - Do not publish this file.

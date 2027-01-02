@@ -1,0 +1,13 @@
+== add
+Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
+%package "up"
+exit: 0
+still a link
+{
+  "title": "😀 radio",
+  "packages": {
+    "up": "git:file://WORK/up#tag=v1"
+  }
+}
+config/real.json

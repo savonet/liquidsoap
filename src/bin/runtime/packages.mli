@@ -8,15 +8,9 @@
     fills the empty directory with the package, [main.liq] included, and prints
     the address that always gives this content: the package is pinned.
 
-    Each package is stored once, by pinned address, and has its own names: those
-    of its [liq_pkg.json]. Links only help people find their way.
-
-    {v
-    liq_packages/foo -> .store/FOO/package
-    liq_packages/.store/FOO/package
-    liq_packages/.store/FOO/packages/bar -> ../../BAR/package
-    liq_packages/.store/BAR/package
-    v}
+    Each package is stored once by pinned address, in [packages/ID] of the user
+    or system directory of {!Cache}. Several versions of a package are there
+    side by side. Each package has its own names: those of its [liq_pkg.json].
 
     The lock file next to the script covers nested packages too. *)
 
@@ -28,19 +22,22 @@
     - [`Always]: fetch it, and write the lock file. *)
 val install_mode : [ `Never | `Locked | `Always ] ref
 
-(** Packages and the files that go with them are next to this script, or in the
-    current directory without a script. [$LIQ_PACKAGES_DIR] only moves the
-    packages. *)
+(** [liq_pkg.json] and [liq_lock.json] are next to this script, or in the
+    current directory without a script. *)
 val set_script : string -> unit
 
 (** Where these files are. *)
 val script_dir : unit -> string
 
-(** Fetch a package even if it is already locked, lock it and print what it is
-    on the standard error. With a name, it is also declared in [liq_pkg.json].
-    Returns the [%package] line for it. Raises [Failure] with a message for the
-    user. *)
-val add : ?name:string -> string -> string
+(** Fetch a package even if it is already installed, lock it and print what it
+    is on the standard error. With a name, it is also declared in
+    [liq_pkg.json]. [load] is given the [%package] line for it, which is then
+    returned. If it raises, both files are put back as they were. Raises
+    [Failure] with a message for the user. *)
+val add : ?name:string -> load:(string -> unit) -> string -> string
+
+(** Remove the packages of the user, and return their directories. *)
+val clear : unit -> string list
 
 (** Names in the [liq_pkg.json] next to the script that it has not loaded. *)
 val unused : unit -> string list

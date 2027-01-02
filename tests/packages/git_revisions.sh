@@ -18,7 +18,7 @@ try() {
   echo "{\"packages\": {\"up\": \"git:file://$work/up$1\"}}" > liq_pkg.json
   printf '%%package "up"\nhello()\n' > script.liq
   liquidsoap --install-packages script.liq 2>&1 | normalize |
-    grep -v '^fatal\|^$\|^At \|^%package' || true
+    grep -vE '^(fatal.*|At .*|%package.*|)$' || true
   liquidsoap --no-cache script.liq 2>&1 | grep '^the ' || true
 }
 

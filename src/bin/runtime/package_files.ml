@@ -14,15 +14,44 @@ let read path =
       | exception _ -> invalid ~path "this is not valid JSON.")
 
 (* Renamed into place, so that a script starting meanwhile never reads half a
-   file. *)
-let write path fields =
-  let temporary = Printf.sprintf "%s.%d" path (Unix.getpid ()) in
+   file. The file can be a link, and keeps its permissions. *)
+let write_string path content =
   try
+    let path = if Sys.file_exists path then Unix.realpath path else path in
+    let temporary = Printf.sprintf "%s.%d" path (Unix.getpid ()) in
     Out_channel.with_open_bin temporary (fun oc ->
-        Out_channel.output_string oc
-          (Json.to_string ~compact:false (`Assoc fields) ^ "\n"));
+        Out_channel.output_string oc content);
+    if Sys.file_exists path then
+      Unix.chmod temporary (Unix.stat path).Unix.st_perm;
     Sys.rename temporary path
-  with Sys_error message -> failwith message
+  with
+    | Sys_error message -> failwith message
+    | Unix.Unix_error (error, _, _) ->
+        Printf.ksprintf failwith "%s: %s" path (Unix.error_message error)
+
+let write path fields =
+  write_string path (Json.to_string ~compact:false (`Assoc fields) ^ "\n")
+
+let restore_on_failure paths fn =
+  let contents =
+    List.map
+      (fun path ->
+        ( path,
+          if Sys.file_exists path then
+            Some (In_channel.with_open_bin path In_channel.input_all)
+          else None ))
+      paths
+  in
+  let restore (path, content) =
+    match content with
+      | Some content -> write_string path content
+      | None -> if Sys.file_exists path then Sys.remove path
+  in
+  try fn ()
+  with exn ->
+    let bt = Printexc.get_raw_backtrace () in
+    List.iter restore contents;
+    Printexc.raise_with_backtrace exn bt
 
 let object_field ~path fields name =
   match List.assoc_opt name fields with

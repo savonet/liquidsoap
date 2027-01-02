@@ -1,4 +1,24 @@
 (rule
+ (target add_failure.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:add_failure.sh}))))
+
+(rule
+ (aliases test_packages_add_failure citest)
+ (package liquidsoap)
+ (action
+  (diff expected/add_failure.expected add_failure.actual)))
+
+(rule
  (target custom_protocol.actual)
  (deps
   helpers.sh
@@ -161,6 +181,26 @@
   (diff expected/github_protocol.expected github_protocol.actual)))
 
 (rule
+ (target linked_files.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:linked_files.sh}))))
+
+(rule
+ (aliases test_packages_linked_files citest)
+ (package liquidsoap)
+ (action
+  (diff expected/linked_files.expected linked_files.actual)))
+
+(rule
  (target loop.actual)
  (deps
   helpers.sh
@@ -259,3 +299,23 @@
  (package liquidsoap)
  (action
   (diff expected/refusals.expected refusals.actual)))
+
+(rule
+ (target stores.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:stores.sh}))))
+
+(rule
+ (aliases test_packages_stores citest)
+ (package liquidsoap)
+ (action
+  (diff expected/stores.expected stores.actual)))

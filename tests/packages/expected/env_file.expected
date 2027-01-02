@@ -8,6 +8,13 @@ EMPTY=[]
 UNEXPANDED=[$HOME]
 SHELL_WINS=[shell]
 TWICE=[first]
+ESCAPED=[a"b\c
+d]
+LINES=[line1
+NOT_A_VARIABLE=line2]
+ONLY_COMMENT=[]
+HASH=[#secret]
+UNTERMINATED=["open]
 process: plain value
 
 No output defined, nothing to do.
@@ -22,6 +29,11 @@ EMPTY=[unset]
 UNEXPANDED=[unset]
 SHELL_WINS=[shell]
 TWICE=[unset]
+ESCAPED=[unset]
+LINES=[unset]
+ONLY_COMMENT=[unset]
+HASH=[unset]
+UNTERMINATED=[unset]
 process:
 
 No output defined, nothing to do.
@@ -36,12 +48,17 @@ EMPTY=[unset]
 UNEXPANDED=[unset]
 SHELL_WINS=[shell]
 TWICE=[unset]
+ESCAPED=[unset]
+LINES=[unset]
+ONLY_COMMENT=[unset]
+HASH=[unset]
+UNTERMINATED=[unset]
 process:
 
 No output defined, nothing to do.
 exit: 1
 -- log
-[main:4] Variables set from .env: PLAIN, DOUBLE, SINGLE, EXPORTED, COMMENTED, EMPTY, UNEXPANDED, TWICE.
+[main:4] Variables set from .env: PLAIN, DOUBLE, SINGLE, EXPORTED, COMMENTED, EMPTY, UNEXPANDED, TWICE, ESCAPED, LINES, ONLY_COMMENT, HASH, UNTERMINATED.
 0
 == install
 Installing package env:outer...
@@ -61,10 +78,12 @@ No output defined, nothing to do.
 exit: 1
 == add
 Installing package env:added...
+Installed in WORK/cache/packages/ID
 %package "env:added"
 exit: 0
 == add without the file
 Installing package env:bare...
+Installed in WORK/cache/packages/ID
 %package "env:bare"
 exit: 0
 print('bare installed with [unset] [unset]')
@@ -73,3 +92,10 @@ added installed with [plain value] [unset]
 nested installed with [plain value] [unset]
 No output defined, nothing to do.
 exit: 1
+== directory
+started
+No output defined, nothing to do.
+exit: 1
+-- restart
+old
+new

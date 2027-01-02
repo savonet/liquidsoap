@@ -1,11 +1,13 @@
 == add a
 Installing package git:file://WORK/a#tag=v1...
 Installing package git:file://WORK/foo#tag=v1...
+Installed in WORK/cache/packages/ID
 %package "a"
 exit: 0
 == add b
 Installing package git:file://WORK/b#tag=v1...
 Installing package git:file://WORK/foo#tag=v2...
+Installed in WORK/cache/packages/ID
 %package "b"
 exit: 0
 == run
@@ -14,10 +16,6 @@ foo v2
 No output defined, nothing to do.
 exit: 1
 -- stored: 4
-liq_packages/.store/*/packages/foo
-liq_packages/.store/*/packages/foo
-liq_packages/a
-liq_packages/b
 {
   "packages": {
     "git:file://WORK/a#tag=v1": "git:file://WORK/a#commit=COMMIT",
@@ -26,9 +24,6 @@ liq_packages/b
     "git:file://WORK/foo#tag=v2": "git:file://WORK/foo#commit=COMMIT"
   }
 }
--- through the links
-def hello() = print("foo v1") end
-def hello() = print("foo v2") end
 == name of a nested package
 At script.liq, line 2:
 %package "foo"
@@ -40,14 +35,9 @@ Installing package git:file://WORK/foo#tag=v1...
 Installing package git:file://WORK/a#tag=v1...
 exit: 0
 -- stored: 2
-liq_packages/.store/*/packages/foo
-liq_packages/a
-liq_packages/foo
 == together
 foo v1
 foo v1
 foo v1
 foo v1
 -- stored: 2
-liq_packages/.store/*/packages/foo
-liq_packages/a

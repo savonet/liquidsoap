@@ -632,6 +632,20 @@
   (run %{run_test} json.liq liquidsoap json.liq)))
 
 (rule
+ (alias test_json_surrogates)
+ (package liquidsoap)
+ (deps
+  json_surrogates.liq
+  ../../src/bin/liquidsoap.exe
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  crontab_test_cases.json
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} json_surrogates.liq liquidsoap json_surrogates.liq)))
+
+(rule
  (alias test_list)
  (package liquidsoap)
  (deps
@@ -1282,6 +1296,7 @@
   (alias test_implicit_float_casting)
   (alias test_interactive)
   (alias test_json)
+  (alias test_json_surrogates)
   (alias test_list)
   (alias test_log_secrets)
   (alias test_loop)

@@ -1,5 +1,6 @@
 == add
 Installing package file:WORK/package...
+Installed in WORK/cache/packages/ID
 %package "file:WORK/package"
 exit: 0
 == run

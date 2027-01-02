@@ -8,8 +8,6 @@ A package is a directory of liquidsoap scripts that somebody else maintains. Onc
 # What the package defines can be used from here.
 ```
 
-Packages are not supported on Windows.
-
 ## Using a package
 
 Run this next to your script, with the name that you want to use and the address of the package:
@@ -22,9 +20,8 @@ It installs the package and prints the line to add to your script. It also write
 
 - `liq_pkg.json`, which says where each package comes from. You can edit it.
 - `liq_lock.json`, which keeps the exact version of every package that is used. Do not edit it.
-- `liq_packages`, which contains the packages. You can remove it and install again.
 
-Keep the first two files with your script, in version control for instance.
+Keep both files with your script, in version control for instance.
 
 Without a name, `--add-package` leaves `liq_pkg.json` alone and the script uses the address: `%package "github:user/audioscrobbler#tag=v1.0.0"`.
 
@@ -37,11 +34,21 @@ Liquidsoap does not download anything unless you ask for it: a script does not l
 
 Installed packages are read from disk, without using the network.
 
-`liq_packages` is next to the script. Set `LIQ_PACKAGES_DIR` to use another directory, for instance when liquidsoap runs as a user who cannot write there.
+### Where packages are stored
+
+Packages are in the `packages` directory of the [user and system caches](./script_lifecycle.md#cache-locations), by default `~/.cache/liquidsoap/packages` and `/var/cache/liquidsoap/packages`. They are looked for in both, and installed in the first one. All the scripts share them, and several versions of a package can be there side by side.
+
+When liquidsoap runs as another user, a service for instance, install the packages where this user finds them:
+
+```
+LIQ_CACHE_USER_DIR=/var/cache/liquidsoap liquidsoap --install-packages script.liq
+```
+
+`liquidsoap --clear-packages` removes the packages of the user, including the versions that no script uses any more. Run `--install-packages` for each script afterwards: it installs the versions of its `liq_lock.json`.
 
 ### Changing the version
 
-Run `--add-package` again with the new address, or change it in `liq_pkg.json` and run `--install-packages`.
+Run `--add-package` again with the new address, or change it in `liq_pkg.json` and run `liquidsoap --install-packages script.liq`.
 
 A branch, as in `github:user/audioscrobbler#branch=main`, changes over time, but `liq_lock.json` keeps the version that you installed. Run `--add-package` again to get the latest one.
 
@@ -117,11 +124,11 @@ The `git` program must be installed. Private repositories work when it can alrea
 file:/absolute/path/to/directory
 ```
 
-The directory is linked, so your changes to it are used the next time the script starts. This is useful to work on a package. To load a file relative to your script, use `%include`.
+The directory is linked, so your changes to it are used the next time the script starts. On Windows it is copied: run `--add-package` again after a change. This is useful to work on a package. To load a file relative to your script, use `%include`.
 
 ### Your own
 
-Protocol `foo` is a program named `liquidsoap-package-foo`, found in the `PATH`. It is called with two arguments, the address and an empty directory. It must put the package in the directory and print the address. Here is one for Amazon S3:
+Protocol `foo` is a program named `liquidsoap-package-foo`, found in the `PATH`, or `liquidsoap-package-foo.exe` on Windows. It is called with two arguments, the address and an empty directory. It must put the package in the directory and print the address. Here is one for Amazon S3:
 
 ```sh
 #!/bin/sh

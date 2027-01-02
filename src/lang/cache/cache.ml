@@ -60,6 +60,22 @@ let rec recmkdir ~dirtype dir =
     recmkdir ~dirtype (Filename.dirname dir);
     Sys.mkdir dir perms)
 
+let location = function
+  | `User -> ( try default_user_dir () with Not_found -> None)
+  | `System -> default_system_dir ()
+
+let clear dirtype =
+  match location dirtype with
+    | Some dir when Sys.file_exists dir ->
+        let files =
+          Sys.readdir dir |> Array.to_list
+          |> List.filter (String.ends_with ~suffix:".liq-cache")
+          |> List.map (Filename.concat dir)
+        in
+        List.iter Sys.remove files;
+        files
+    | _ -> []
+
 let dir dirtype =
   if enabled () then (
     match

@@ -42,10 +42,16 @@ let script_dir () =
     | Some script -> Filename.dirname script
     | None -> Filename.current_dir_name
 
-let packages_dir () =
-  match Sys.getenv_opt "LIQ_PACKAGES_DIR" with
-    | Some dir when dir <> "" -> dir
-    | _ -> Filename.concat (script_dir ()) "liq_packages"
+(* Where packages are looked for. They are installed in the first one. *)
+let stores () =
+  List.filter_map Cache.location [`User; `System]
+  |> List.map (fun dir -> Filename.concat dir "packages")
+
+let user_store () =
+  match Cache.location `User with
+    | Some dir -> Filename.concat dir "packages"
+    | None ->
+        failwith "No directory to install packages in. Set LIQ_CACHE_USER_DIR."
 
 (* The hash tells addresses apart, the rest is there for people to read. *)
 let directory_name address =
@@ -59,15 +65,18 @@ let directory_name address =
   let readable = String.sub readable 0 (min 80 (String.length readable)) in
   Printf.sprintf "%s-%s" readable Digest.BLAKE128.(to_hex (string address))
 
-let store_dir () = Filename.concat (packages_dir ()) ".store"
-
-(* Identifies a pinned package in the store. *)
+(* Identifies a pinned package in a store. *)
 let store_id { protocol; address } = protocol ^ "_" ^ directory_name address
+let main_script dir = Filename.concat dir "main.liq"
+
+let installed_dir id =
+  List.map (fun store -> Filename.concat store id) (stores ())
+  |> List.find_opt (fun dir -> Sys.file_exists (main_script dir))
 
 let package_dir id =
-  List.fold_left Filename.concat (store_dir ()) [id; "package"]
-
-let main_script dir = Filename.concat dir "main.liq"
+  match installed_dir id with
+    | Some dir -> dir
+    | None -> Filename.concat (user_store ()) id
 
 let is_executable filename =
   try
@@ -78,14 +87,17 @@ let is_executable filename =
 (* Relative entries of the path are skipped: a command must not come from
    whichever directory liquidsoap is started in. *)
 let find_command protocol =
-  let name = "liquidsoap-package-" ^ protocol in
+  let name =
+    "liquidsoap-package-" ^ protocol ^ if Sys.win32 then ".exe" else ""
+  in
+  let binary_dir = Filename.dirname Sys.executable_name in
   let path =
     Option.value ~default:"" (Sys.getenv_opt "PATH")
-    |> String.split_on_char ':'
+    |> String.split_on_char (if Sys.win32 then ';' else ':')
     |> List.filter (fun dir -> dir <> "" && not (Filename.is_relative dir))
   in
   match
-    path @ [Filename.dirname Sys.executable_name]
+    path @ [binary_dir; Filename.concat binary_dir "bin"]
     |> List.map (fun dir -> Filename.concat dir name)
     |> List.find_opt is_executable
   with
@@ -106,10 +118,10 @@ let rec remove path =
     | _ -> Unix.unlink path
     | exception Unix.Unix_error (Unix.ENOENT, _, _) -> ()
 
-let rec make_directory dir =
+let rec make_directory ~perms dir =
   if not (Sys.file_exists dir) then (
-    make_directory (Filename.dirname dir);
-    try Unix.mkdir dir 0o755 with Unix.Unix_error (Unix.EEXIST, _, _) -> ())
+    make_directory ~perms (Filename.dirname dir);
+    try Unix.mkdir dir perms with Unix.Unix_error (Unix.EEXIST, _, _) -> ())
 
 (* Returns the pinned package, as printed by the command. *)
 let run_command ~dir { protocol; address } =
@@ -141,22 +153,28 @@ let run_command ~dir { protocol; address } =
 
 (* The package only gets its final name once complete, so that an interrupted
    install is never mistaken for a package. *)
-let move_into_place ~id dir =
-  if not (Sys.file_exists (main_script (package_dir id))) then (
-    try Unix.rename dir (Filename.concat (store_dir ()) id)
-    with
-    | Unix.Unix_error _ when Sys.file_exists (main_script (package_dir id)) ->
+let move_into_place ~replace ~old ~store ~id dir =
+  let installed = Filename.concat store id in
+  let is_installed () = Sys.file_exists (main_script installed) in
+  if replace then (
+    try Unix.rename installed old
+    with Unix.Unix_error (Unix.ENOENT, _, _) -> ());
+  if not (is_installed ()) then (
+    try Unix.rename dir installed
+    with Unix.Unix_error _ when is_installed () ->
       (* Another liquidsoap has just installed it. *)
       ())
 
-(* [accept] sees the pinned package before anything is installed. *)
-let fetch ~accept package =
+(* [accept] sees the pinned package before anything is installed. [replace] is
+   for the protocols whose addresses can change content. *)
+let fetch ?(replace = false) ~accept package =
   Printf.eprintf "Installing package %s...\n%!" (to_string package);
+  let store = user_store () in
   try
-    make_directory (store_dir ());
-    let temporary =
-      Filename.temp_dir ~temp_dir:(store_dir ()) ~perms:0o755 ".install-" ""
-    in
+    make_directory ~perms:!Cache.user_dir_perms (Filename.dirname store);
+    (* Another user can run the script. *)
+    make_directory ~perms:0o755 store;
+    let temporary = Filename.temp_dir ~temp_dir:store ".install-" "" in
     Fun.protect
       ~finally:(fun () -> try remove temporary with _ -> ())
       (fun () ->
@@ -167,16 +185,17 @@ let fetch ~accept package =
         if not (Sys.file_exists (main_script dir)) then
           Printf.ksprintf failwith "Package %s has no main.liq."
             (to_string package);
-        move_into_place ~id:(store_id pinned) temporary;
+        move_into_place ~replace
+          ~old:(Filename.concat temporary "old")
+          ~store ~id:(store_id pinned) dir;
         pinned)
   with (Unix.Unix_error _ | Sys_error _) as exn ->
     Printf.ksprintf failwith
-      "Could not install package %s in %s: %s. Set LIQ_PACKAGES_DIR to install \
-       packages in another directory."
-      (to_string package) (packages_dir ()) (Printexc.to_string exn)
+      "Could not install package %s in %s: %s. Set LIQ_CACHE_USER_DIR to use \
+       another directory."
+      (to_string package) store (Printexc.to_string exn)
 
-let is_installed package =
-  Sys.file_exists (main_script (package_dir (store_id package)))
+let is_installed package = installed_dir (store_id package) <> None
 
 let lock package pinned =
   Lock.add ~dir:(script_dir ()) (to_string package) (to_string pinned)
@@ -225,47 +244,24 @@ type owner = [ `Script | `Package of string ]
 
 (* Without a file, code comes from the command line. *)
 let owner_of_file file : owner =
-  let store = FilePath.reduce (store_dir ()) ^ Filename.dir_sep in
   let file = if file = "" then file else FilePath.reduce file in
-  if String.starts_with ~prefix:store file then (
-    let start = String.length store in
-    `Package
-      (String.sub file start
-         (String.index_from file start Filename.dir_sep.[0] - start)))
-  else `Script
+  let id_in store =
+    let store = FilePath.reduce store ^ Filename.dir_sep in
+    if String.starts_with ~prefix:store file then (
+      let start = String.length store in
+      Option.map
+        (fun stop -> String.sub file start (stop - start))
+        (String.index_from_opt file start Filename.dir_sep.[0]))
+    else None
+  in
+  match List.find_map id_in (stores ()) with
+    | Some id -> `Package id
+    | None -> `Script
 
 let owner_dir = function
   | `Script -> script_dir ()
   | `Package id -> package_dir id
 
-(* [liq_packages/NAME], or [packages/NAME] beside a package of the store. *)
-let link ~owner ~name pinned =
-  let dir, store =
-    match owner with
-      | `Script -> (packages_dir (), ".store")
-      | `Package id ->
-          ( List.fold_left Filename.concat (store_dir ()) [id; "packages"],
-            Filename.(concat parent_dir_name parent_dir_name) )
-  in
-  let target =
-    List.fold_left Filename.concat store [store_id pinned; "package"]
-  in
-  let path = Filename.concat dir name in
-  let is_up_to_date =
-    try Unix.readlink path = target with Unix.Unix_error _ -> false
-  in
-  if not is_up_to_date then (
-    let temporary = Printf.sprintf "%s.%d" path (Unix.getpid ()) in
-    try
-      make_directory dir;
-      Unix.symlink target temporary;
-      Unix.rename temporary path
-    with Unix.Unix_error (error, _, _) ->
-      (try Unix.unlink temporary with Unix.Unix_error _ -> ());
-      Printf.ksprintf failwith "Could not link %s: %s." path
-        (Unix.error_message error))
-
-(* Names are also names of links. *)
 let check_name name =
   let is_valid = function
     | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '-' | '.' -> true
@@ -335,27 +331,57 @@ let check_loop ~owner ~name pinned =
 let used = ref []
 
 let package_script ~file name =
-  if Sys.win32 then failwith "Packages are not supported on Windows.";
   let owner = owner_of_file file in
   let { Info.src; skip_compatibility_check } = find ~owner name in
   let pinned = install (parse src) in
-  if name <> src then (
-    if owner = `Script then used := name :: !used;
-    if current_install_mode () <> `Never then link ~owner ~name pinned);
+  if owner = `Script && name <> src then used := name :: !used;
   check_loop ~owner ~name pinned;
   if not skip_compatibility_check then check_compatibility ~owner ~name pinned;
   main_script (package_dir (store_id pinned))
 
-let add ?name src =
-  if Sys.win32 then failwith "Packages are not supported on Windows.";
+let add ?name ~load src =
   Option.iter check_name name;
   let package = parse src in
-  let pinned = fetch ~accept:ignore package in
-  lock package pinned;
-  Option.iter (fun name -> Info.declare ~dir:(script_dir ()) ~name src) name;
-  Option.iter (Printf.eprintf "%s\n%!")
-    (Info.summary (Info.load (package_dir (store_id pinned))));
-  Printf.sprintf "%%package \"%s\"" (Option.value ~default:src name)
+  let dir = script_dir () in
+  let directive =
+    Printf.sprintf "%%package \"%s\"" (Option.value ~default:src name)
+  in
+  restore_on_failure
+    [Info.path dir; Lock.path dir]
+    (fun () ->
+      let pinned = fetch ~replace:true ~accept:ignore package in
+      let package_dir = package_dir (store_id pinned) in
+      lock package pinned;
+      Option.iter (fun name -> Info.declare ~dir ~name src) name;
+      Option.iter (Printf.eprintf "%s\n%!")
+        (Info.summary (Info.load package_dir));
+      load directive;
+      Printf.eprintf "Installed in %s\n%!" package_dir);
+  directive
+
+(* Only what looks like a package is removed: the directory is the user's. *)
+let clear () =
+  let store = user_store () in
+  let is_hash =
+    String.for_all (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false)
+  in
+  let is_package name =
+    String.starts_with ~prefix:".install-" name
+    ||
+      match String.rindex_opt name '-' with
+      | Some n ->
+          let hash = String.sub name (n + 1) (String.length name - n - 1) in
+          String.length hash = 32 && is_hash hash
+      | None -> false
+  in
+  if not (Sys.file_exists store) then []
+  else (
+    let packages =
+      Sys.readdir store |> Array.to_list |> List.filter is_package
+      |> List.map (Filename.concat store)
+    in
+    List.iter remove packages;
+    packages)
 
 let unused () =
   Info.packages (Info.load (script_dir ()))

@@ -1,5 +1,6 @@
 == one
 Installing package git:file://WORK/all#tag=v1&path=one...
+Installed in WORK/cache/packages/ID
 %package "one"
 exit: 0
 == run
@@ -8,10 +9,9 @@ No output defined, nothing to do.
 exit: 1
 lib
 main.liq
-A  lib/hello.liq
-A  main.liq
 == two
 Installing package git:file://WORK/all#tag=v1&path=deep/two...
+Installed in WORK/cache/packages/ID
 %package "two"
 exit: 0
 == run
@@ -45,5 +45,3 @@ git read-tree failed.
 Could not install package git:file://WORK/all#tag=v1&path=../all.
 exit: 1
 -- stored: 2
-liq_packages/.store/*/packages/one
-liq_packages/two

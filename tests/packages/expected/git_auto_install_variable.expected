@@ -9,11 +9,4 @@ Installing package git:file://WORK/up#commit=COMMIT...
 hello v1
 No output defined, nothing to do.
 exit: 1
-liq_packages
 script.liq
-== other directory
-Installing package git:file://WORK/up#commit=COMMIT...
-hello v1
-No output defined, nothing to do.
-exit: 1
-.store

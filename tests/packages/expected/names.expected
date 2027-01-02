@@ -1,5 +1,6 @@
 == add with a name
 Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
 %package "hello"
 exit: 0
 {
@@ -14,9 +15,9 @@ hello v1
 No output defined, nothing to do.
 exit: 1
 -- stored: 1
-liq_packages/hello
 == change the version
 Installing package git:file://WORK/up#tag=v2...
+Installed in WORK/cache/packages/ID
 %package "hello"
 exit: 0
 {
@@ -31,7 +32,6 @@ hello v2
 No output defined, nothing to do.
 exit: 1
 -- stored: 2
-liq_packages/hello
 == unused, run
 hello v1
 No output defined, nothing to do.
@@ -44,6 +44,7 @@ Warning: package extra is declared in liq_pkg.json but not used by this script.
 exit: 0
 == add keeps the options
 Installing package git:file://WORK/up#tag=v2...
+Installed in WORK/cache/packages/ID
 %package "hello"
 exit: 0
 {

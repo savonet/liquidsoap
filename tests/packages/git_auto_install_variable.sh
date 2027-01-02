@@ -12,6 +12,3 @@ run "false" scripts/script.liq
 export LIQ_AUTO_INSTALL_PACKAGES=true
 run "true" scripts/script.liq
 ls scripts
-export LIQ_PACKAGES_DIR="$work/elsewhere"
-run "other directory" scripts/script.liq
-ls -A elsewhere

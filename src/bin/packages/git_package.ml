@@ -51,7 +51,12 @@ let fetched_commit ~dir =
   Unix.close stdout;
   input_line (Unix.in_channel_of_descr output)
 
-type address = { location : string; revision : string; path : string option }
+type address = {
+  location : string;
+  revision : string;
+  path : string option;
+  is_pinned : bool;
+}
 
 let is_commit s =
   List.mem (String.length s) [40; 64]
@@ -91,7 +96,12 @@ let parse address =
       | [revision] -> revision
       | _ -> fail "Only one of tag, branch, commit and ref can be used."
   in
-  { location; revision; path = List.assoc_opt "path" options }
+  {
+    location;
+    revision;
+    path = List.assoc_opt "path" options;
+    is_pinned = List.mem_assoc "commit" options;
+  }
 
 let fetch ~url ~dir { revision; path; _ } =
   git ~dir ["init"; "-q"];
@@ -102,19 +112,22 @@ let fetch ~url ~dir { revision; path; _ } =
         (* Writes the content of the path at the root. *)
         git ~dir ["read-tree"; "--reset"; "-u"; "FETCH_HEAD:" ^ path]
 
+let pinned_address ~dir { location; path; _ } =
+  Printf.sprintf "%s#commit=%s%s" location (fetched_commit ~dir)
+    (match path with None -> "" | Some path -> "&path=" ^ path)
+
 let run ~url =
   match Sys.argv with
-    | [| _; address; dir |] -> (
-        let address = parse address in
+    | [| _; argument; dir |] -> (
+        let address = parse argument in
         match url address.location with
           | Error message -> fail "%s" message
           | Ok url ->
               fetch ~url ~dir address;
-              Printf.printf "%s#commit=%s%s\n" address.location
-                (fetched_commit ~dir)
-                (match address.path with
-                  | None -> ""
-                  | Some path -> "&path=" ^ path))
+              (* Options of a pinned address can be in any order. *)
+              print_endline
+                (if address.is_pinned then argument
+                 else pinned_address ~dir address))
     | _ ->
         fail "Usage: %s LOCATION[#KEY=VALUE&...] DIRECTORY"
           (Filename.basename Sys.argv.(0))

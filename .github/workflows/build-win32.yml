@@ -92,3 +92,4 @@ jobs:
           Set-Location "dist\$basename"
           .\liquidsoap.exe "${{ github.workspace }}\tests\windows\server_socket.liq"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "${{ github.workspace }}\tests\windows\packages.ps1" -Liquidsoap (Resolve-Path .\liquidsoap.exe)

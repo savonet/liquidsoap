@@ -68,6 +68,12 @@ rather than to a file.
 \--cache-stdlib
 : Generate the standard library cache.
 
+\--clear-cache
+: Remove the cached scripts of the user.
+
+\--clear-packages
+: Remove the packages installed by the user. Scripts using them do not start until they are installed again.
+
 \--debug
 : Print debugging log messages.
 

@@ -40,13 +40,20 @@ module Info : sig
   val summary : t -> string option
 
   (** Set the source of a package in the file of a directory, created if need
-      be. What else the file says is kept. *)
+      be. What else the file says is kept, but numbers are only kept with the
+      precision that liquidsoap prints them with. *)
   val declare : dir:string -> name:string -> string -> unit
 end
 
 (** [liq_lock.json], written by liquidsoap next to the script: what the source
     of each package designated when it was installed. *)
 module Lock : sig
+  (** Path of the file in a directory. *)
+  val path : string -> string
+
   val find : dir:string -> string -> string option
   val add : dir:string -> string -> string -> unit
 end
+
+(** Run a function, and put these files back as they were if it raises. *)
+val restore_on_failure : string list -> (unit -> 'a) -> 'a

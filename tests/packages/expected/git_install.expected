@@ -48,6 +48,7 @@ No output defined, nothing to do.
 exit: 1
 == add again
 Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
 %package "git:file://WORK/up#tag=v1"
 exit: 0
 == run
@@ -59,7 +60,18 @@ Installing package git:file://WORK/up#commit=COMMIT...
 moved tag
 No output defined, nothing to do.
 exit: 1
-liq_packages
+cache
 output.log
 script.liq
 up
+== options in another order
+Installing package git:file://WORK/up#path=lib&commit=COMMIT...
+in lib
+No output defined, nothing to do.
+exit: 1
+== no such script
+No such script: missing.liq
+exit: 1
+== no script
+--install-packages needs a script.
+exit: 1

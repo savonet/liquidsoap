@@ -23,25 +23,18 @@ printf '%%package "a"\n%%package "b"\na()\nb()\n' > script.liq
 run "run" script.liq
 installed
 normalize < liq_lock.json
-echo "-- through the links"
-for link in a b; do
-  id=$(readlink liq_packages/$link | cut -d/ -f2)
-  cat "liq_packages/.store/$id/packages/foo/lib/hello.liq"
-done
-git -C liq_packages/a status --short
-
 # The names of a package are not those of the script.
 printf '%%package "a"\n%%package "foo"\n' > script.liq
 run "name of a nested package" script.liq
 
 # A package stored once.
 echo '{"packages": {"a": "git:file://'"$work"'/a#tag=v1", "foo": "git:file://'"$work"'/foo#tag=v1"}}' > liq_pkg.json
-rm -rf liq_packages liq_lock.json
+rm -rf "$store" liq_lock.json
 run "shared" --install-packages script.liq
 installed
 
 # Scripts starting together all get complete packages.
-rm -rf liq_packages
+rm -rf "$store"
 printf '%%package "a"\na()\n' > script.liq
 for n in 1 2 3 4; do
   liquidsoap --no-cache --auto-install-packages script.liq > "$n.log" 2>&1 < /dev/null || true &

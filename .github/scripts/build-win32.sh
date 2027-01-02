@@ -40,7 +40,11 @@ export LIQUIDSOAP_ENABLE_BUILD_CONFIG=false
 export LIQUIDSOAP_INSTALL_NO_OPTIONAL_FAIL=true
 export LIQUIDSOAP_DUNE_TARGET=default.windows
 export LIQUIDSOAP_LDFLAGS="-lcurl -lssh2 -lsecur32 -lpsl -liphlpapi -lnghttp2 -lwldap32 -link /usr/src/mxe/usr/x86_64-w64-mingw32.static/lib/libavutil.a"
-dune build -x windows --release _build/default.windows/src/bin/liquidsoap.exe --verbose
+dune build -x windows --release --verbose \
+  _build/default.windows/src/bin/liquidsoap.exe \
+  _build/default.windows/src/bin/packages/liquidsoap_package_git.exe \
+  _build/default.windows/src/bin/packages/liquidsoap_package_github.exe \
+  _build/default.windows/src/bin/packages/liquidsoap_package_file.exe
 
 echo "::endgroup::"
 
@@ -61,6 +65,10 @@ cp -R "${BASE_DIR}/.github/win32" "liquidsoap-$BUILD"
 cp -R "${BASE_DIR}/src/libs" "liquidsoap-$BUILD"
 cd "liquidsoap-$BUILD"
 cp "${BASE_DIR}/_build/default.windows/src/bin/liquidsoap.exe" ./liquidsoap.exe
+mkdir -p bin
+for protocol in git github file; do
+  cp "${BASE_DIR}/_build/default.windows/src/bin/packages/liquidsoap_package_${protocol}.exe" "bin/liquidsoap-package-${protocol}.exe"
+done
 cd ..
 zip -r "liquidsoap-$BUILD.zip" "liquidsoap-$BUILD"
 

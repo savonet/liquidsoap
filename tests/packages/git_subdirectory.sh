@@ -17,15 +17,14 @@ commit all v1
 run "one" --add-package one "git:file://$work/all#tag=v1&path=one"
 printf '%%package "one"\nhello()\n' > script.liq
 run "run" script.liq
-ls liq_packages/one
-git -C liq_packages/one status --short
+ls "$store"/*
 
 run "two" --add-package two "git:file://$work/all#tag=v1&path=deep/two"
 printf '%%package "two"\nhello()\n' > script.liq
 run "run" script.liq
 normalize < liq_lock.json
 
-rm -rf liq_packages
+rm -rf "$store"
 run "from the lock" --auto-install-packages script.liq
 
 run "root without main.liq" --add-package "git:file://$work/all#tag=v1"
