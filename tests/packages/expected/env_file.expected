@@ -1,0 +1,75 @@
+== script
+PLAIN=[plain value]
+DOUBLE=[a # b]
+SINGLE=[it is "quoted"]
+EXPORTED=[exported]
+COMMENTED=[value]
+EMPTY=[]
+UNEXPANDED=[$HOME]
+SHELL_WINS=[shell]
+TWICE=[first]
+process: plain value
+
+No output defined, nothing to do.
+exit: 1
+== no file
+PLAIN=[unset]
+DOUBLE=[unset]
+SINGLE=[unset]
+EXPORTED=[unset]
+COMMENTED=[unset]
+EMPTY=[unset]
+UNEXPANDED=[unset]
+SHELL_WINS=[shell]
+TWICE=[unset]
+process:
+
+No output defined, nothing to do.
+exit: 1
+== disabled
+PLAIN=[unset]
+DOUBLE=[unset]
+SINGLE=[unset]
+EXPORTED=[unset]
+COMMENTED=[unset]
+EMPTY=[unset]
+UNEXPANDED=[unset]
+SHELL_WINS=[shell]
+TWICE=[unset]
+process:
+
+No output defined, nothing to do.
+exit: 1
+-- log
+[main:4] Variables set from .env: PLAIN, DOUBLE, SINGLE, EXPORTED, COMMENTED, EMPTY, UNEXPANDED, TWICE.
+0
+== install
+Installing package env:outer...
+Installing package env:nested...
+exit: 0
+== run
+outer installed with [plain value] [unset]
+nested installed with [plain value] [unset]
+No output defined, nothing to do.
+exit: 1
+== auto-install from the file
+Installing package env:outer...
+Installing package env:nested...
+outer installed with [plain value] [unset]
+nested installed with [plain value] [unset]
+No output defined, nothing to do.
+exit: 1
+== add
+Installing package env:added...
+%package "env:added"
+exit: 0
+== add without the file
+Installing package env:bare...
+%package "env:bare"
+exit: 0
+print('bare installed with [unset] [unset]')
+== run
+added installed with [plain value] [unset]
+nested installed with [plain value] [unset]
+No output defined, nothing to do.
+exit: 1

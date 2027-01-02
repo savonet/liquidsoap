@@ -24,7 +24,7 @@
 
     - [`Never]: fail.
     - [`Locked]: fetch it if it is pinned, in the lock file or by its address.
-      Set by [$LIQ_AUTO_INSTALL_PACKAGES].
+      [`Never] means this when [$LIQ_AUTO_INSTALL_PACKAGES] is true.
     - [`Always]: fetch it, and write the lock file. *)
 val install_mode : [ `Never | `Locked | `Always ] ref
 
@@ -32,6 +32,9 @@ val install_mode : [ `Never | `Locked | `Always ] ref
     current directory without a script. [$LIQ_PACKAGES_DIR] only moves the
     packages. *)
 val set_script : string -> unit
+
+(** Where these files are. *)
+val script_dir : unit -> string
 
 (** Fetch a package even if it is already locked, lock it and print what it is
     on the standard error. With a name, it is also declared in [liq_pkg.json].

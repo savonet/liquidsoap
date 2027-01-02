@@ -45,6 +45,14 @@ Run `--add-package` again with the new address, or change it in `liq_pkg.json` a
 
 A branch, as in `github:user/audioscrobbler#branch=main`, changes over time, but `liq_lock.json` keeps the version that you installed. Run `--add-package` again to get the latest one.
 
+### Passwords and keys
+
+The programs that install packages use the environment of liquidsoap, so this is where passwords and keys go, and not in `liq_pkg.json`. A [`.env` file](./language.md#environment-variables) next to the script can set them:
+
+```sh
+GIT_SSH_COMMAND="ssh -i /etc/liquidsoap/deploy_key"
+```
+
 ## `liq_pkg.json`
 
 The same file describes a script, or a package for the people who use it:
@@ -123,7 +131,7 @@ aws s3 cp --quiet --recursive "s3://$1" "$2" >&2
 echo "$1"
 ```
 
-- It gets the environment of liquidsoap. Use it for passwords and keys, as in `AWS_PROFILE=radio liquidsoap --install-packages script.liq`, and not `liq_pkg.json`.
+- It gets the environment of liquidsoap, with [passwords and keys](#passwords-and-keys).
 - If the address can designate different contents over time, print one that cannot. This is what goes in `liq_lock.json`, and what the program is called with the next time.
 - Print everything else on the standard error, and exit with a status other than 0 when something fails.
 - The address comes from the script or from another package. Quote it, and never run it as a command.

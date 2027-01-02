@@ -143,6 +143,19 @@ let warn_unused_packages () =
         Printf.eprintf "%s\n%!" message;
         exit 1
 
+let dotenv = ref true
+
+(* Logged once the script has set the log level. *)
+let load_dot_env () =
+  match if !dotenv then Dot_env.load (Packages.script_dir ()) else [] with
+    | [] -> ()
+    | names ->
+        Lifecycle.before_start ~name:"log .env variables" (fun () ->
+            log#info "Variables set from .env: %s." (String.concat ", " names))
+    | exception Sys_error message ->
+        Printf.eprintf "%s\n%!" message;
+        exit 1
+
 (** Evaluate the user script. *)
 let eval () =
   Lifecycle.load ();
@@ -168,6 +181,7 @@ let eval () =
       | `Stdin | `Expr_or_file _ -> None)
     scripts
   |> Option.iter Packages.set_script;
+  load_dot_env ();
   let t = Sys.time () in
   try
     eval_script script;
@@ -195,6 +209,7 @@ let lang_doc name =
       with Not_found -> Printf.printf "Plugin not found!\n%!")
 
 let add_package ?name src =
+  load_dot_env ();
   Packages.install_mode := `Always;
   match Packages.add ?name src with
     | directive -> (
@@ -319,6 +334,10 @@ let options =
          "Install the locked packages that are missing before loading the \
           script. Same as setting LIQ_AUTO_INSTALL_PACKAGES to true in the \
           environment." );
+       ( ["--no-dotenv"],
+         Arg.Clear dotenv,
+         "Do not load the .env file next to the script. Put it before \
+          --add-package." );
        ( ["--cache-stdlib"],
          Arg.Unit (fun () -> with_toplevel (fun () -> ())),
          "Generate the standard library cache." );

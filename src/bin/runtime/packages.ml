@@ -1,10 +1,12 @@
 open Package_files
 
-let install_mode : [ `Never | `Locked | `Always ] ref =
-  ref
-    (match Sys.getenv_opt "LIQ_AUTO_INSTALL_PACKAGES" with
-      | Some ("true" | "1") -> `Locked
-      | _ -> `Never)
+let install_mode : [ `Never | `Locked | `Always ] ref = ref `Never
+
+(* Read late, since [.env] can set the variable. *)
+let current_install_mode () =
+  match (!install_mode, Sys.getenv_opt "LIQ_AUTO_INSTALL_PACKAGES") with
+    | `Never, Some ("true" | "1") -> `Locked
+    | mode, _ -> mode
 
 let script = ref None
 let set_script filename = script := Some filename
@@ -199,7 +201,7 @@ let fetch_exactly package =
 let install package =
   let locked = locked package in
   let known = Option.value ~default:package locked in
-  match !install_mode with
+  match current_install_mode () with
     | `Never when is_installed known -> known
     | `Never ->
         Printf.ksprintf failwith "Package %s is not installed. Run: %s"
@@ -339,7 +341,7 @@ let package_script ~file name =
   let pinned = install (parse src) in
   if name <> src then (
     if owner = `Script then used := name :: !used;
-    if !install_mode <> `Never then link ~owner ~name pinned);
+    if current_install_mode () <> `Never then link ~owner ~name pinned);
   check_loop ~owner ~name pinned;
   if not skip_compatibility_check then check_compatibility ~owner ~name pinned;
   main_script (package_dir (store_id pinned))

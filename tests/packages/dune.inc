@@ -19,6 +19,26 @@
   (diff expected/custom_protocol.expected custom_protocol.actual)))
 
 (rule
+ (target env_file.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:env_file.sh}))))
+
+(rule
+ (aliases test_packages_env_file citest)
+ (package liquidsoap)
+ (action
+  (diff expected/env_file.expected env_file.actual)))
+
+(rule
  (target file_protocol.actual)
  (deps
   helpers.sh

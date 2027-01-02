@@ -26,6 +26,7 @@
   - `--add-package`, `--install-packages` and `--auto-install-packages` install them. Nothing is downloaded otherwise.
   - Packages come from `github:`, `git:` and `file:`. A program named `liquidsoap-package-foo` adds `foo:`.
   - Not supported on Windows.
+- A `.env` file next to the script is loaded in the environment. Variables that are already set keep their value.
 - Subtitles as a dedicated content type ([#4860](https://github.com/savonet/liquidsoap/pull/4860), [#4861](https://github.com/savonet/liquidsoap/pull/4861), [#4862](https://github.com/savonet/liquidsoap/pull/4862)).
   - Native SRT decoding.
   - FFmpeg encoding and decoding: `%subtitle`, `%subtitle.copy`.
