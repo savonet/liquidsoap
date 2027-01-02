@@ -472,20 +472,6 @@
     "let enabled = false\nlet detected = \"no (requires soundtouch)\"\n"))))
 
 (rule
- (target speex_option.enabled.ml)
- (action
-  (with-stdout-to
-   %{target}
-   (echo "let enabled = true\nlet detected = \"yes\"\n"))))
-
-(rule
- (target speex_option.disabled.ml)
- (action
-  (with-stdout-to
-   %{target}
-   (echo "let enabled = false\nlet detected = \"no (requires speex)\"\n"))))
-
-(rule
  (target srt_option.enabled.ml)
  (action
   (with-stdout-to
@@ -555,20 +541,6 @@
   (with-stdout-to
    %{target}
    (echo "let enabled = false\nlet detected = \"no (requires sqlite3)\"\n"))))
-
-(rule
- (target theora_option.enabled.ml)
- (action
-  (with-stdout-to
-   %{target}
-   (echo "let enabled = true\nlet detected = \"yes\"\n"))))
-
-(rule
- (target theora_option.disabled.ml)
- (action
-  (with-stdout-to
-   %{target}
-   (echo "let enabled = false\nlet detected = \"no (requires theora)\"\n"))))
 
 (rule
  (target tls_option.enabled.ml)
@@ -664,11 +636,9 @@
     (echo "  (\"sdl\", Sdl_option.enabled);\n")
     (echo "  (\"shine\", Shine_option.enabled);\n")
     (echo "  (\"soundtouch\", Soundtouch_option.enabled);\n")
-    (echo "  (\"speex\", Speex_option.enabled);\n")
     (echo "  (\"srt\", Srt_option.enabled);\n")
     (echo "  (\"syslog\", Syslog_option.enabled);\n")
     (echo "  (\"ssl\", Ssl_option.enabled);\n")
-    (echo "  (\"theora\", Theora_option.enabled);\n")
     (echo "  (\"tls\", Tls_option.enabled);\n")
     (echo "  (\"vorbis\", Vorbis_option.enabled);\n")
     (echo "  (\"winsvc\", Winsvc_option.enabled);\n")
@@ -850,11 +820,6 @@
    (liquidsoap_soundtouch -> soundtouch_option.enabled.ml)
    (-> soundtouch_option.disabled.ml))
   (select
-   speex_option.ml
-   from
-   (liquidsoap_speex -> speex_option.enabled.ml)
-   (-> speex_option.disabled.ml))
-  (select
    srt_option.ml
    from
    (liquidsoap_srt -> srt_option.enabled.ml)
@@ -879,11 +844,6 @@
    from
    (liquidsoap_sqlite -> sqlite3_option.enabled.ml)
    (-> sqlite3_option.disabled.ml))
-  (select
-   theora_option.ml
-   from
-   (liquidsoap_theora -> theora_option.enabled.ml)
-   (-> theora_option.disabled.ml))
   (select
    tls_option.ml
    from

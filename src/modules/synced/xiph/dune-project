@@ -1,5 +1,5 @@
 (lang dune 3.23)
-(version 1.1.0)
+(version 2.0.0)
 (name ogg)
 (source (github savonet/ocaml-xiph))
 (license LGPL-2.1-only)
@@ -14,11 +14,11 @@
 (package
  (name ogg)
  (allow_empty)
- (synopsis "Bindings to libogg")
+ (synopsis "Ogg streams of audio")
  (depends
   conf-libogg
   conf-pkg-config
-  (ocaml (>= 4.08.0))
+  (ocaml (>= 5.2))
   dune
   dune-configurator)
 )
@@ -26,37 +26,11 @@
 (package
  (name vorbis)
  (allow_empty)
- (synopsis "Bindings to libvorbis")
+ (synopsis "Vorbis in Ogg")
  (depends
   conf-libvorbis
   conf-pkg-config
-  (ocaml (>= 4.03.0))
-  dune
-  dune-configurator
-  (ogg (= :version)))
-)
-
-(package
- (name speex)
- (allow_empty)
- (synopsis "Bindings to libspeex")
- (depends
-  conf-libogg
-  conf-libspeex
-  conf-pkg-config
-  dune
-  dune-configurator
-  (ocaml (>= 4.07))
-  (ogg (= :version)))
-)
-
-(package
- (name theora)
- (allow_empty)
- (synopsis "Bindings to libtheora")
- (depends
-  conf-libtheora
-  conf-pkg-config
+  (ocaml (>= 5.2))
   dune
   dune-configurator
   (ogg (= :version)))
@@ -65,12 +39,11 @@
 (package
  (name opus)
  (allow_empty)
- (synopsis "Bindings to libopus")
+ (synopsis "Opus in Ogg")
  (depends
-  conf-libogg
   conf-libopus
   conf-pkg-config
-  (ocaml (>= 4.08.0))
+  (ocaml (>= 5.2))
   dune
   dune-configurator
   (ogg (= :version)))
@@ -79,13 +52,13 @@
 (package
  (name flac)
  (allow_empty)
- (synopsis "Bindings to libflac")
+ (synopsis "Native FLAC, and FLAC in Ogg")
  (depends
   conf-libflac
   conf-pkg-config
-  (ocaml (>= 4.03.0))
+  (ocaml (>= 5.2))
   dune
   dune-configurator)
  (depopts
-  (ogg (>= 1.1.0)))
+  (ogg (= :version)))
 )

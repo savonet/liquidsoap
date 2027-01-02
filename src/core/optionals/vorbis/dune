@@ -9,11 +9,8 @@
   mm
   mm.audio
   mm.base
-  mm.image
-  mm.video
   ogg
   vorbis
-  vorbis.decoder
   unix)
  (wrapped false)
  (optional))

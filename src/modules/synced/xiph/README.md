@@ -9,26 +9,25 @@
 [![CI](https://github.com/savonet/ocaml-xiph/workflows/CI/badge.svg)](https://github.com/savonet/ocaml-xiph/actions)
 [![GitHub release](https://img.shields.io/github/v/release/savonet/ocaml-xiph)](https://github.com/savonet/ocaml-xiph/releases)
 
-OCaml bindings to the [Xiph.Org](https://xiph.org/) codec libraries. Provides
-support for **Ogg**, **Vorbis**, **Opus**, **Speex**, **Theora**, and **FLAC**.
+OCaml bindings to the [Xiph.Org](https://xiph.org/) audio codecs: **Vorbis**, **Opus**
+and **FLAC** in chained **Ogg** streams, and native **FLAC**. Samples are arrays of
+floats, one per channel. OCaml 5.2 or later is needed.
 
 ## Packages
 
-| Package  | Wraps                            | opam                                                                                              |
-| -------- | -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `ogg`    | libogg — Ogg bitstream container | [![opam](https://img.shields.io/badge/opam-ogg-blue)](https://opam.ocaml.org/packages/ogg/)       |
-| `vorbis` | libvorbis — Vorbis audio codec   | [![opam](https://img.shields.io/badge/opam-vorbis-blue)](https://opam.ocaml.org/packages/vorbis/) |
-| `opus`   | libopus — Opus audio codec       | [![opam](https://img.shields.io/badge/opam-opus-blue)](https://opam.ocaml.org/packages/opus/)     |
-| `speex`  | libspeex — Speex audio codec     | [![opam](https://img.shields.io/badge/opam-speex-blue)](https://opam.ocaml.org/packages/speex/)   |
-| `flac`   | libflac — FLAC lossless audio    | [![opam](https://img.shields.io/badge/opam-flac-blue)](https://opam.ocaml.org/packages/flac/)     |
-| `theora` | libtheora — Theora video codec   | [![opam](https://img.shields.io/badge/opam-theora-blue)](https://opam.ocaml.org/packages/theora/) |
+| Package  | Modules            | What it does                                                |
+| -------- | ------------------ | ----------------------------------------------------------- |
+| `ogg`    | `Ogg`              | writes and reads chained Ogg streams, with exact seeking    |
+| `vorbis` | `Vorbis`           | Vorbis in Ogg, with libvorbis                               |
+| `opus`   | `Opus`             | Opus in Ogg, with libopus                                   |
+| `flac`   | `Flac`, `Flac_ogg` | native FLAC, and FLAC in Ogg if `ogg` is there (`flac.ogg`) |
 
 ## Installation
 
 The recommended way is via [opam](https://opam.ocaml.org/):
 
 ```sh
-opam install ogg vorbis opus speex theora flac
+opam install ogg vorbis opus flac
 ```
 
 To install the latest development version directly from this repository:
@@ -37,11 +36,60 @@ To install the latest development version directly from this repository:
 opam install .
 ```
 
+## Example
+
+```ocaml
+let encoder =
+  Vorbis.encoder
+    { channels = 2; sample_rate = 44100; bitrate = Quality 0.4 }
+
+let write output samples =
+  let writer = Ogg.Writer.create encoder in
+  let length = Array.length samples.(0) in
+  Ogg.Writer.start_link writer [("TITLE", "First")];
+  output_string output (Ogg.Writer.encode writer samples 0 length).data;
+  (* The same stream goes on with another title. *)
+  Ogg.Writer.start_link writer [("TITLE", "Second")];
+  output_string output (Ogg.Writer.encode writer samples 0 length).data;
+  output_string output (Ogg.Writer.finish writer).data
+
+let read file play =
+  let seekable =
+    Some
+      { Ogg.seek = seek_in file; length = (fun () -> in_channel_length file) }
+  in
+  let reader =
+    Ogg.Reader.create
+      ~decoders:[Vorbis.decoder; Opus.decoder; Flac_ogg.decoder]
+      { read = input file; seekable }
+  in
+  let rec next () =
+    match Ogg.Reader.read reader with
+      | Link { codec; sample_rate; _ } ->
+          Printf.printf "%s at %d Hz\n" codec sample_rate;
+          next ()
+      | Audio samples ->
+          play samples;
+          next ()
+      | Gap _ | Skipped _ -> next ()
+      | End -> ()
+  in
+  next ()
+```
+
 ## Building from source
 
 ```sh
 dune build
 ```
+
+The tests need all the libraries, and the `ffmpeg`, `flac` and `sox` programs:
+
+```sh
+dune build @xiph_citest
+```
+
+What the bindings promise, and why, is in [spec](spec/README.md).
 
 ## Documentation
 
@@ -49,4 +97,4 @@ dune build
 
 ## License
 
-LGPL-2.1-only — see [LICENSE](LICENSE).
+LGPL-2.1-only — see [COPYING](COPYING).

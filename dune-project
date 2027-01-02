@@ -69,12 +69,10 @@
     samplerate
     shine
     soundtouch
-    speex
     sqlite3
     srt
     ssl
     tls-liquidsoap
-    theora
     sdl-liquidsoap
     vorbis)
  (conflicts
@@ -84,7 +82,7 @@
     (fdkaac (< 0.3.1))
     (ffmpeg (< 2.0.0))
     (ffmpeg-avutil (< 2.0.0))
-    (flac (< 1.1.0))
+    (flac (< 2.0.0))
     (frei0r (< 0.1.0))
     (inotify (< 1.0))
     (ladspa (< 0.2.0))
@@ -93,8 +91,8 @@
     (mad (< 0.5.0))
     (magic (< 0.6))
     (mirage-crypto-rng (< 0.6.2))
-    (ogg (< 1.1.0))
-    (opus (< 1.1.0))
+    (ogg (< 2.0.0))
+    (opus (< 2.0.0))
     (odoc (< 3.0.0~beta1))
     (portaudio (< 0.2.0))
     (posix-socket (< 2.1.0))
@@ -102,7 +100,6 @@
     (samplerate (< 0.1.5))
     (shine (< 0.3.0))
     (soundtouch (< 0.1.9))
-    (speex (< 1.1.0))
     (srt (< 0.4.0))
     (ssl (< 0.8.0))
     (tls (< 1.0.2))
@@ -110,8 +107,7 @@
     ; packages ship: https://github.com/sanette/tsdl-ttf/issues/14
     (tsdl-ttf (>= 0.7))
     (sdl-liquidsoap (< 2))
-    (theora (< 1.1.0))
-    (vorbis (< 1.1.0))
+    (vorbis (< 2.0.0))
     (pandoc :with-doc))
   (synopsis "Swiss-army knife for multimedia streaming")
   (description

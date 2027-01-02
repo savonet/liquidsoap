@@ -2,7 +2,7 @@
 
 Part A. The writer of `%flac` alone: a native FLAC stream (`fLaC`, metadata
 blocks, frames) encoded by libFLAC. `%flac` inside `%ogg(...)` is an Ogg
-FLAC stream, owned by [ogg-flac.md](ogg-flac.md); the two share the options
+FLAC stream, owned by [ogg.md](ogg.md); the two share the options
 of §1. It answers [encoder.md §10](encoder.md#10-implementation-files)
 under the same numbers.
 
@@ -159,11 +159,8 @@ with no rewriting.
   cover), the MIME type (`image/jpeg` or `image/png`, as for `APIC` in
   [mp3.md §7.2](mp3.md#72-id3v2-rendering)), an empty description, and the
   picture; a FLAC picture block in the metadata is passed as it is. A value
-  that is not a JPEG or PNG picture is not written, and one larger than the
-  16 MiB of a FLAC block is dropped with a warning. No PICTURE block on
-  another sink. A key the comment syntax
-  cannot hold (an `=` or a byte outside 0x20–0x7D) is dropped with a
-  warning; the writer does not fail for it.
+  that is not a JPEG or PNG picture is not written, and one larger than the 16 MiB
+  of a FLAC block is dropped with a warning. No PICTURE block on another sink.
 - The writer offers no in-band metadata: native FLAC cannot start a new
   stream inside a stream.
 
@@ -261,9 +258,8 @@ frame walker, a finite source of a known sample count.
 6. `%flac` to `output.file(append=true)` is refused at evaluation, the
    error naming `%ogg(%flac)`; every access point the writer marked falls
    on a frame start the walker finds, one per frame.
-7. `%flac(samplerate=1000000)` and `%flac(bytes_per_page=500)`, which is
-   not a parameter of `%flac`, fail
-   `--check`; a configuration the library refuses fails at creation with
+7. `%flac(samplerate=1000000)` and, as `%flac` has no such parameter,
+   `%flac(bytes_per_page=500)`, in `%ogg` too, fail `--check`; a configuration the library refuses fails at creation with
    the library's status, never as an empty file.
 8. `encoder.content_type(%flac)` is `audio/flac`.
 9. Pieces of random lengths and offsets give a decode bit-exact with one

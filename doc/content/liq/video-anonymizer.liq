@@ -38,4 +38,12 @@ output.sdl(fallible=true, s)
 s = mksafe(s)
 
 # Output the video/sound into a file in theora/vorbis format
-output.file(%ogg(%theora(quality = 63), %vorbis), "anonymous.ogv", s)
+output.file(
+  %ffmpeg(
+    format = "ogg",
+    %audio(codec = "libvorbis"),
+    %video(codec = "libtheora", global_quality = 1000)
+  ),
+  "anonymous.ogv",
+  s
+)

@@ -8,7 +8,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -26,7 +25,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -44,7 +42,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -62,7 +59,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -80,7 +76,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -98,7 +93,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -116,7 +110,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -134,7 +127,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -152,7 +144,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -170,7 +161,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -188,7 +178,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -206,7 +195,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -224,7 +212,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -242,7 +229,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -260,7 +246,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -278,7 +263,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -296,7 +280,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -314,7 +297,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -332,7 +314,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -350,7 +331,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -368,7 +348,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -386,7 +365,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -404,7 +382,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -422,7 +399,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -440,7 +416,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -458,7 +433,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -476,7 +450,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -494,7 +467,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -512,7 +484,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -530,7 +501,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -548,7 +518,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -566,7 +535,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -584,7 +552,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -602,7 +569,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -620,7 +586,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -638,7 +603,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -656,7 +620,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -674,7 +637,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -692,7 +654,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -710,7 +671,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -728,7 +688,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -746,7 +705,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -764,31 +722,12 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} GH4090 liquidsoap GH4090.liq)))
-
-(rule
- (alias test_GH4116)
- (package liquidsoap)
- (deps
-  GH4116.liq
-  (glob_files ../media/**)
-  ../liquidsoap-test-assets
-  ../../src/bin/liquidsoap.exe
-  ../streams/file1.png
-  ../streams/file1.mp3
-  ./theora-test.mp4
-  (package liquidsoap)
-  (source_tree ../../src/libs)
-  ../test.liq
-  (:run_test ../run_test.exe))
- (action
-  (run %{run_test} GH4116 liquidsoap GH4116.liq)))
 
 (rule
  (alias test_GH4124)
@@ -800,7 +739,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -818,7 +756,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -836,7 +773,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -854,7 +790,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -872,7 +807,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -890,7 +824,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -908,7 +841,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -926,7 +858,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -944,7 +875,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -962,7 +892,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -980,7 +909,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -998,7 +926,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1016,7 +943,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1034,7 +960,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1052,7 +977,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1070,7 +994,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1088,7 +1011,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1106,7 +1028,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1124,7 +1045,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1142,7 +1062,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (glob_files ./*.dylib)
   (glob_files ./*.so)
   (package liquidsoap)
@@ -1162,7 +1081,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1180,7 +1098,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1198,7 +1115,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   ../streams/playlist
   ../streams/file2.mp3
   ../streams/file3.mp3
@@ -1219,7 +1135,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1238,7 +1153,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1256,7 +1170,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1274,7 +1187,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1292,7 +1204,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1310,7 +1221,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1328,7 +1238,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1346,7 +1255,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1364,7 +1272,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1382,7 +1289,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1400,7 +1306,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1418,7 +1323,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1436,7 +1340,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1454,7 +1357,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1472,7 +1374,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1490,7 +1391,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1508,7 +1408,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1526,7 +1425,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1544,7 +1442,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1562,7 +1459,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1580,7 +1476,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1598,7 +1493,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1616,7 +1510,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1634,7 +1527,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1652,7 +1544,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1670,7 +1561,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1688,7 +1578,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1706,7 +1595,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1724,7 +1612,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1742,7 +1629,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1760,7 +1646,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1778,7 +1663,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1796,7 +1680,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1814,7 +1697,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1832,7 +1714,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1850,7 +1731,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1868,7 +1748,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1886,7 +1765,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1908,7 +1786,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1926,7 +1803,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1944,7 +1820,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1966,7 +1841,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -1984,7 +1858,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2002,7 +1875,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2020,7 +1892,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2042,7 +1913,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2064,7 +1934,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2086,7 +1955,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2104,7 +1972,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2122,7 +1989,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2140,7 +2006,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2158,7 +2023,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2180,7 +2044,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2198,7 +2061,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2220,7 +2082,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2238,7 +2099,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2256,7 +2116,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2278,7 +2137,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2300,7 +2158,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2318,7 +2175,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2336,7 +2192,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2358,7 +2213,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2376,7 +2230,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2398,7 +2251,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2416,7 +2268,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   delay_jingle0.mp3
   delay_jingle1.mp3
   delay_music.mp3
@@ -2441,7 +2292,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2459,7 +2309,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2477,7 +2326,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2495,7 +2343,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2513,7 +2360,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2531,7 +2377,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2553,7 +2398,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2575,7 +2419,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2593,7 +2436,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2611,7 +2453,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2629,7 +2470,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2647,7 +2487,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2669,7 +2508,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2691,7 +2529,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2709,7 +2546,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2727,7 +2563,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2749,7 +2584,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2771,7 +2605,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2793,7 +2626,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2815,7 +2647,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2833,7 +2664,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2851,7 +2681,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2869,7 +2698,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2887,7 +2715,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2909,7 +2736,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2927,7 +2753,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2949,7 +2774,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2971,7 +2795,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -2993,7 +2816,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3015,7 +2837,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3037,7 +2858,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3055,7 +2875,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3077,7 +2896,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   ../streams/ssl.cert
   ../streams/ssl.key
   (package liquidsoap)
@@ -3101,7 +2919,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   ../streams/ssl.cert
   ../streams/ssl.key
   (package liquidsoap)
@@ -3125,7 +2942,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   ../streams/ssl.cert
   ../streams/ssl.key
   (package liquidsoap)
@@ -3145,7 +2961,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3167,7 +2982,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3189,7 +3003,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3211,7 +3024,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3233,7 +3045,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3251,7 +3062,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3273,7 +3083,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3291,7 +3100,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3313,7 +3121,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3335,7 +3142,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3353,7 +3159,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3371,7 +3176,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3393,7 +3197,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3411,7 +3214,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3429,7 +3231,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3447,13 +3248,29 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} ogg_chained_channels liquidsoap ogg_chained_channels.liq)))
+
+(rule
+ (alias test_ogg_chained_formats)
+ (package liquidsoap)
+ (deps
+  ogg_chained_formats.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} ogg_chained_formats liquidsoap ogg_chained_formats.liq)))
 
 (rule
  (alias test_ogg_end_of_stream)
@@ -3465,7 +3282,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3483,7 +3299,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3501,7 +3316,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3519,7 +3333,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3537,7 +3350,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3546,26 +3358,22 @@
   (run %{run_test} ogg_refused liquidsoap ogg_refused.liq)))
 
 (rule
- (alias test_ogg_theora_late_listener)
+ (alias test_ogg_theora_ffmpeg)
  (package liquidsoap)
  (deps
-  ogg_theora_late_listener.liq
+  ogg_theora_ffmpeg.liq
   (glob_files ../media/**)
   ../liquidsoap-test-assets
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
+  theora-test.ogv
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
   (:run_test ../run_test.exe))
  (action
-  (run
-   %{run_test}
-   ogg_theora_late_listener
-   liquidsoap
-   ogg_theora_late_listener.liq)))
+  (run %{run_test} ogg_theora_ffmpeg liquidsoap ogg_theora_ffmpeg.liq)))
 
 (rule
  (alias test_opus_pre_skip)
@@ -3577,7 +3385,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3595,7 +3402,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3617,7 +3423,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3639,7 +3444,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3657,7 +3461,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3675,7 +3478,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3697,7 +3499,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3715,7 +3516,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3737,7 +3537,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3755,7 +3554,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3777,7 +3575,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3799,7 +3596,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3821,7 +3617,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3843,7 +3638,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3865,7 +3659,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3883,7 +3676,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3905,7 +3697,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3923,7 +3714,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3941,7 +3731,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3963,7 +3752,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -3985,7 +3773,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4003,7 +3790,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4021,7 +3807,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4039,7 +3824,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4057,7 +3841,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4075,7 +3858,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4093,7 +3875,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4111,7 +3892,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4129,7 +3909,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4147,7 +3926,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4165,7 +3943,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4183,7 +3960,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4201,7 +3977,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4219,7 +3994,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4241,7 +4015,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4263,7 +4036,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4285,7 +4057,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4303,7 +4074,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4325,7 +4095,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4343,7 +4112,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4361,7 +4129,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4379,7 +4146,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4401,7 +4167,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4423,7 +4188,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4441,7 +4205,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4459,7 +4222,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4477,7 +4239,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4495,7 +4256,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4513,7 +4273,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4535,7 +4294,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4557,7 +4315,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4579,7 +4336,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4601,7 +4357,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   autodj_jingle0.mp3
   autodj_jingle1.mp3
   autodj_music.mp3
@@ -4627,7 +4382,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4649,7 +4403,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4671,7 +4424,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4693,7 +4445,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4715,7 +4466,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4737,7 +4487,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4759,7 +4508,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4781,7 +4529,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4803,7 +4550,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4825,7 +4571,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4847,7 +4592,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4869,7 +4613,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4891,7 +4634,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4913,7 +4655,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4935,7 +4676,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4957,7 +4697,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -4979,7 +4718,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5001,7 +4739,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5023,7 +4760,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5041,7 +4777,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   skipped_track_music.mp3
   skipped_track_program.mp3
   (package liquidsoap)
@@ -5065,7 +4800,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5087,7 +4821,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5109,7 +4842,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5131,7 +4863,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5149,7 +4880,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5171,7 +4901,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5189,7 +4918,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5211,7 +4939,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5229,13 +4956,29 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
   (:run_test ../run_test.exe))
  (action
   (run %{run_test} video_fade liquidsoap video_fade.liq)))
+
+(rule
+ (alias test_video_late_listener)
+ (package liquidsoap)
+ (deps
+  video_late_listener.liq
+  (glob_files ../media/**)
+  ../liquidsoap-test-assets
+  ../../src/bin/liquidsoap.exe
+  ../streams/file1.png
+  ../streams/file1.mp3
+  (package liquidsoap)
+  (source_tree ../../src/libs)
+  ../test.liq
+  (:run_test ../run_test.exe))
+ (action
+  (run %{run_test} video_late_listener liquidsoap video_late_listener.liq)))
 
 (rule
  (alias test_video_tile)
@@ -5247,7 +4990,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5265,7 +5007,6 @@
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
   ../streams/file1.mp3
-  ./theora-test.mp4
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq
@@ -5319,7 +5060,6 @@
   (alias test_GH3960)
   (alias test_GH4071)
   (alias test_GH4090)
-  (alias test_GH4116)
   (alias test_GH4124)
   (alias test_GH4140)
   (alias test_GH4144)
@@ -5459,12 +5199,13 @@
   (alias test_mp3_file_form)
   (alias test_mp3_id3v2_append)
   (alias test_ogg_chained_channels)
+  (alias test_ogg_chained_formats)
   (alias test_ogg_end_of_stream)
   (alias test_ogg_flac_chained)
   (alias test_ogg_pages)
   (alias test_ogg_printed_formats)
   (alias test_ogg_refused)
-  (alias test_ogg_theora_late_listener)
+  (alias test_ogg_theora_ffmpeg)
   (alias test_opus_pre_skip)
   (alias test_output_current_metadata)
   (alias test_output_file_reopen_metadata)
@@ -5547,5 +5288,6 @@
   (alias test_utf8_invalid_sequences)
   (alias test_video-only)
   (alias test_video_fade)
+  (alias test_video_late_listener)
   (alias test_video_tile)
   (alias test_wav_header)))

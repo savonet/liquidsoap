@@ -154,15 +154,9 @@ let make params =
   Ogg_format.Vorbis vorbis
 
 let () =
-  let make p =
-    Format_value.Ogg { Ogg_format.audio = Some (make p); video = None }
-  in
-  let make_abr p =
-    Format_value.Ogg { Ogg_format.audio = Some (make_abr p); video = None }
-  in
-  let make_cbr p =
-    Format_value.Ogg { Ogg_format.audio = Some (make_cbr p); video = None }
-  in
+  let make p = Format_value.Ogg { Ogg_format.audio = Some (make p) } in
+  let make_abr p = Format_value.Ogg { Ogg_format.audio = Some (make_abr p) } in
+  let make_cbr p = Format_value.Ogg { Ogg_format.audio = Some (make_cbr p) } in
   Format_builders.register "vorbis" make;
   Format_builders.register "vorbis.abr" make_abr;
   Format_builders.register "vorbis.cbr" make_cbr

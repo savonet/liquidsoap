@@ -1,0 +1,53 @@
+(executables
+ (names changed_bytes crafted)
+ (libraries support))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./changed_bytes.exe vorbis)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./changed_bytes.exe opus)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./changed_bytes.exe flac)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./changed_bytes.exe native)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./crafted.exe comments)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./crafted.exe first_packets)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./crafted.exe frames)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./crafted.exe endless_packet)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./crafted.exe positions)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./crafted.exe serial_numbers)))

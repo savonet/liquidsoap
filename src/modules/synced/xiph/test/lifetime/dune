@@ -1,0 +1,45 @@
+(executables
+ (names
+  closed
+  collected
+  domains
+  flat_memory
+  forced_collections
+  runtime_lock
+  threads)
+ (libraries support))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./closed.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./collected.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./domains.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./flat_memory.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./forced_collections.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./runtime_lock.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./threads.exe)))

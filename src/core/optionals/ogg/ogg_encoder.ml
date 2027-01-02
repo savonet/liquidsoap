@@ -20,169 +20,117 @@
 
  *****************************************************************************)
 
-(** OGG encoder *)
+(** Ogg encoder: one link per metadata change, over [Ogg.Writer]. *)
 
 open Mm
 
-type track = {
-  encode : Ogg_muxer.t -> nativeint -> Frame.t -> unit;
-  reset : Ogg_muxer.t -> Frame.Metadata.Export.t -> nativeint;
-  drain : Ogg_muxer.t -> nativeint -> unit;
-      (** Encodes what the track still holds, before its stream ends. *)
-  mutable id : nativeint option;
-}
+(** What a codec module makes of its format. *)
+type codec = { encoder : Ogg.Writer.encoder; samplerate : int }
 
-(* The comments of a link: the metadata without an [encoder] key of its own,
-   which the encoder identification replaces. *)
-let tags metadata =
-  List.filter
-    (fun (key, _) -> String.lowercase_ascii key <> "encoder")
-    (Frame.Metadata.to_list (Frame.Metadata.Export.to_metadata metadata))
+let codecs : (string, Ogg_format.audio -> codec) Hashtbl.t = Hashtbl.create 3
 
-let comments metadata = ("ENCODER", Configure.vendor) :: tags metadata
-let audio_encoders = Hashtbl.create 3
-let theora_encoder = ref None
-
-(** Helper to encode audio *)
-let encode_audio ~channels ~src_freq ~dst_freq () =
-  let samplerate_converter = Audio_converter.Samplerate.create channels in
-  (* start and len are in main ticks. *)
-  let encode encoder id frame =
-    let b = AFrame.pcm frame in
-    let len = AFrame.position frame in
-    let buf, start, len =
-      Audio_converter.Samplerate.resample samplerate_converter
-        (dst_freq /. src_freq) b 0 len
-    in
-    let data =
-      Ogg_muxer.Audio_data
-        { Ogg_muxer.data = buf; offset = start; length = len }
-    in
-    Ogg_muxer.encode encoder id data
-  in
-  let drain encoder id =
-    let buf = Audio_converter.Samplerate.drain samplerate_converter in
-    let length = Audio.length buf in
-    if 0 < length then
-      Ogg_muxer.encode encoder id
-        (Ogg_muxer.Audio_data { Ogg_muxer.data = buf; offset = 0; length })
-  in
-  (encode, drain)
-
-(** Helper to encode video. *)
-let encode_video encoder id frame =
-  let content = Frame.get frame Frame.Fields.video in
-  let buf = Content.Video.get_data content in
-  let data =
-    List.map
-      (fun (_, img) -> Video.Canvas.Image.render img)
-      buf.Content.Video.data
-  in
-  match data with
-    | [] -> ()
-    | data ->
-        let length = List.length data in
-        let data =
-          Ogg_muxer.Video_data
-            { Ogg_muxer.data = Array.of_list data; offset = 0; length }
-        in
-        Ogg_muxer.encode encoder id data
-
-let encoder_name = function
+let codec_name = function
   | Ogg_format.Vorbis _ -> "vorbis"
   | Ogg_format.Opus _ -> "opus"
   | Ogg_format.Flac _ -> "flac"
-  | Ogg_format.Speex _ -> "speex"
 
-let prepare_encoder ~pos name =
-  if not (Hashtbl.mem audio_encoders name) then
+let comments metadata =
+  Encoder.comments ~writable:Ogg.writable_comments
+    (Frame.Metadata.to_list (Frame.Metadata.Export.to_metadata metadata))
+
+let create_writer ~pos audio =
+  try
+    let { encoder; samplerate } =
+      (Hashtbl.find codecs (codec_name audio)) audio
+    in
+    (Ogg.Writer.create encoder, samplerate)
+  with Ogg.Invalid_configuration reason ->
     Lang_encoder.raise_error ~pos
-      (Printf.sprintf "Could not find any %s encoder." name);
-  fun () -> Hashtbl.find audio_encoders name
+      (Printf.sprintf "invalid %%%s parameters: %s" (codec_name audio) reason)
 
-let encoder ~pos { Ogg_format.audio; video } =
-  let get_audio_encoder =
-    Option.map (fun p -> (p, prepare_encoder ~pos (encoder_name p))) audio
+(* Puts [bytes] in place of as many at [position], then goes back to the end. *)
+let rewrite ~seek ~(sink : Encoder.sink) ~length (position, bytes) =
+  seek (Int64.to_int position);
+  sink.write (Strings.of_string bytes);
+  seek length
+
+let writer audio ({ Encoder.pos; sink; initial_metadata; _ } as creation) =
+  let ogg, samplerate = create_writer ~pos audio in
+  let channels = Ogg_format.channels audio in
+  let converter = Audio_converter.Samplerate.create channels in
+  let ratio = float samplerate /. float (Frame.audio_of_seconds 1.) in
+  (* The comments of the next link, which the next samples open. An offer that
+     no sample follows opens none. *)
+  let next_comments = ref (Some (comments initial_metadata)) in
+  let link_start = ref None in
+  let length = ref 0 in
+  let pending_rewrites = ref [] in
+  let take { Ogg.Writer.data; link_start = start; rewrite } =
+    link_start := start;
+    length := !length + String.length data;
+    pending_rewrites := Option.to_list rewrite @ !pending_rewrites;
+    Strings.of_string data
   in
-  let get_video_encoder =
-    Option.map
-      (fun p ->
-        let enc = Option.get !theora_encoder in
-        (p, enc))
-      video
+  let encode frame =
+    Option.iter (Ogg.Writer.start_link ogg) !next_comments;
+    next_comments := None;
+    let samples, offset, length =
+      Audio_converter.Samplerate.resample converter ratio (AFrame.pcm frame) 0
+        (AFrame.position frame)
+    in
+    take (Ogg.Writer.encode ogg samples offset length)
   in
-  fun name meta ->
-    let tracks = [] in
-    let tracks =
-      match get_audio_encoder with
-        | Some (params, enc) -> enc () params :: tracks
-        | None -> tracks
-    in
-    let tracks =
-      match get_video_encoder with
-        | Some (params, enc) -> enc params :: tracks
-        | None -> tracks
-    in
-    let ogg_enc = Ogg_muxer.create name in
-    let rec enc =
+  let stop () =
+    let tail = Audio_converter.Samplerate.drain converter in
+    let last = Ogg.Writer.encode ogg tail 0 (Audio.length tail) in
+    let tail_start = last.Ogg.Writer.link_start in
+    let last = take last in
+    let final = take (Ogg.Writer.finish ogg) in
+    link_start := tail_start;
+    Strings.append last final
+  in
+  (* A file can be completed with what is only known at a link's end. *)
+  let complete () =
+    let rewrites = !pending_rewrites in
+    pending_rewrites := [];
+    Option.iter
+      (fun seek -> List.iter (rewrite ~seek ~sink ~length:!length) rewrites)
+      (Encoder.file_seek creation)
+  in
+  let writer =
+    Encoder.writer_of_encoder ~before_end:complete
       {
-        Encoder.encode_metadata;
+        Encoder.encode_metadata =
+          (fun metadata -> next_comments := Some (comments metadata));
+        header = (fun () -> Strings.of_string (Ogg.Writer.header ogg));
         encode;
-        header = (fun () -> Ogg_muxer.get_header ogg_enc);
         stop;
         bitrate = (fun () -> None);
-        (* Pages hold whole audio packets or their continuation: a reader can
-           start at any of them. With video, a reader starts at a key frame. *)
-        access_points =
-          (if video = None then None
-           else Some (fun () -> Ogg_muxer.last_access_points ogg_enc));
-        restart_offset = (fun () -> Ogg_muxer.last_link_start ogg_enc);
+        (* Pages hold whole packets or their continuation: a reader can start at
+           any of them. *)
+        access_points = None;
+        restart_offset = (fun () -> !link_start);
       }
-    and streams_start () =
-      let f track =
-        match track.id with
-          | Some _ -> ()
-          | None -> track.id <- Some (track.reset ogg_enc meta)
-      in
-      List.iter f tracks;
-      Ogg_muxer.streams_start ogg_enc
-    and encode frame =
-      (* We do a lazy start, to
-       * avoid empty streams at beginning.. *)
-      if Ogg_muxer.state ogg_enc <> Ogg_muxer.Streaming then streams_start ();
-      let f track = track.encode ogg_enc (Option.get track.id) frame in
-      List.iter f tracks;
-      Ogg_muxer.get_data ogg_enc
-    (* The rate converter is drained only at the stream's end: across links it
-       keeps its history, so a new link does not start on a cold filter. *)
-    and ogg_stop ~drain =
-      let f track =
-        if drain then Option.iter (track.drain ogg_enc) track.id;
-        track.id <- None
-      in
-      List.iter f tracks;
-      Ogg_muxer.end_of_stream ogg_enc
-    and stop () =
-      ogg_stop ~drain:true;
-      Ogg_muxer.get_data ogg_enc
-    and encode_metadata m =
-      ogg_stop ~drain:false;
-      let f track = track.id <- Some (track.reset ogg_enc m) in
-      List.iter f tracks
-    in
-    enc
+      sink
+  in
+  {
+    writer with
+    Encoder.write =
+      (fun frame ->
+        writer.Encoder.write frame;
+        complete ());
+    finish =
+      (fun how ->
+        Fun.protect
+          ~finally:(fun () -> Ogg.Writer.close ogg)
+          (fun () -> writer.Encoder.finish how));
+  }
 
 let () =
   Plug.register Encoder.plug "ogg" ~doc:"ogg encoder." (function
-    | Encoder.Ogg ({ Ogg_format.audio; video } as m)
-      when Option.fold ~none:true
-             ~some:(fun audio ->
-               Hashtbl.mem audio_encoders (encoder_name audio))
-             audio
-           && (video = None || !theora_encoder <> None) ->
-        Some
-          (fun { Encoder.pos; name; sink; initial_metadata; _ } ->
-            Encoder.writer_of_encoder
-              (encoder ~pos m name initial_metadata)
-              sink)
+    | Encoder.Ogg { Ogg_format.audio = None } ->
+        Some (fun _ -> failwith "%ogg needs an audio stream")
+    | Encoder.Ogg { Ogg_format.audio = Some audio }
+      when Hashtbl.mem codecs (codec_name audio) ->
+        Some (writer audio)
     | _ -> None)

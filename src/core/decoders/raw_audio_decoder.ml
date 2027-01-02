@@ -159,5 +159,5 @@ let () =
         Some
           (fun ~ctype:_ mime ->
             let format = Option.get (parse_mime mime) in
-            create ~format);
+            Some (create ~format));
     }

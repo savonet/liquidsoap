@@ -1,8 +1,14 @@
 %include "../test.liq"
 
-# What %ogg cannot hold is refused, and so are the values its codecs cannot use.
+# What %ogg cannot hold is refused, and so are the removed encoders.
 
 %ifencoder %vorbis
+%ifencoder %theora
+test.fail(
+  "%theora is available"
+)
+%endif
+
 def accepted(format) =
   try
     let eval _ = format
@@ -34,6 +40,10 @@ def f() =
   list.iter(
     fun (format) -> check(false, format),
     [
+      "%theora",
+      "%speex",
+      "%ogg(%theora, %vorbis)",
+      "%ogg(%vorbis, %theora)",
       "%ogg(%vorbis, %vorbis)",
       "%ogg(%vorbis, %mp3)",
       "%ogg(%vorbis, foo = 1)",

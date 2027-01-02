@@ -212,17 +212,15 @@ Examples:
 
 ### Ogg Container
 
-Ogg is a free, open container format. It can carry `%vorbis`, `%opus`, `%flac` and `%speex` audio, and `%theora` video:
+Ogg is a free, open container format. `%ogg` writes one audio stream, `%vorbis`, `%opus` or `%flac`:
 
 ```liquidsoap
-%ogg(codec1, codec2, ...)
+%ogg(%flac)
 ```
 
-As a shorthand, you can write `%vorbis(...)` instead of `%ogg(%vorbis(...))`. Both produce an Ogg stream.
+As a shorthand, you can write `%vorbis(...)` instead of `%ogg(%vorbis(...))`. Both produce an Ogg stream. For Ogg with video, use `%ffmpeg(format="ogg", ...)`.
 
-It takes at most one audio and one video stream.
-
-`%vorbis`, `%opus`, `%speex` and `%theora` have a `bytes_per_page` parameter that sets the size of Ogg pages:
+`%vorbis` and `%opus` have a `bytes_per_page` parameter that sets the size of Ogg pages:
 
 ```liquidsoap
 # Close a page once it holds 4096 bytes

@@ -56,13 +56,11 @@ let deps =
     dep "sdl" "liquidsoap_sdl" ~requires:"sdl-liquidsoap" ~build_config:"sdl";
     dep "shine" "liquidsoap_shine" ~build_config:"shine";
     dep "soundtouch" "liquidsoap_soundtouch" ~build_config:"soundtouch";
-    dep "speex" "liquidsoap_speex" ~build_config:"speex";
     dep "srt" "liquidsoap_srt" ~build_config:"srt";
     dep "syslog" "syslog" ~build_config:"syslog";
     dep "ssl" "liquidsoap_ssl" ~build_config:"ssl";
     dep "stereotool" "liquidsoap_stereotool" ~requires:"ctypes-foreign";
     dep "sqlite3" "liquidsoap_sqlite";
-    dep "theora" "liquidsoap_theora" ~build_config:"theora";
     dep "tls" "liquidsoap_tls" ~requires:"tls-liquidsoap" ~build_config:"tls";
     dep "vorbis" "liquidsoap_vorbis" ~build_config:"vorbis";
     dep "winsvc" "winsvc" ~build_config:"winsvc";

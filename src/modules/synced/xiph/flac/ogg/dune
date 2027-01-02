@@ -1,0 +1,8 @@
+(library
+ (name flac_ogg)
+ (public_name flac.ogg)
+ (synopsis "FLAC in Ogg")
+ (optional)
+ (enabled_if
+  (= %{read:../../detect/flac_available} true))
+ (libraries flac ogg))

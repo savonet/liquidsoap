@@ -20,19 +20,7 @@
 
  *****************************************************************************)
 
-let samplerates = [8000; 12000; 16000; 24000; 48000]
+let () = Liq_ogg_decoder.register_decoder Opus.decoder
 
-let () =
-  Lifecycle.on_start ~name:"opus decoder initialization" (fun () ->
-      let rate = Lazy.Mutexed.force Frame.audio_rate in
-      let rec f = function
-        | [] -> 48000
-        | x :: l when x < rate -> f l
-        | x :: _ -> x
-      in
-      Opus_decoder.decoder_samplerate := f samplerates);
-  Opus_decoder.register ()
-
-(* Register audio/opus mime *)
 let () =
   Liq_ogg_decoder.mime_types#set ("audio/opus" :: Liq_ogg_decoder.mime_types#get)

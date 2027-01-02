@@ -125,7 +125,5 @@ let make params =
   Ogg_format.Opus opus
 
 let () =
-  let make p =
-    Format_value.Ogg { Ogg_format.audio = Some (make p); video = None }
-  in
+  let make p = Format_value.Ogg { Ogg_format.audio = Some (make p) } in
   Format_builders.register "opus" make

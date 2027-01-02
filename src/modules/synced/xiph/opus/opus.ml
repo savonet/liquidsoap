@@ -1,218 +1,267 @@
-exception Buffer_too_small
-exception Internal_error
-exception Invalid_packet
-exception Unimplemented
-exception Invalid_state
-exception Alloc_fail
+open Ogg.Codec
 
-let () =
-  Callback.register_exception "opus_exn_buffer_too_small" Buffer_too_small;
-  Callback.register_exception "opus_exn_internal_error" Internal_error;
-  Callback.register_exception "opus_exn_invalid_packet" Invalid_packet;
-  Callback.register_exception "opus_exn_unimplemented" Unimplemented;
-  Callback.register_exception "opus_exn_invalid_state" Invalid_state;
-  Callback.register_exception "opus_exn_alloc_fail" Alloc_fail
+type config = {
+  channels : int;
+  sample_rate : int;
+  application : [ `Voip | `Audio | `Restricted_lowdelay ];
+  bitrate : [ `Auto | `Max | `Bits_per_second of int ];
+  vbr : [ `None | `Constrained | `Unconstrained ];
+  frame_duration : [ `Ms_2_5 | `Ms_5 | `Ms_10 | `Ms_20 | `Ms_40 | `Ms_60 ];
+  complexity : int option;
+  max_bandwidth : [ `Narrow | `Medium | `Wide | `Super_wide | `Full ] option;
+  signal : [ `Voice | `Music ] option;
+  dtx : bool;
+  phase_inversion : bool;
+}
 
-let recommended_frame_size = 960 * 6
-
-external version_string : unit -> string = "ocaml_opus_version_string"
-
-let version_string = version_string ()
-
-type max_bandwidth =
-  [ `Narrow_band | `Medium_band | `Wide_band | `Super_wide_band | `Full_band ]
-
-type bandwidth = [ `Auto | max_bandwidth ]
-
-type generic_control =
-  [ `Reset_state
-  | `Get_final_range of int ref
-  | `Get_pitch of int ref
-  | `Get_bandwidth of bandwidth ref
-  | `Set_lsb_depth of int
-  | `Get_lsb_depth of int ref
-  | `Set_phase_inversion_disabled of bool ]
-
-module Decoder = struct
-  type control = [ generic_control | `Set_gain of int | `Get_gain of int ref ]
-
-  external check_packet : Ogg.Stream.packet -> bool
-    = "ocaml_opus_packet_check_header"
-
-  external channels : Ogg.Stream.packet -> int = "ocaml_opus_decoder_channels"
-
-  external comments : Ogg.Stream.packet -> string * string array
-    = "ocaml_opus_comments"
-
-  let comments p =
-    let vendor, comments = comments p in
-    let comments =
-      Array.map
-        (fun s ->
-          let n = String.index s '=' in
-          (String.sub s 0 n, String.sub s (n + 1) (String.length s - n - 1)))
-        comments
-    in
-    let comments = Array.to_list comments in
-    (vendor, comments)
-
-  type decoder
-
-  type t = {
-    header : Ogg.Stream.packet;
-    comments : Ogg.Stream.packet;
-    decoder : decoder;
+let default ~channels ~sample_rate =
+  {
+    channels;
+    sample_rate;
+    application = `Audio;
+    bitrate = `Auto;
+    vbr = `Constrained;
+    frame_duration = `Ms_20;
+    complexity = None;
+    max_bandwidth = None;
+    signal = None;
+    dtx = false;
+    phase_inversion = true;
   }
 
-  external create : samplerate:int -> channels:int -> decoder
-    = "ocaml_opus_decoder_create"
+(* Same fields, in the same order, as in opus_stubs.c. The number of a choice is its
+   place in the arrays there, and -1 leaves libopus its default. *)
+type settings = {
+  channels : int;
+  sample_rate : int;
+  application : int;
+  bitrate : int;
+  vbr : bool;
+  vbr_constraint : bool;
+  complexity : int;
+  max_bandwidth : int;
+  signal : int;
+  dtx : bool;
+  phase_inversion : bool;
+}
 
-  let create ?(samplerate = 48000) p1 p2 =
-    if not (check_packet p1) then raise Invalid_packet;
-    let decoder = create ~samplerate ~channels:(channels p1) in
-    { header = p1; comments = p2; decoder }
+type encoder
+type decoder
 
-  external apply_control : control -> decoder -> unit = "ocaml_opus_decoder_ctl"
+external close_encoder : encoder -> unit = "xiph_opus_close"
+external close_decoder : decoder -> unit = "xiph_opus_close"
+external version : unit -> string = "xiph_opus_version"
+external create_encoder : settings -> encoder = "xiph_opus_encoder"
+external lookahead : encoder -> int = "xiph_opus_lookahead"
+external encode : encoder -> float array array -> string = "xiph_opus_encode"
+external create_decoder : int -> int -> decoder = "xiph_opus_decoder"
+external duration : string -> int = "xiph_opus_duration"
 
-  let apply_control control t = apply_control control t.decoder
+external decode : decoder -> string -> float array array option
+  = "xiph_opus_decode"
 
-  external decode_float :
-    decoder ->
-    Ogg.Stream.stream ->
-    float array array ->
-    int ->
-    int ->
-    bool ->
-    int
-    = "ocaml_opus_decoder_decode_float_byte" "ocaml_opus_decoder_decode_float"
+external restart : decoder -> unit = "xiph_opus_restart"
 
-  let decode_float ?(decode_fec = false) t os buf ofs len =
-    decode_float t.decoder os buf ofs len decode_fec
+let granule_rate = 48000
+let or_default f = Option.fold ~none:(-1) ~some:f
 
-  external decode_float_ba :
-    decoder ->
-    Ogg.Stream.stream ->
-    (float, Bigarray.float32_elt, Bigarray.c_layout) Bigarray.Array1.t array ->
-    int ->
-    int ->
-    bool ->
-    int
-    = "ocaml_opus_decoder_decode_float_ba_byte"
-      "ocaml_opus_decoder_decode_float_ba"
-
-  let decode_float_ba ?(decode_fec = false) t os buf ofs len =
-    decode_float_ba t.decoder os buf ofs len decode_fec
-
-  let comments t = comments t.comments
-  let channels t = channels t.header
-end
-
-module Encoder = struct
-  type application = [ `Voip | `Audio | `Restricted_lowdelay ]
-  type signal = [ `Auto | `Voice | `Music ]
-  type bitrate = [ `Auto | `Bitrate_max | `Bitrate of int ]
-
-  type control =
-    [ generic_control
-    | `Set_complexity of int
-    | `Get_complexity of int ref
-    | `Set_bitrate of bitrate
-    | `Get_bitrate of bitrate ref
-    | `Set_vbr of bool
-    | `Get_vbr of bool ref
-    | `Set_vbr_constraint of bool
-    | `Get_vbr_constraint of bool ref
-    | `Set_force_channels of bool
-    | `Get_force_channels of bool ref
-    | `Set_max_bandwidth of max_bandwidth
-    | `Get_max_bandwidth of max_bandwidth
-    | `Set_bandwidth of bandwidth
-    | `Set_signal of signal
-    | `Get_signal of signal ref
-    | `Set_application of application
-    | `Get_application of application
-    | `Get_samplerate of int
-    | `Get_lookhead of int
-    | `Set_inband_fec of bool
-    | `Get_inband_fec of bool ref
-    | `Set_packet_loss_perc of int
-    | `Get_packet_loss_perc of int ref
-    | `Set_dtx of bool
-    | `Get_dtx of bool ref ]
-
-  type encoder
-
-  type t = {
-    header : Ogg.Stream.packet;
-    comments : Ogg.Stream.packet;
-    os : Ogg.Stream.stream;
-    samplerate : int;
-    enc : encoder;
+let settings (config : config) =
+  {
+    channels = config.channels;
+    sample_rate = config.sample_rate;
+    application =
+      (match config.application with
+        | `Voip -> 0
+        | `Audio -> 1
+        | `Restricted_lowdelay -> 2);
+    bitrate =
+      (match config.bitrate with
+        | `Auto -> 0
+        | `Max -> -1
+        | `Bits_per_second bitrate -> bitrate);
+    vbr = config.vbr <> `None;
+    vbr_constraint = config.vbr = `Constrained;
+    complexity = or_default Fun.id config.complexity;
+    max_bandwidth =
+      or_default
+        (function
+          | `Narrow -> 0
+          | `Medium -> 1
+          | `Wide -> 2
+          | `Super_wide -> 3
+          | `Full -> 4)
+        config.max_bandwidth;
+    signal = or_default (function `Voice -> 0 | `Music -> 1) config.signal;
+    dtx = config.dtx;
+    phase_inversion = config.phase_inversion;
   }
 
-  external create :
-    pre_skip:int ->
-    comments:string array ->
-    gain:int ->
-    samplerate:int ->
-    channels:int ->
-    application:application ->
-    encoder * Ogg.Stream.packet * Ogg.Stream.packet
-    = "ocaml_opus_encoder_create_byte" "ocaml_opus_encoder_create"
+let frame_size ({ frame_duration; sample_rate; _ } : config) =
+  let tenths_of_ms =
+    match frame_duration with
+      | `Ms_2_5 -> 25
+      | `Ms_5 -> 50
+      | `Ms_10 -> 100
+      | `Ms_20 -> 200
+      | `Ms_40 -> 400
+      | `Ms_60 -> 600
+  in
+  sample_rate * tenths_of_ms / 10000
 
-  let create ?pre_skip ?(comments = []) ?(gain = 0) ~samplerate ~channels
-      ~application os =
-    (* By default, the encoder's lookahead. *)
-    let pre_skip = Option.value ~default:(-1) pre_skip in
-    let comments =
-      List.map
-        (fun (label, value) -> Printf.sprintf "%s=%s" label value)
-        comments
+let check (config : config) =
+  Contract.check_range "channels" config.channels 1 2;
+  if not (List.mem config.sample_rate [8000; 12000; 16000; 24000; 48000]) then
+    raise
+      (Ogg.Invalid_configuration
+         (Printf.sprintf
+            "sample_rate is %d, not one of 8000, 12000, 16000, 24000, 48000"
+            config.sample_rate));
+  (match config.bitrate with
+    | `Bits_per_second bitrate ->
+        Contract.check_range "bitrate" bitrate 500 512000
+    | `Auto | `Max -> ());
+  Option.iter
+    (fun complexity -> Contract.check_range "complexity" complexity 0 10)
+    config.complexity
+
+let create settings =
+  try create_encoder settings
+  with Failure reason -> raise (Ogg.Invalid_configuration reason)
+
+let head_magic = "OpusHead"
+let tags_magic = "OpusTags"
+
+let serialize_head ({ channels; sample_rate; _ } : config) ~pre_skip =
+  let head = Buffer.create 19 in
+  Buffer.add_string head head_magic;
+  Buffer.add_uint8 head 1;
+  Buffer.add_uint8 head channels;
+  Buffer.add_uint16_le head pre_skip;
+  Buffer.add_int32_le head (Int32.of_int sample_rate);
+  Buffer.add_int16_le head 0;
+  Buffer.add_uint8 head 0;
+  Buffer.contents head
+
+let start_encoder (config : config) settings pages ~serial comments =
+  let encoder = create settings in
+  let frame_size = frame_size config in
+  let scale = granule_rate / config.sample_rate in
+  let lookahead = lookahead encoder in
+  let pager = Pager.create ~serial ~granule_rate pages in
+  Pager.add_headers pager
+    [
+      serialize_head config ~pre_skip:(lookahead * scale);
+      tags_magic ^ Comments.serialize ~vendor:(version ()) comments;
+    ];
+  let header = Pager.take pager in
+  let chunks = Chunks.create ~channels:config.channels frame_size in
+  let frames = ref 0 in
+  let submit ?last samples =
+    incr frames;
+    let position = Option.value ~default:(!frames * frame_size) last * scale in
+    Pager.add pager
+      {
+        Page.data = encode encoder samples;
+        granulepos = Int64.of_int position;
+        bos = false;
+        eos = last <> None;
+      }
+  in
+  let encode samples offset length =
+    Chunks.add chunks samples offset length submit;
+    Pager.take pager
+  in
+  let finish () =
+    let stop = (!frames * frame_size) + Chunks.filled chunks + lookahead in
+    let rec flush () =
+      Chunks.pad chunks;
+      if (!frames + 1) * frame_size >= stop then
+        submit ~last:stop (Chunks.data chunks)
+      else (
+        submit (Chunks.data chunks);
+        flush ())
     in
-    let comments = Array.of_list comments in
-    let enc, p1, p2 =
-      create ~pre_skip ~comments ~gain ~samplerate ~channels ~application
-    in
-    { os; header = p1; comments = p2; samplerate; enc }
+    flush ();
+    (Pager.take pager, None)
+  in
+  ( header,
+    { Ogg.Writer.encode; finish; close = (fun () -> close_encoder encoder) } )
 
-  let header enc = enc.header
-  let comments enc = enc.comments
+let encoder ?page_size ?page_duration (config : config) =
+  check config;
+  let settings = settings config in
+  close_encoder (create settings);
+  let pages = Pager.parameters ?page_size ?page_duration () in
+  {
+    Ogg.Writer.channels = config.channels;
+    start = start_encoder config settings pages;
+  }
 
-  external apply_control : control -> encoder -> unit = "ocaml_opus_encoder_ctl"
+type head = { channels : int; pre_skip : int; gain : int }
 
-  let apply_control control enc = apply_control control enc.enc
+let recognize = String.starts_with ~prefix:head_magic
 
-  external encode_float :
-    frame_size:int ->
-    encoder ->
-    Ogg.Stream.stream ->
-    float array array ->
-    int ->
-    int ->
-    int = "ocaml_opus_encode_float_byte" "ocaml_opus_encode_float"
+let parse_head packet =
+  if String.length packet < 19 || not (recognize packet) then
+    Error "bad Opus header"
+  else (
+    let version = String.get_uint8 packet 8 in
+    let channels = String.get_uint8 packet 9 in
+    let family = String.get_uint8 packet 18 in
+    if version > 15 then
+      Error (Printf.sprintf "version %d of Opus in Ogg" version)
+    else if family <> 0 then
+      Error (Printf.sprintf "Opus channel mapping family %d" family)
+    else if channels <> 1 && channels <> 2 then
+      Error (Printf.sprintf "Opus with %d channels" channels)
+    else
+      Ok
+        {
+          channels;
+          pre_skip = String.get_uint16_le packet 10;
+          gain = String.get_int16_le packet 16;
+        })
 
-  external encode_float_ba :
-    frame_size:int ->
-    encoder ->
-    Ogg.Stream.stream ->
-    (float, Bigarray.float32_elt, Bigarray.c_layout) Bigarray.Array1.t array ->
-    int ->
-    int ->
-    int = "ocaml_opus_encode_float_ba_byte" "ocaml_opus_encode_float_ba"
+let create_instance () =
+  let head = ref None in
+  let decoder = ref None in
+  let header packet =
+    match !head with
+      | None -> (
+          match parse_head packet with
+            | Error reason -> `Refused reason
+            | Ok parsed ->
+                head := Some parsed;
+                `More)
+      | Some { channels; pre_skip; gain } ->
+          if not (String.starts_with ~prefix:tags_magic packet) then
+            `Refused "no Opus comment header"
+          else (
+            let vendor, comments =
+              Comments.parse packet (String.length tags_magic)
+            in
+            decoder := Some (create_decoder channels gain);
+            `Ready
+              {
+                Decoder.channels;
+                sample_rate = granule_rate;
+                vendor;
+                comments;
+                pre_skip;
+                pre_roll = 3840;
+                drop_early = false;
+              })
+  in
+  let duration ~previous:_ packet =
+    let samples = duration packet in
+    if samples > 0 then Some samples else None
+  in
+  {
+    Decoder.header;
+    duration;
+    decode = (fun packet -> Option.bind !decoder (fun d -> decode d packet));
+    restart = (fun () -> Option.iter restart !decoder);
+    close = (fun () -> Option.iter close_decoder !decoder);
+  }
 
-  let mk_encode_float fn ?(frame_size = 20.) t =
-    let frame_size = frame_size *. float t.samplerate /. 1000. in
-    fn ~frame_size:(int_of_float frame_size) t.enc t.os
-
-  let encode_float = mk_encode_float encode_float
-  let encode_float_ba = mk_encode_float encode_float_ba
-
-  external pre_skip : encoder -> int = "ocaml_opus_encoder_pre_skip"
-
-  let pre_skip t = pre_skip t.enc
-
-  external eos : Int64.t -> Ogg.Stream.stream -> encoder -> unit
-    = "ocaml_opus_encode_eos"
-
-  let eos ~granulepos t = eos granulepos t.os t.enc
-end
+let decoder = { Decoder.name = "opus"; recognize; create = create_instance }

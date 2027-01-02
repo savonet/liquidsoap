@@ -7,3 +7,5 @@ _tests
 *.install
 .*.sw*
 xiph.config
+_build_sanitized/
+compile_commands.json

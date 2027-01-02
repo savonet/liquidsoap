@@ -20,4 +20,4 @@
 
  *****************************************************************************)
 
-let () = Vorbis_decoder.register ()
+let () = Liq_ogg_decoder.register_decoder Vorbis.decoder

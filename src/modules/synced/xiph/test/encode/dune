@@ -1,0 +1,111 @@
+(executables
+ (names
+  alignment
+  bad_arguments
+  channel_order
+  cuts
+  finished
+  flac_depths
+  flac_rewrite
+  late_readers
+  lengths
+  links
+  no_data
+  no_delay
+  opus_dtx
+  page_duration
+  page_structure
+  refusals
+  serial_numbers
+  wild_values)
+ (libraries support))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./alignment.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./bad_arguments.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./channel_order.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./cuts.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./flac_depths.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./flac_rewrite.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./late_readers.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./lengths.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./links.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./no_data.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./no_delay.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./opus_dtx.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./page_duration.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./page_structure.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./refusals.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./serial_numbers.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./wild_values.exe)))
+
+(rule
+ (alias xiph_citest)
+ (action
+  (run ./finished.exe)))

@@ -101,8 +101,10 @@ type decoder_specs = {
     string ->
     Frame.content_type option;
   file_decoder : file_decoder option;
-  (* String argument is the full mime-type. *)
-  stream_decoder : (ctype:Frame.content_type -> string -> stream_decoder) option;
+  (* String argument is the full mime-type. None declines the content type, for
+     the next decoder to take the stream. *)
+  stream_decoder :
+    (ctype:Frame.content_type -> string -> stream_decoder option) option;
 }
 
 val decoders : decoder_specs Plug.t
@@ -112,8 +114,8 @@ val conf_file_extensions : Dtools.Conf.ut
 val conf_priorities : Dtools.Conf.ut
 val conf_image_priorities : Dtools.Conf.ut
 
-(** Open file with readonly, cloexec and share delete on windows. *)
-val openfile : string -> Unix.file_descr
+(** [with_file filename f] is [f input], with the file closed afterwards. *)
+val with_file : string -> (input -> 'a) -> 'a
 
 (** Test file extension and mime if available *)
 val test_file :

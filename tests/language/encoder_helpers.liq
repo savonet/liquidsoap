@@ -76,19 +76,6 @@ def f() =
   test.equal(string.contains(substring=",,", "#{%vorbis.abr}"), false)
   test.equal(string.contains(substring="(,", "#{%vorbis.abr}"), false)
 %endif
-%ifencoder %theora
-  test.equal(string.contains(substring="%theora(", "#{%ogg(%theora)}"), true)
-  test.equal(string.contains(substring=",,", "#{%ogg(%theora)}"), false)
-%endif
-%ifencoder %speex
-  test.equal(
-    string.contains(
-      substring='mode="wideband"',
-      "#{%ogg(%speex(mode = 'wideband'))}"
-    ),
-    true
-  )
-%endif
 
   test.pass()
 end

@@ -235,6 +235,14 @@ val create_writer : format -> creation -> writer
     describes the whole stream. *)
 val file_seek : creation -> (int -> unit) option
 
+(** The comment header of a stream: the encoder identification, in place of an
+    [encoder] tag, then the tags. [writable] is the codec library's: the
+    comments it can write, and the keys of the others, which are logged. *)
+val comments :
+  writable:((string * string) list -> (string * string) list * string list) ->
+  (string * string) list ->
+  (string * string) list
+
 (** The ID3v2 tag an MPEG audio stream starts with for that [id3v2] parameter:
     by default on a file only; empty for none. An explicit tag is dropped, with
     a log, on a writer extending an existing file. *)

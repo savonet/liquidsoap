@@ -3,15 +3,13 @@
  (libraries
   liquidsoap_encoder_formats
   dtools
+  duppy.stdlib_utils
   liquidsoap_core
   metadata
   mm
   mm.audio
   mm.base
-  mm.image
-  mm.video
   ogg
-  ogg.decoder
   unix)
  (wrapped false)
  (optional))

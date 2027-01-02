@@ -20,4 +20,4 @@
 
  *****************************************************************************)
 
-let () = Flac_decoder.register ()
+let () = Liq_ogg_decoder.register_decoder Flac_ogg.decoder

@@ -20,105 +20,37 @@
 
  *****************************************************************************)
 
-let create_gen enc freq m =
-  let encoder = Configure.vendor in
-  let p1, p2, p3 = Vorbis.Encoder.headerout_packetout ~encoder enc m in
-  let started = ref false in
-  let header_encoder os =
-    Ogg.Stream.put_packet os p1;
-    Ogg.Stream.flush_page os
-  in
-  let fisbone_packet os =
-    Some
-      (Vorbis.Skeleton.fisbone ~serialno:(Ogg.Stream.serialno os)
-         ~samplerate:(Int64.of_int freq) ())
-  in
-  let stream_start os =
-    Ogg.Stream.put_packet os p2;
-    Ogg.Stream.put_packet os p3;
-    Ogg_muxer.flush_pages os
-  in
-  let data_encoder data os _ =
-    if not !started then started := true;
-    let b, ofs, len =
-      (data.Ogg_muxer.data, data.Ogg_muxer.offset, data.Ogg_muxer.length)
-    in
-    Vorbis.Encoder.encode_buffer_float enc os b ofs len
-  in
-  let empty_data () =
-    Array.make (Lazy.Mutexed.force Frame.audio_channels) (Array.make 1 0.)
-  in
-  let end_of_page p =
-    let granulepos = Ogg.Page.granulepos p in
-    if granulepos < Int64.zero then Ogg_muxer.Unknown
-    else Ogg_muxer.Time (Int64.to_float granulepos /. float freq)
-  in
-  let end_of_stream os =
-    (* Assert that at least some data was encoded.. *)
-    if not !started then (
-      let b = empty_data () in
-      Vorbis.Encoder.encode_buffer_float enc os b 0 (Array.length b.(0)));
-    Vorbis.Encoder.end_of_stream enc os;
-    []
-  in
-  {
-    Ogg_muxer.header_encoder;
-    fisbone_packet;
-    stream_start;
-    data_encoder = Ogg_muxer.Audio_encoder data_encoder;
-    end_of_page;
-    end_of_stream;
-  }
+let bits_per_second = Option.map (fun rate -> 1000 * rate)
 
-(** Rates are given in bits per seconds, i.e. 128000 instead of 128.. *)
-let create_abr ~channels ~samplerate ~min_rate ~max_rate ~average_rate ~metadata
-    () =
-  let min_rate, max_rate, average_rate =
-    (1000 * min_rate, 1000 * max_rate, 1000 * average_rate)
-  in
-  let enc =
-    Vorbis.Encoder.create channels samplerate max_rate average_rate min_rate
-  in
-  create_gen enc samplerate metadata
+let bitrate = function
+  | Vorbis_format.VBR quality -> Vorbis.Quality quality
+  | Vorbis_format.CBR rate ->
+      let rate = bits_per_second (Some rate) in
+      Vorbis.Managed { nominal = rate; minimum = rate; maximum = rate }
+  | Vorbis_format.ABR (None, None, None) ->
+      Vorbis.Managed
+        { nominal = bits_per_second (Some 128); minimum = None; maximum = None }
+  | Vorbis_format.ABR (minimum, nominal, maximum) ->
+      Vorbis.Managed
+        {
+          nominal = bits_per_second nominal;
+          minimum = bits_per_second minimum;
+          maximum = bits_per_second maximum;
+        }
 
-let create_cbr ~channels ~samplerate ~bitrate ~metadata () =
-  create_abr ~channels ~samplerate ~min_rate:bitrate ~max_rate:bitrate
-    ~average_rate:bitrate ~metadata ()
-
-let create ~channels ~samplerate ~quality ~metadata () =
-  let enc = Vorbis.Encoder.create_vbr channels samplerate quality in
-  create_gen enc samplerate metadata
-
-let create_vorbis = function
-  | Ogg_format.Vorbis vorbis ->
-      let channels = vorbis.Vorbis_format.channels in
-      let samplerate = Deferred.force vorbis.Vorbis_format.samplerate in
-      let reset ogg_enc m =
-        (* The binding adds the encoder identification. *)
-        let metadata = Ogg_encoder.tags m in
-        let enc =
-          (* For ABR, a value of -1 means unset.. *)
-          let f x = match x with Some x -> x | None -> -1 in
-          match vorbis.Vorbis_format.mode with
-            | Vorbis_format.ABR (min_rate, average_rate, max_rate) ->
-                let min_rate, average_rate, max_rate =
-                  (f min_rate, f average_rate, f max_rate)
-                in
-                create_abr ~channels ~samplerate ~max_rate ~average_rate
-                  ~min_rate ~metadata ()
-            | Vorbis_format.CBR bitrate ->
-                create_cbr ~channels ~samplerate ~bitrate ~metadata ()
-            | Vorbis_format.VBR quality ->
-                create ~channels ~samplerate ~quality ~metadata ()
-        in
-        Ogg_muxer.register_track ?fill:vorbis.Vorbis_format.fill ogg_enc enc
-      in
-      let src_freq = float (Frame.audio_of_seconds 1.) in
-      let dst_freq = float samplerate in
-      let encode, drain =
-        Ogg_encoder.encode_audio ~channels ~dst_freq ~src_freq ()
-      in
-      { Ogg_encoder.reset; encode; drain; id = None }
+let codec = function
+  | Ogg_format.Vorbis { Vorbis_format.channels; mode; samplerate; fill } ->
+      let samplerate = Deferred.force samplerate in
+      {
+        Ogg_encoder.encoder =
+          Vorbis.encoder ?page_size:fill
+            {
+              Vorbis.channels;
+              sample_rate = samplerate;
+              bitrate = bitrate mode;
+            };
+        samplerate;
+      }
   | _ -> assert false
 
-let () = Hashtbl.replace Ogg_encoder.audio_encoders "vorbis" create_vorbis
+let () = Hashtbl.replace Ogg_encoder.codecs "vorbis" codec

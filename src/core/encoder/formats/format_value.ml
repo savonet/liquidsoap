@@ -66,24 +66,11 @@ let type_of_format ~pos f =
     | Flac m -> audio_type m.Flac_format.channels
     | Ffmpeg m -> Liquidsoap_ffmpeg_formats.Encoder_format.type_of_format m
     | FdkAacEnc m -> audio_type m.Fdkaac_format.channels
-    | Ogg { Ogg_format.audio; video } -> (
-        let channels =
-          match audio with
-            | Some (Ogg_format.Vorbis { Vorbis_format.channels = n; _ })
-            | Some (Ogg_format.Opus { Opus_format.channels = n; _ })
-            | Some (Ogg_format.Flac { Flac_format.channels = n; _ }) ->
-                Some n
-            | Some (Ogg_format.Speex { Speex_format.stereo; _ }) ->
-                Some (if stereo then 2 else 1)
-            | None -> None
-        in
-        match (channels, video) with
-          | None, None ->
-              Encoder_types.raise_error ~pos
-                "%ogg needs a vorbis, opus, speex, flac or theora stream"
-          | None, Some _ -> video_type ()
-          | Some n, Some _ -> audio_video_type n
-          | Some n, None -> audio_type n)
+    | Ogg { Ogg_format.audio = Some audio } ->
+        audio_type (Ogg_format.channels audio)
+    | Ogg { Ogg_format.audio = None } ->
+        Encoder_types.raise_error ~pos
+          "%ogg needs a vorbis, opus or flac stream"
     | External e ->
         let channels = e.External_encoder_format.channels in
         if e.External_encoder_format.video <> None then

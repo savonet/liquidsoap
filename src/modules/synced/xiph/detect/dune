@@ -3,53 +3,37 @@
  (libraries dune-configurator unix))
 
 (rule
- (targets ogg_available ogg_c_flags.sexp ogg_c_library_flags.sexp)
+ (targets ogg_available ogg_status ogg_c_flags.sexp ogg_c_library_flags.sexp)
  (deps (universe))
  (action
-  (run ./detect.exe --context %{context_name} ogg ogg)))
-
-(rule
- (targets flac_available flac_c_flags.sexp flac_c_library_flags.sexp)
- (deps (universe))
- (action
-  (run ./detect.exe --context %{context_name} flac flac)))
+  (run ./detect.exe %{context_name} ogg ogg)))
 
 (rule
  (targets
-  flac_ogg_available
-  flac_ogg_c_flags.sexp
-  flac_ogg_c_library_flags.sexp)
+  vorbis_available
+  vorbis_status
+  vorbis_c_flags.sexp
+  vorbis_c_library_flags.sexp)
  (deps (universe))
  (action
-  (run ./detect.exe --context %{context_name} flac_ogg ogg flac)))
+  (run ./detect.exe %{context_name} vorbis "vorbis >= 1.3.6" vorbisenc)))
 
 (rule
- (targets vorbis_available vorbis_c_flags.sexp vorbis_c_library_flags.sexp)
+ (targets
+  opus_available
+  opus_status
+  opus_c_flags.sexp
+  opus_c_library_flags.sexp)
  (deps (universe))
  (action
-  (run
-   ./detect.exe
-   --context
-   %{context_name}
-   vorbis
-   vorbis
-   vorbisfile
-   vorbisenc)))
+  (run ./detect.exe %{context_name} opus "opus >= 1.3")))
 
 (rule
- (targets opus_available opus_c_flags.sexp opus_c_library_flags.sexp)
+ (targets
+  flac_available
+  flac_status
+  flac_c_flags.sexp
+  flac_c_library_flags.sexp)
  (deps (universe))
  (action
-  (run ./detect.exe --context %{context_name} opus opus ogg)))
-
-(rule
- (targets speex_available speex_c_flags.sexp speex_c_library_flags.sexp)
- (deps (universe))
- (action
-  (run ./detect.exe --context %{context_name} speex speex ogg)))
-
-(rule
- (targets theora_available theora_c_flags.sexp theora_c_library_flags.sexp)
- (deps (universe))
- (action
-  (run ./detect.exe --context %{context_name} theora theoradec theoraenc)))
+  (run ./detect.exe %{context_name} flac "flac >= 1.4.0")))

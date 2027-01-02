@@ -33,24 +33,23 @@ evaluation ([principles](../../../spec/principles.md)).
 
 ## 2. Names and kinds
 
-| Script names                                                                       | Kind                     | Implementation file                                                                                        |
-| ---------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `%wav`                                                                             | WAV                      | [wav.md](wav.md)                                                                                           |
-| `%avi`                                                                             | AVI                      | [avi.md](avi.md)                                                                                           |
-| `%external`                                                                        | External                 | [external.md](external.md)                                                                                 |
-| `%mp3`, `%mp3.cbr`, `%mp3.abr`, `%mp3.vbr`                                         | MP3                      | [mp3.md](mp3.md)                                                                                           |
-| `%shine`, `%mp3.fxp`                                                               | Shine                    | [shine.md](shine.md)                                                                                       |
-| `%fdkaac`                                                                          | FDK-AAC                  | [fdkaac.md](fdkaac.md)                                                                                     |
-| `%flac`                                                                            | FLAC                     | [flac.md](flac.md)                                                                                         |
-| `%ogg(...)`                                                                        | Ogg                      | [ogg.md](ogg.md)                                                                                           |
-| `%vorbis`, `%vorbis.cbr`, `%vorbis.abr`, `%opus`, `%speex`, `%theora` (deprecated) | Ogg with that one stream | [ogg.md](ogg.md) and the stream's file ([ogg-streams.md](ogg-streams.md))                                  |
-| `%ffmpeg(...)`                                                                     | FFmpeg                   | [ffmpeg.md](ffmpeg.md); its language is [encoder-format.md](../../optionals/ffmpeg/spec/encoder-format.md) |
-| `%ndi`                                                                             | NDI, not a writer        | [ndi.md](ndi.md)                                                                                           |
+| Script names                                     | Kind                 | Implementation file                                                                                        |
+| ------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `%wav`                                           | WAV                  | [wav.md](wav.md)                                                                                           |
+| `%avi`                                           | AVI                  | [avi.md](avi.md)                                                                                           |
+| `%external`                                      | External             | [external.md](external.md)                                                                                 |
+| `%mp3`, `%mp3.cbr`, `%mp3.abr`, `%mp3.vbr`       | MP3                  | [mp3.md](mp3.md)                                                                                           |
+| `%shine`, `%mp3.fxp`                             | Shine                | [shine.md](shine.md)                                                                                       |
+| `%fdkaac`                                        | FDK-AAC              | [fdkaac.md](fdkaac.md)                                                                                     |
+| `%flac`                                          | FLAC                 | [flac.md](flac.md)                                                                                         |
+| `%ogg(...)`                                      | Ogg                  | [ogg.md](ogg.md)                                                                                           |
+| `%vorbis`, `%vorbis.cbr`, `%vorbis.abr`, `%opus` | Ogg with that stream | [ogg.md](ogg.md)                                                                                           |
+| `%ffmpeg(...)`                                   | FFmpeg               | [ffmpeg.md](ffmpeg.md); its language is [encoder-format.md](../../optionals/ffmpeg/spec/encoder-format.md) |
+| `%ndi`                                           | NDI, not a writer    | [ndi.md](ndi.md)                                                                                           |
 
-- `%ogg(...)` takes at most one audio sub-encoder (`%vorbis`, `%vorbis.cbr`,
-  `%vorbis.abr`, `%opus`, `%speex`, `%flac`) and at most one `%theora`.
-  Any other parameter, including a second audio or video sub-encoder, is
-  rejected. `%flac` inside `%ogg` is an Ogg FLAC stream with the options of
+- `%ogg(...)` takes exactly one sub-encoder among `%vorbis`, `%vorbis.cbr`,
+  `%vorbis.abr`, `%opus` and `%flac`. Any other parameter, including a second
+  sub-encoder, is rejected. `%flac` inside `%ogg` is an Ogg FLAC stream with the options of
   `%flac`; alone, it is the native FLAC kind.
 - `%ndi` takes only the sub-encoders `%audio`, `%audio.none`, `%video`,
   `%video.none`, without parameters except the channel parameters of §4 on
@@ -60,10 +59,9 @@ evaluation ([principles](../../../spec/principles.md)).
 - A **deprecated** name or parameter is accepted, and evaluating it logs one
   warning at `important` that names it and its replacement:
 
-  | Deprecated         | Effect                                                       | Replacement                          |
-  | ------------------ | ------------------------------------------------------------ | ------------------------------------ |
-  | `%theora`          | as documented ([ogg-theora.md](ogg-theora.md))               | `%ffmpeg` with a current video codec |
-  | `%wav(duration=…)` | none on the bytes ([wav.md §1](wav.md#1-format-and-options)) | nothing: remove it                   |
+  | Deprecated         | Effect                                                       | Replacement        |
+  | ------------------ | ------------------------------------------------------------ | ------------------ |
+  | `%wav(duration=…)` | none on the bytes ([wav.md §1](wav.md#1-format-and-options)) | nothing: remove it |
 
 ## 3. The parameter specification
 
@@ -113,8 +111,7 @@ inferred, and never set by an output.
 - A format expression has type `format(T)`, where `T` is a frame type with
   no methods and the content fields of the stream the format encodes
   (invariant). Examples: `%mp3(mono)` : `format(audio=pcm(mono))`; `%avi` :
-  `format(audio=pcm(stereo), video=yuv420p)`; `%theora` :
-  `format(video=yuv420p)`.
+  `format(audio=pcm(stereo), video=yuv420p)`.
 - `T` is computed from the parameter specification before evaluation,
   without building a writer: the type checker folds the literal parameters
   over the name's defaults as building does (§5), and reads the type and
@@ -136,7 +133,7 @@ inferred, and never set by an output.
 - An anonymous `pcm_s16` or `pcm_f32`, in any case, is a type error that
   says this sample format is only offered by `%ffmpeg`.
 - **Tracks.** Which tracks a format has is decided by type-deciding
-  parameters only (a `%theora` sub-encoder, `%external`'s `video=true|false`,
+  parameters only (`%external`'s `video=true|false`,
   `%ndi`'s `%video` and `%video.none`). No parameter adds or removes a track
   in the value without doing so in the type.
 - The video field has the default video content type; a format's width and

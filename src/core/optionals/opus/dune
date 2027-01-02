@@ -9,10 +9,7 @@
   mm
   mm.audio
   mm.base
-  mm.image
-  mm.video
   ogg
-  opus
-  opus.decoder)
+  opus)
  (wrapped false)
  (optional))

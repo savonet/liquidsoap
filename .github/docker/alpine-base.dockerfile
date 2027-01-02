@@ -40,7 +40,7 @@ RUN find /tmp/liquidsoap/src/modules/synced -maxdepth 1 -mindepth 1 -type d | \
 
 # Build the package list from .opam files in synced modules
 RUN find /tmp/liquidsoap/src/modules/synced -name '*.opam' ! -name '*.opam.template' | \
-    xargs -I{} basename {} .opam | grep -Ev "^(speex|theora|dssi)$" > /tmp/packages
+    xargs -I{} basename {} .opam | grep -Ev "^(dssi)$" > /tmp/packages
 
 COPY .github/docker/ext-packages /tmp/ext-packages
 

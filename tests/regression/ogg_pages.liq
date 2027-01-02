@@ -1,11 +1,8 @@
 %include "../test.liq"
 
-# `bytes_per_page` sets the size of data pages. It had no effect: the binding
-# only honoured it behind a compile flag nothing defined. Ogg files with audio
-# and video started with a link holding only a skeleton, which ffprobe cannot
-# read; no skeleton is written.
+# `bytes_per_page` sets the size of data pages.
 
-pending = ref(3)
+pending = ref(2)
 
 def done() =
   pending := pending() - 1
@@ -63,44 +60,3 @@ run(
   %ogg(%vorbis(bytes_per_page = 500)),
   fun (path) -> record(small_pages, path)
 )
-
-def audio_video(name, format) =
-  s = once(sine(duration=2.))
-  s = source.mux.video(video=video.fill(blank()), s)
-  clock.assign_new(sync="none", [s])
-
-  def on_close(path) =
-    streams =
-      process.read.lines(
-        "ffprobe -v error -show_entries stream=codec_name -of csv=p=0 #{
-          process.quote(path)
-        }"
-      )
-
-    streams = list.filter(fun (s) -> s != "", streams)
-    print(
-      "#{name} streams: #{streams}"
-    )
-    if
-      streams == ["theora", "vorbis"] or streams == ["vorbis", "theora"]
-    then
-      done()
-    else
-      test.fail()
-    end
-  end
-
-  output.file(
-    fallible=true,
-    on_close=on_close,
-    format,
-    file.temp(cleanup=true, "ogg_pages_#{name}", ".ogg"),
-    s
-  )
-end
-
-%ifencoder %theora
-audio_video("av", %ogg(%vorbis, %theora))
-%else
-done()
-%endif

@@ -1,7 +1,7 @@
 %include "../test.liq"
 
-# A cover larger than a FLAC block can hold is dropped, and the other tags are
-# written.
+# A tag or a cover larger than a comment header or a FLAC block can hold is
+# dropped, and the other tags are written.
 
 # 40 MiB, that are also valid base64.
 def rec double(s, n) =
@@ -62,7 +62,19 @@ def check(name, format, tag) =
   )
 end
 
+%ifencoder %vorbis
+check(
+  "vorbis title",
+  %vorbis,
+  ("comment", oversized)
+)
+%endif
 %ifencoder %flac
+check(
+  "flac comment",
+  %flac,
+  ("comment", oversized)
+)
 check(
   "flac cover",
   %flac,

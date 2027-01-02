@@ -20,243 +20,93 @@
 
  *****************************************************************************)
 
-open Mm
-
-(** Decode and read ogg files. *)
-
-module P = Image.Generic.Pixel
+(** Decode Ogg files and streams, and read their metadata and duration. *)
 
 let log = Log.make ["decoder"; "ogg"]
 
-(** Generic decoder *)
+(** Filled by the codec modules. *)
+let decoders : Ogg.Codec.Decoder.t list ref = ref []
 
-exception Channels of int
+let register_decoder decoder = decoders := decoder :: !decoders
+let create_reader input = Ogg.Reader.create ~decoders:!decoders input
 
-let converter () =
-  let current_format = ref None in
-  fun format ->
-    let format =
-      match format with
-        | Ogg_decoder.Yuvj_422 -> P.YUVJ422
-        | Ogg_decoder.Yuvj_420 -> P.YUVJ420
-        | Ogg_decoder.Yuvj_444 -> P.YUVJ444
-    in
-    match !current_format with
-      | Some x when fst x = format -> snd x
-      | _ ->
-          let converter =
-            Video_converter.find_converter (P.YUV format) (P.YUV P.YUVJ420)
-          in
-          current_format := Some (format, converter);
-          converter
+let metadata_of_link { Ogg.Reader.vendor; comments; _ } =
+  Frame.Metadata.from_list
+    (("vendor", vendor)
+    :: List.map
+         (fun (key, value) -> (String.lowercase_ascii key, value))
+         comments)
 
-(** Convert a video frame to YUV *)
-let video_convert scale =
-  let converter = converter () in
-  let video_width, video_height = Frame.video_dimensions () in
-  fun buf ->
-    let width = Lazy.Mutexed.force video_width in
-    let height = Lazy.Mutexed.force video_height in
-    if buf.Ogg_decoder.format <> Ogg_decoder.Yuvj_420 then (
-      let img =
-        Image.YUV420.make buf.Ogg_decoder.frame_width
-          buf.Ogg_decoder.frame_height buf.Ogg_decoder.y
-          buf.Ogg_decoder.y_stride buf.Ogg_decoder.u buf.Ogg_decoder.v
-          buf.Ogg_decoder.uv_stride
-      in
-      let img2 = Video.Image.create width height in
-      scale img img2;
-      img2)
-    else (
-      let converter = converter buf.Ogg_decoder.format in
-      let yuv = Video.Image.create width height in
-      let frame = Image.Generic.of_YUV420 yuv in
-      let sframe =
-        Image.YUV420.make buf.Ogg_decoder.frame_width
-          buf.Ogg_decoder.frame_height buf.Ogg_decoder.y
-          buf.Ogg_decoder.y_stride buf.Ogg_decoder.u buf.Ogg_decoder.v
-          buf.Ogg_decoder.uv_stride
-      in
-      converter (Image.Generic.of_YUV420 sframe) frame;
-      yuv)
-
-let demuxer_log x = log#debug "%s" x
-
-let create_decoder ?(merge_tracks = false) source input =
-  let decoder =
-    let callbacks =
-      {
-        Ogg_decoder.read = input.Decoder.read;
-        seek = input.Decoder.lseek;
-        tell = input.Decoder.tell;
-      }
-    in
-    Ogg_decoder.init ~log:demuxer_log callbacks
+let ogg_input { Decoder.read; lseek; length; _ } =
+  let seekable =
+    match (lseek, length) with
+      | Some seek, Some length ->
+          Some { Ogg.seek = (fun position -> ignore (seek position)); length }
+      | _ -> None
   in
-  let video_scale = Video_converter.scaler () in
-  let started = ref false in
-  let tracks = Ogg_decoder.get_standard_tracks decoder in
-  let first_meta = ref true in
-  let mode buffer =
-    let content_type = Generator.content_type buffer.Decoder.generator in
-    match
-      ( Frame.Fields.mem Frame.Fields.audio content_type,
-        Frame.Fields.mem Frame.Fields.video content_type )
-    with
-      | true, false -> `Audio
-      | false, true -> `Video
-      | true, true -> `Both
-      | _ -> assert false
-  in
-  let init ~reset buffer =
-    if reset then (
-      Ogg_decoder.reset decoder;
-      Ogg_decoder.update_standard_tracks decoder tracks;
+  { Ogg.read; seekable }
 
-      (* We enforce that all contents end together, otherwise there will
-       * be a lag between different content types in the next track. *)
-      if not merge_tracks then Generator.add_track_mark buffer.Decoder.generator);
-    let add_meta f t =
-      (* Initial metadata in files is handled separately. *)
-      if source = `Stream || (merge_tracks && not !first_meta) then (
-        let _, (v, m) = f decoder t in
-        let metas =
-          Frame.Metadata.from_list
-            (("vendor", v)
-            :: List.map (fun (k, v) -> (String.lowercase_ascii k, v)) m)
-        in
-        Generator.add_metadata buffer.Decoder.generator metas);
-      first_meta := false
-    in
-    let drop_track d t =
-      match t with None -> () | Some t -> Ogg_decoder.drop_track d t
-    in
-    (* Make sure the stream has what we need *)
-    (* TODO this should be done based on the kind, not the mode,
-     *      which should be (re)set accordingly *)
-      match
-        ( tracks.Ogg_decoder.audio_track,
-          tracks.Ogg_decoder.video_track,
-          mode buffer )
-      with
-      | Some audio, Some video, `Both ->
-          add_meta Ogg_decoder.audio_info audio;
-          add_meta Ogg_decoder.video_info video
-      | Some audio, video, `Audio ->
-          drop_track decoder video;
-          add_meta Ogg_decoder.audio_info audio
-      | audio, Some video, `Video ->
-          drop_track decoder audio;
-          add_meta Ogg_decoder.video_info video
-      | _ -> failwith "Ogg stream does not contain required data"
+(* The request already has the metadata of a file's first link, and the later
+   links of a file belong to the same track. *)
+let create_decoder source input =
+  let reader = create_reader (ogg_input input) in
+  let link = ref (Ogg.Reader.link reader) in
+  let first = ref true in
+  let start_link { Decoder.generator; _ } next =
+    link := next;
+    if source = `Stream && not !first then Generator.add_track_mark generator;
+    if source = `Stream || not !first then
+      Generator.add_metadata generator (metadata_of_link next);
+    first := false
   in
   let decode buffer =
-    let decode_audio, decode_video =
-      match mode buffer with
-        | `Both -> (true, true)
-        | `Audio -> (true, false)
-        | `Video -> (false, true)
-        | _ -> assert false
-    in
-    try
-      if not !started then (
-        init ~reset:false buffer;
-        started := true);
-      if Ogg_decoder.eos decoder then
-        if merge_tracks || source = `Stream then init ~reset:true buffer
-        else raise Ogg_decoder.End_of_stream;
-      let audio_feed track buf =
-        let info, _ = Ogg_decoder.audio_info decoder track in
-        buffer.Decoder.put_pcm ~samplerate:info.Ogg_decoder.sample_rate buf
-      in
-      let video_feed track buf =
-        let info, _ = Ogg_decoder.video_info decoder track in
-        let img = video_convert video_scale buf in
-        let fps =
-          {
-            Decoder.num = info.Ogg_decoder.fps_numerator;
-            den = info.Ogg_decoder.fps_denominator;
-          }
-        in
-        buffer.Decoder.put_yuva420p ~fps (Video.Canvas.Image.make img)
-      in
-      let decode_audio, decode_video =
-        if decode_audio && decode_video then
-          (* Only decode the one which is late, so that we don't have memory
-             problems. *)
-          if
-            Generator.field_length buffer.Decoder.generator Frame.Fields.audio
-            < Generator.field_length buffer.Decoder.generator Frame.Fields.video
-          then (true, false)
-          else (false, true)
-        else (decode_audio, decode_video)
-      in
-      if decode_audio then (
-        let track = Option.get tracks.Ogg_decoder.audio_track in
-        Ogg_decoder.decode_audio decoder track (audio_feed track));
-      if decode_video then (
-        let track = Option.get tracks.Ogg_decoder.video_track in
-        Ogg_decoder.decode_video decoder track (video_feed track))
-    with
-      (* We catch [Ogg_decoder.End_of_stream] only if asked to
-       * to merge logical tracks or with a stream source.
-       * In this case, we try to reset the decoder to see if
-       * there could be another sequentialized logical stream
-       * starting. Actual reset is handled in the
-       * decoding function since we need the actual
-       * buffer to add metadata etc. *)
-      | Ogg_decoder.End_of_stream when merge_tracks || source = `Stream ->
-          ()
-          (* We catch Ogg.Out_of_sync only in
-           * stream mode. Ogg/theora streams, for instance,
-           * in icecast contain the header (packet 0) and
-           * then current stream, with packet 1543 for instance..
-           * Note: we only catch during audio/video decoding
-           * which implies that the stream has already been
-           * parsed as ogg. Indeed, Ogg.Out_of_sync when
-           * parsing ogg means that the stream is not ogg... *)
-      | Ogg.Out_of_sync when source = `Stream -> ()
+    match Ogg.Reader.read reader with
+      | Ogg.Reader.Link next -> start_link buffer next
+      | Audio samples ->
+          buffer.Decoder.put_pcm ~samplerate:!link.Ogg.Reader.sample_rate
+            samples
+      | Gap _ -> log#info "Some audio was lost in damaged data."
+      | Skipped reason -> log#important "Skipping a stream: %s" reason
+      | End -> raise End_of_file
   in
   let seek offset =
-    try
-      let time_offset = Frame.seconds_of_main offset in
-      let new_time = Ogg_decoder.seek ~relative:true decoder time_offset in
-      Frame.main_of_seconds new_time
-    with Ogg_decoder.End_of_stream | Ogg.End_of_stream ->
-      log#info "End of track reached while seeking!";
-      0
+    if not (Ogg.Reader.can_seek reader) then 0
+    else (
+      let position = Ogg.Reader.position reader in
+      let reached =
+        Ogg.Reader.seek reader (position +. Frame.seconds_of_main offset)
+      in
+      Frame.main_of_seconds (reached -. position))
   in
-  { Decoder.decode; seek; eof = (fun _ -> ()); close = (fun _ -> ()) }
+  {
+    Decoder.decode;
+    seek;
+    eof = (fun _ -> ());
+    close = (fun () -> Ogg.Reader.close reader);
+  }
 
-(** File decoder *)
+let with_file filename f =
+  Decoder.with_file filename (fun input ->
+      let reader = create_reader (ogg_input input) in
+      Fun.protect
+        ~finally:(fun () -> Ogg.Reader.close reader)
+        (fun () -> f reader))
 
+(* Only the audio is announced: another decoder takes the file when its video is
+   asked for. *)
 let file_type ~metadata:_ ~ctype:_ filename =
-  let decoder, fd = Ogg_decoder.init_from_file ~log:demuxer_log filename in
-  let tracks = Ogg_decoder.get_standard_tracks decoder in
-  Fun.protect
-    ~finally:(fun () -> Unix.close fd)
-    (fun () ->
-      let audio =
-        match tracks.Ogg_decoder.audio_track with
-          | None -> 0
-          | Some t ->
-              let info, _ = Ogg_decoder.audio_info decoder t in
-              info.Ogg_decoder.channels
-      in
-      let video = if tracks.Ogg_decoder.video_track <> None then 1 else 0 in
-      log#info "File %s recognized as audio=%d video=%d."
+  with_file filename (fun reader ->
+      let { Ogg.Reader.codec; channels; others; _ } = Ogg.Reader.link reader in
+      log#info "File %s recognized as %s with %d channel(s)%s."
         (Lang_string.quote_string filename)
-        audio video;
-      let audio =
-        if audio = 0 then None
-        else
-          Some
-            (Frame_base.format_of_channels ~pcm_kind:Content.Audio.kind audio)
-      in
-      let video =
-        if video = 0 then None else Some Content.(default_format Video.kind)
-      in
-      Some (Frame.Fields.make ?audio ?video ()))
+        codec channels
+        (if others = [] then "" else ", ignoring: " ^ String.concat ", " others);
+      Some
+        (Frame.Fields.make
+           ~audio:
+             (Frame_base.format_of_channels ~pcm_kind:Content.Audio.kind
+                channels)
+           ()))
 
 let mime_types =
   Dtools.Conf.list
@@ -283,22 +133,23 @@ let priority =
     "Priority for the OGG decoder" ~d:15
 
 let create_file_decoder ~metadata:_ ~ctype filename =
-  Decoder.opaque_file_decoder ~filename ~ctype
-    (create_decoder ~merge_tracks:true `File)
+  Decoder.opaque_file_decoder ~filename ~ctype (create_decoder `File)
+
+let create_stream_decoder ~ctype _ =
+  if Frame.Fields.mem Frame.Fields.video ctype then None
+  else Some (create_decoder `Stream)
 
 let () =
   Plug.register Decoder.decoders "ogg"
-    ~doc:"Decode a file as OGG provided that libogg accepts it."
+    ~doc:"Decode Ogg files and streams of Vorbis, Opus or FLAC audio."
     {
       Decoder.priority = (fun () -> priority#get);
       file_extensions = (fun () -> Some file_extensions#get);
       mime_types = (fun () -> Some mime_types#get);
       file_type;
       file_decoder = Some create_file_decoder;
-      stream_decoder = Some (fun ~ctype:_ _ -> create_decoder `Stream);
+      stream_decoder = Some create_stream_decoder;
     }
-
-(** Metadata *)
 
 let get_tags ~metadata:_ ~extension ~mime file =
   if
@@ -306,20 +157,7 @@ let get_tags ~metadata:_ ~extension ~mime file =
       (Decoder.test_file ~log ~extension ~mime ~mimes:(Some mime_types#get)
          ~extensions:(Some file_extensions#get) file)
   then raise Not_found;
-  let decoder, fd = Ogg_decoder.init_from_file ~log:demuxer_log file in
-  let tracks = Ogg_decoder.get_standard_tracks decoder in
-  Fun.protect
-    ~finally:(fun () -> Unix.close fd)
-    (fun () ->
-      let get f t =
-        match t with
-          | Some t ->
-              let _, (_, m) = f decoder t in
-              m
-          | _ -> []
-      in
-      get Ogg_decoder.audio_info tracks.Ogg_decoder.audio_track
-      @ get Ogg_decoder.video_info tracks.Ogg_decoder.video_track)
+  with_file file (fun reader -> (Ogg.Reader.link reader).Ogg.Reader.comments)
 
 let metadata_decoder_priority =
   Dtools.Conf.int
@@ -331,4 +169,17 @@ let () =
     {
       Request.priority = (fun () -> metadata_decoder_priority#get);
       resolver = get_tags;
+    }
+
+let get_duration ~metadata:_ file =
+  match with_file file Ogg.Reader.duration with
+    | Some duration when 0. < duration -> duration
+    | _ -> raise Not_found
+
+let () =
+  Plug.register Request.dresolvers "ogg" ~doc:"Duration of Ogg files."
+    {
+      Request.dpriority = (fun () -> priority#get);
+      file_extensions = (fun () -> file_extensions#get);
+      dresolver = get_duration;
     }

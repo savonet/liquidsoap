@@ -548,7 +548,9 @@ val read_input :
 
 Returns the next packet or frame of the selected streams. The packet lists
 form the **packet selection**, the frame lists the **frame selection**; all
-default to empty. A stream in both is in the packet selection.
+default to empty. A stream in both is in the packet selection. An empty packet
+of the frame selection, which Theora uses to repeat the previous image, gives
+no frame.
 
 Each call returns one result or raises:
 

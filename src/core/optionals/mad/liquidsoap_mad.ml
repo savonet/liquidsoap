@@ -177,7 +177,7 @@ let () =
       mime_types = (fun () -> Some mime_types#get);
       file_type = (fun ~metadata:_ ~ctype:_ f -> file_type f);
       file_decoder = Some create_file_decoder;
-      stream_decoder = Some (fun ~ctype:_ _ -> create_decoder);
+      stream_decoder = Some (fun ~ctype:_ _ -> Some create_decoder);
     }
 
 let check filename =

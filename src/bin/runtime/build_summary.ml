@@ -50,8 +50,6 @@ let build_config =
    - Flac (native)     : %{Flac_option.detected}
    - Flac (ogg)        : %{Ogg_flac_option.detected}
    - Opus              : %{Opus_option.detected}
-   - Speex             : %{Speex_option.detected}
-   - Theora            : %{Theora_option.detected}
    - Vorbis            : %{Vorbis_option.detected}
    - WAV/AIFF          : yes (native)
 
@@ -63,8 +61,6 @@ let build_config =
    - Flac (native)     : %{Flac_option.detected}
    - Flac (ogg)        : %{Ogg_flac_option.detected}
    - Opus              : %{Opus_option.detected}
-   - Speex             : %{Speex_option.detected}
-   - Theora            : %{Theora_option.detected}
    - Vorbis            : %{Vorbis_option.detected}
    - WAV/AIFF          : yes (native)
 

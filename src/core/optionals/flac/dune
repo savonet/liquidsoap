@@ -3,6 +3,7 @@
  (libraries
   liquidsoap_encoder_formats
   dtools
+  duppy.stdlib_utils
   flac
   liquidsoap_core
   magic-mime

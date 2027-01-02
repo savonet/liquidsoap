@@ -357,7 +357,8 @@ let () =
            @ Decoder_settings.image_mime_types#get));
       file_type;
       file_decoder = Some create_file_decoder;
-      stream_decoder = Some create_stream_decoder;
+      stream_decoder =
+        Some (fun ~ctype mime -> Some (create_stream_decoder ~ctype mime));
     };
   Plug.register Request.dresolvers "ffmpeg" ~doc:""
     {

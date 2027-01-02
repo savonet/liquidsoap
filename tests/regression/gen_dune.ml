@@ -31,6 +31,8 @@ let extra_deps =
       {|
   ../streams/ssl.cert
   ../streams/ssl.key|} );
+    ("ogg_theora_ffmpeg", {|
+  theora-test.ogv|});
     ("harbor_tls_peer_eof", {|
   ../streams/ssl.cert
   ../streams/ssl.key|});
@@ -74,8 +76,7 @@ let () =
   ../liquidsoap-test-assets
   ../../src/bin/liquidsoap.exe
   ../streams/file1.png
-  ../streams/file1.mp3
-  ./theora-test.mp4%s
+  ../streams/file1.mp3%s
   (package liquidsoap)
   (source_tree ../../src/libs)
   ../test.liq

@@ -142,7 +142,7 @@ module Icecast = struct
             samplerate = Some (Deferred.force m.Avi_format.samplerate);
             channels = Some m.Avi_format.channels;
           }
-      | Encoder.Ogg { Ogg_format.audio; _ } -> (
+      | Encoder.Ogg { Ogg_format.audio } -> (
           match audio with
             | Some
                 (Ogg_format.Vorbis

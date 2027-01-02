@@ -38,8 +38,7 @@ the same difficulty, the normative pass answers it once:
 ## Area C: Native encoders and Ogg
 
 Covers `%wav`, `%avi`, `%ndi`, `%external`, `%mp3`, `%shine`, `%fdkaac`,
-`%flac`, `%ogg` with its muxer and its Vorbis, Opus, Speex, FLAC and Theora
-streams, and their format languages. Links are relative to
+`%flac`, `%ogg` with its Vorbis, Opus and FLAC streams, and their format languages. Links are relative to
 `src/core/encoder/spec/`.
 
 **Sources read.** As-built files of the area at 2e6bab6a5 (wav, avi, ndi,
@@ -91,17 +90,11 @@ SRT known-complexity files.
   raises; the bytes parse as whole pages; no packet is empty; every logical
   stream that has a beginning-of-stream page has an end-of-stream page; no
   link has zero tracks; a reference demuxer reads the whole file.
-- **Rule** — Every new stream ends validly whatever it received, nothing
-  included ([encoder.md §9](encoder.md#9-in-band-metadata), item 2), and a
-  writer given no piece writes nothing
-  ([encoder.md §2.3](encoder.md#23-states)). A link holds exactly one
-  logical stream per stream of the format and no skeleton
-  ([ogg.md §5.1](ogg.md#51-link-layout)); every logical stream ends with at
-  least one data packet, never an empty packet nor a page without a segment
-  ([ogg.md §9](ogg.md#9-end)); a video stream that received no image encodes
-  one ([ogg-theora.md §9](ogg-theora.md#9-end)), and an audio stream always
-  receives at least one sample, at its codec's channel count
-  ([ogg.md §4](ogg.md#4-input)).
+- **Rule** — A link exists only once it has samples
+  ([ogg.md §7](ogg.md#7-metadata)), and a writer given no piece writes nothing
+  ([encoder.md §2.3](encoder.md#23-states)). A link holds one logical stream
+  and no skeleton, and its end is the library's
+  ([writer](../../../modules/synced/xiph/spec/writer.md)).
 - **Count and traces** — 6 recurrences, 2008–2026: fc38d93f8 (2008, "avoid
   empty ogg streams as much as possible… think of a better API"), 3fd8a5e7b
   (2008, invalid skeleton when ended before any track), 1ac518346 /
@@ -143,7 +136,7 @@ SRT known-complexity files.
   ([sink.md §4](sink.md#4-markers-and-the-end)). Each implementation file's
   §9 lists its stages and their order ([mp3.md §9](mp3.md#9-end),
   [shine.md §9](shine.md#9-end), [fdkaac.md §9](fdkaac.md#9-end),
-  [flac.md §9](flac.md#9-end), [ogg-streams.md §9](ogg-streams.md#9-end)).
+  [flac.md §9](flac.md#9-end), [ogg.md §9](ogg.md#9-end)).
 - **Count and traces** — 8: 923597b1d (2012, shine flush added), a0d098f51
   (2013, "Correctly flush lame encoder", CHANGES 1.1.1), a69e60c52 /
   286e41a07 (2020, LAME flush call changed), 96cf5526a (2023, #3064, the
@@ -181,7 +174,7 @@ SRT known-complexity files.
   query, stated and checked against the decoded output
   ([encoder.md §3.7](encoder.md#37-delay-and-padding)). Each implementation
   file's §8 gives its values: Opus pre-skip from the codec's look-ahead
-  ([ogg-opus.md §8](ogg-opus.md#8-delay-and-padding)), the MP3
+  ([ogg.md §8](ogg.md#8-delay-and-padding)), the MP3
   encoder-information frame on a file
   ([mp3.md §6.2](mp3.md#62-the-encoder-information-frame),
   [mp3.md §8](mp3.md#8-delay-and-padding)).
@@ -270,7 +263,7 @@ SRT known-complexity files.
   ([flac.md §5](flac.md#5-bytes-and-markers)); each process of `%external`
   is a stream start ([external.md §5](external.md#5-bytes-and-markers)); a
   new Ogg link's header pages are all written at its first piece
-  ([ogg.md §5.6](ogg.md#56-markers)).
+  ([ogg.md §5](ogg.md#5-bytes-and-markers)).
 - **Count and traces** — 7: 354656e7b (2010, stored header introduced),
   318cba9f7 (2023, #3265 / #3276, `GH3276`), f25b5b045 (2026, #5546 /
   #5547, `GH5546`), #5555 (2026), #5542 / #5567 (2026, FFmpeg's captured
@@ -302,15 +295,10 @@ SRT known-complexity files.
   interval between two returned non-empty byte runs exceeds a stated bound
   (a page duration bound in seconds), and pages remain in non-decreasing end
   time across streams.
-- **Rule** — On a sink declared `live(L)` the writer holds encoded data for
-  at most `L` of stream time, a sparse stream included
-  ([encoder.md §3.9](encoder.md#39-live-latency-bound));
-  `live_latency_bound`, recommended 1 s, is declared by the sink
-  ([sink.md §1](sink.md#1-capabilities)). The Ogg muxer meets it by forcing
-  pages out ([ogg.md §11](ogg.md#11-live-latency)); off a live sink, every
-  logical stream closes a page at least every `max_page_duration`, which
-  bounds the interleaving wait ([ogg.md §5.3](ogg.md#53-page-sizing),
-  [§5.4](ogg.md#54-interleaving)).
+- **Rule** — A link has one logical stream, so no page waits for another
+  stream, and a page closes at least once per second of audio. FLAC is the
+  exception: its library closes pages by size
+  ([ogg.md §11](ogg.md#11-live-latency)).
 - **Count and traces** — 8: ce22d71b4, 1a2135f5e, 61c4f67a2, 3d9e50e6f,
   1338471df (2009-03, "fixed ogg muxing once and for all"; CHANGES 0.9.2
   "muxes pages according to their ending time"), c523cb413 (2019, CPU),
@@ -338,11 +326,9 @@ SRT known-complexity files.
   link change every second on varied content; parse every page. Binding:
   every page has a valid checksum and the length its segment table states;
   every link ends with an end-of-stream page; no instance call raises.
-- **Rule** — Stream encoders produce packets and the Ogg muxer forms every
-  page, Ogg FLAC included: a library's callback is never a framing unit
-  ([ogg.md §5.2](ogg.md#52-pages),
-  [ogg-streams.md §7](ogg-streams.md#7-packets),
-  [ogg-flac.md §7](ogg-flac.md#7-packets)).
+- **Rule** — The Ogg library returns whole pages for every codec, FLAC
+  included: a codec library's callback is never a framing unit
+  ([writer](../../../modules/synced/xiph/spec/writer.md)).
 - **Count and traces** — 2 in this form plus one earlier binding header
   check: 02da14b41 (2023, FLAC moved to the library's own Ogg framing),
   #5011 (2026), #5518 / f85faa9a5 (#5522, 2026); #1370 (2020, Speex header
@@ -376,9 +362,8 @@ SRT known-complexity files.
   library shares between writers is safe from several domains, and Ogg
   serials are distinct across every link
   ([encoder.md §7](encoder.md#7-concurrency), item 5;
-  [ogg.md §5.5](ogg.md#55-serial-numbers),
-  [ogg.md §14](ogg.md#14-concurrency),
-  [ogg-streams.md §12](ogg-streams.md#12-concurrency)).
+  [ogg.md §5](ogg.md#5-bytes-and-markers),
+  [ogg.md §14](ogg.md#14-concurrency)).
 - **Count and traces** — 5: 354656e7b (2010, "not protected because
   encoding is done in main thread for now"), #3038 / 96cf5526a (2023,
   #3064), 318cba9f7 (2023), 1d0e4b88c (2023, #3029), b82c1e6c8 (2026,
@@ -577,7 +562,7 @@ SRT known-complexity files.
   [encoder.md §3.6](encoder.md#36-draining-and-final-bytes)). What
   `samplerate` means is each implementation file's §1
   ([formats.md §3](formats.md#3-the-parameter-specification)), and its
-  conversion its §4 (for Opus, [ogg-opus.md §6](ogg-opus.md#6-input)).
+  conversion its §4 (for Opus, [ogg.md §4](ogg.md#4-input)).
 - **Count and traces** — 3: fda9c677d (2012), #759 (2019), ff8a55ae1
   (2022); findings native-codecs 4, ogg resampler gap.
 
@@ -672,8 +657,7 @@ SRT known-complexity files.
   layout to the configured size, and its header always describes the
   payload; a size the configuration cannot encode at all is a configuration
   error at evaluation ([encoder.md §3.3](encoder.md#33-frames-in)). Per
-  writer: [avi.md §4](avi.md#4-input),
-  [ogg-theora.md §6](ogg-theora.md#6-input).
+  writer: [avi.md §4](avi.md#4-input).
 - **Count and traces** — 7: 2c3801924 (2012), #549 (2018), #799 (2019),
   1830e7e5f (2022), #3311 (2023), #4116 (2024, `GH4116` skipped); findings
   simple-encoders 5, 6, 7, ogg D3 and the Theora size gap.
@@ -701,7 +685,7 @@ SRT known-complexity files.
   ([formats.md §10](formats.md#10-equality-printing-serialisation)). Cases:
   `restart_after_delay` refused
   ([external.md §1](external.md#1-format-and-options)); `bytes_per_page`
-  with its effect ([ogg.md §5.3](ogg.md#53-page-sizing)).
+  with its effect ([ogg.md §5](ogg.md#5-bytes-and-markers)).
 - **Count and traces** — 4: ee2e412b0 (2016), 083632852 (2013) with
   d772ceee5, #5067 (2026); findings simple-encoders 3, ogg D5, D8.
 

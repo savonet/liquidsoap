@@ -4,7 +4,6 @@
   liquidsoap_encoder_formats
   dtools
   flac
-  flac.decoder
   flac.ogg
   liquidsoap_core
   liquidsoap_ogg
@@ -12,14 +11,7 @@
   mm
   mm.audio
   mm.base
-  mm.image
-  mm.video
   ogg
-  ogg.decoder
-  threads.posix
   unix)
  (wrapped false)
- (optional)
- (foreign_stubs
-  (language c)
-  (names ogg_flac_encoder_stubs)))
+ (optional))
