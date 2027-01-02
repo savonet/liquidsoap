@@ -1,0 +1,109 @@
+=== let_export.liq ===
+# Variables exported by a package. The word is not reserved.
+let export x = 1
+
+let export x
+
+def export f(x) =
+  x
+end
+
+let export m.y = 2
+let export = 3
+
+def export(x) =
+  x
+end
+--- parsed ---
+{
+  "type": "block",
+  "value": [
+    {
+    "type": "let",
+    "decoration": { "type": "var", "value": "export" },
+    "pat": { "type": "pvar", "value": [ "x" ] },
+    "arglist": null,
+    "cast": null,
+    "definition": { "type": "ground", "value": "1" }
+  },
+    {
+    "type": "let",
+    "decoration": { "type": "var", "value": "export" },
+    "pat": { "type": "pvar", "value": [ "x" ] },
+    "arglist": null,
+    "cast": null,
+    "definition": { "type": "var", "value": "x" }
+  },
+    {
+    "type": "def",
+    "decoration": { "type": "var", "value": "export" },
+    "pat": { "type": "pvar", "value": [ "f" ] },
+    "arglist": [
+      {
+      "type": "term",
+      "value": {
+        "type": "fun_arg",
+        "label": "",
+        "as_variable": { "type": "pvar", "value": [ "x" ] },
+        "typ": null,
+        "default": null
+      }
+    }
+    ],
+    "cast": null,
+    "body": [ { "type": "var", "value": "x" } ]
+  },
+    {
+    "type": "let",
+    "decoration": { "type": "var", "value": "export" },
+    "pat": { "type": "pvar", "value": [ "m", "y" ] },
+    "arglist": null,
+    "cast": null,
+    "definition": { "type": "ground", "value": "2" }
+  },
+    {
+    "type": "let",
+    "decoration": null,
+    "pat": { "type": "pvar", "value": [ "export" ] },
+    "arglist": null,
+    "cast": null,
+    "definition": { "type": "ground", "value": "3" }
+  },
+    {
+    "type": "def",
+    "decoration": null,
+    "pat": { "type": "pvar", "value": [ "export" ] },
+    "arglist": [
+      {
+      "type": "term",
+      "value": {
+        "type": "fun_arg",
+        "label": "",
+        "as_variable": { "type": "pvar", "value": [ "x" ] },
+        "typ": null,
+        "default": null
+      }
+    }
+    ],
+    "cast": null,
+    "body": [ { "type": "var", "value": "x" } ]
+  }
+  ]
+}
+--- hash ---
+9a9f5378b4a19474a789dfb3b6472e80
+--- term ---
+x = 1
+x = x
+f = fun (x) -> x
+let m.y = 2
+export = 3
+export = fun (x) -> x
+()
+--- doc ---
+x: Variables exported by a package. The word is not reserved.
+--- type ---
+At cases/let_export.liq, line 10, char 0-18:
+let export m.y = 2
+
+Error 4: Undefined variable m

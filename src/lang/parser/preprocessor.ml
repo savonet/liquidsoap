@@ -143,6 +143,31 @@ let uminus tokenizer =
   in
   token
 
+(* `export` is not reserved: it is only special between `let` or `def` and the
+   name of a variable on the same line. *)
+let export tokenizer =
+  let after_let = ref false in
+  let pending = ref None in
+  let next () =
+    match !pending with
+      | Some token ->
+          pending := None;
+          token
+      | None -> tokenizer ()
+  in
+  fun () ->
+    match next () with
+      | (Parser.VAR "export", pos) as token when !after_let -> (
+          after_let := false;
+          let following = next () in
+          pending := Some following;
+          match following with
+            | Parser.VAR _, _ -> (Parser.EXPORT, pos)
+            | _ -> token)
+      | (token, _) as t ->
+          after_let := token = Parser.LET `None || token = Parser.DEF `None;
+          t
+
 (* Last but not least: remove new lines and merge some tokens around them
    in order to remove some ambiguities, typically between:
    def foo \n (x,y) ... << Normal definition, starting with a couple
@@ -188,7 +213,9 @@ let strip_newlines tokenizer =
 
 (* Wrap the lexer with its extensions *)
 let mk_tokenizer ?fname lexbuf =
-  let tokenizer = mk_tokenizer ?fname lexbuf |> uminus |> strip_newlines in
+  let tokenizer =
+    mk_tokenizer ?fname lexbuf |> uminus |> export |> strip_newlines
+  in
   fun () ->
     let t, (startp, endp) = tokenizer () in
     (t, startp, endp)

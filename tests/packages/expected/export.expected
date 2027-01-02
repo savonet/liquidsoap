@@ -1,0 +1,96 @@
+== exports
+At foo/main.liq, line 7 char 0 - line 9 char 3:
+def export add(~n=hidden, x) =
+  x + n
+end
+
+Warning 6: Top-level variable add is overridden!
+At foo/main.liq, line 15:
+shadowed = "not exported"
+
+Warning 4: Unused variable shadowed
+At foo/main.liq, line 10:
+let export shadowed = "exported"
+
+Warning 4: Unused variable shadowed
+123
+polymorphic
+1
+2
+exported
+standalone
+polymorphic
+2
+nested
+defined
+included
+No output defined, nothing to do.
+exit: 1
+== not exported
+At foo/main.liq, line 7 char 0 - line 9 char 3:
+def export add(~n=hidden, x) =
+  x + n
+end
+
+Warning 6: Top-level variable add is overridden!
+At script.liq, line 2:
+foo.hidden
+
+Error 5: this value has no method `hidden`
+  Its type is {
+  add : (?n : int, int) -> int,
+  conditional : string,
+  included : string,
+  module :
+  {nested : string
+  },
+  polymorphic : 'a.('a) -> 'a,
+  same : 'a.('a) -> 'a,
+  shadowed : string,
+  standalone : string,
+  variable : int
+}.
+exit: 1
+== value and exports
+started 1
+1.0
+No output defined, nothing to do.
+exit: 1
+== in a script
+1
+No output defined, nothing to do.
+exit: 1
+== as a name
+At script.liq, line 11 char 0 - line 12 char 3:
+let export =
+  5
+
+Warning 4: Unused variable export
+At script.liq, line 3:
+export = 2
+
+Warning 4: Unused variable export
+At script.liq, line 1:
+let export = 1
+
+Warning 4: Unused variable export
+1
+2
+3
+4
+6
+7
+No output defined, nothing to do.
+exit: 1
+== no value
+At script.liq, line 1:
+let x
+
+Error 3: Missing value: let x = ...
+exit: 1
+== nothing
+At script.liq, line 1:
+%package "foo"
+
+Error 3: Package foo defines nothing: its main.liq must have definitions such as `let export x = ...`, or end with a value.
+exit: 1

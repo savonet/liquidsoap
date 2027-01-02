@@ -22,6 +22,7 @@
 
 let null = "_0_null"
 let any = "_0_any"
+let exports = "_0_exports"
 let eval = "_0_eval"
 let json_parser = "_0_json_parser"
 let xml_parser = "_0_xml_parser"

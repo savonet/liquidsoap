@@ -345,6 +345,7 @@ let json_of_let_decoration ~to_json : Parsed_term.let_decoration -> Json.t =
   | `None -> `Null
   | `Recursive -> `Assoc (ast_node ~typ:"var" [("value", `String "rec")])
   | `Replaces -> `Assoc (ast_node ~typ:"var" [("value", `String "replaces")])
+  | `Export -> `Assoc (ast_node ~typ:"var" [("value", `String "export")])
   | `Eval -> `Assoc (ast_node ~typ:"var" [("value", `String "eval")])
   | `Sqlite_query ->
       `Assoc (ast_node ~typ:"var" [("value", `String "sqlite.query")])

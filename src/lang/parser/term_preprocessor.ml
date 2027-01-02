@@ -135,31 +135,90 @@ let included_statements ~packages ~pos ast =
     | packages, { Parsed_term.term = `Block b; _ } -> (packages, b.block_body)
     | _ -> assert false
 
-(* `%package "foo"` is `def foo = ... end` around the content of the package, so
-   nothing else that it defines is visible. *)
-let package_binding ~pos ~name block_body =
-  (match List.rev block_body with
-    | { Parsed_term.stmt = `Expr _; _ } :: _ -> ()
-    | _ ->
-        raise
-          (Term.Parse_error
-             ( pos,
-               Printf.sprintf
-                 "The main.liq of package %s must end with a value, which is \
-                  what %%package \"%s\" defines."
-                 name name )));
+let mk_binding ~pos path def =
   Parser_helper.mk_stmt ~pos
     (`Binding
        {
          Parsed_term.kind = `Def;
          decoration = `None;
-         pat = { pat_pos = pos; pat_entry = `PVar [name] };
+         pat = { pat_pos = pos; pat_entry = `PVar path };
          arglist = None;
          cast = None;
-         def =
-           Parser_helper.mk ~pos
-             (`Block { Parsed_term.block_body; block_pos = pos });
+         def;
        })
+
+(* Adds the variable of each `let export` to the methods of
+   [Reserved.exports], where they are defined: a later definition of the same
+   name is not exported. Returns whether there are any. *)
+let collect_exports block_body =
+  let has_exports = ref false in
+  let rec collect stmt =
+    let pos = stmt.Parsed_term.stmt_pos in
+    match stmt.Parsed_term.stmt with
+      | `Binding
+          ({
+             Parsed_term.decoration = `Export;
+             pat = { pat_entry = `PVar (name :: _); _ };
+             _;
+           } as binding) ->
+          has_exports := true;
+          [
+            { stmt with stmt = `Binding { binding with decoration = `None } };
+            mk_binding ~pos [Reserved.exports; name]
+              (Parser_helper.mk ~pos (`Var name));
+          ]
+      | `Expr ({ Parsed_term.term = `Static_if p; _ } as tm) ->
+          let block b =
+            {
+              b with
+              Parsed_term.block_body =
+                List.concat_map collect b.Parsed_term.block_body;
+            }
+          in
+          let p = Parsed_term.map_static_if ~block Fun.id p in
+          [{ stmt with stmt = `Expr { tm with term = `Static_if p } }]
+      | _ -> [stmt]
+  in
+  let block_body = List.concat_map collect block_body in
+  (!has_exports, block_body)
+
+(* `%package "foo"` is `def foo = ... end` around the content of the package, so
+   nothing else that it defines is visible. Its value is its last expression, or
+   `()`, with what it exports as methods. *)
+let package_binding ~pos ~name block_body =
+  let mk = Parser_helper.mk ~pos in
+  let expr tm = Parser_helper.mk_stmt ~pos (`Expr tm) in
+  let with_exports value =
+    expr (mk (`Methods (Some value, [`Ellipsis (mk (`Var Reserved.exports))])))
+  in
+  let has_exports, block_body = collect_exports block_body in
+  let block_body =
+    match (has_exports, List.rev block_body) with
+      | false, { Parsed_term.stmt = `Expr _; _ } :: _ -> block_body
+      | false, _ ->
+          raise
+            (Term.Parse_error
+               ( pos,
+                 Printf.sprintf
+                   "Package %s defines nothing: its main.liq must have \
+                    definitions such as `let export x = ...`, or end with a \
+                    value."
+                   name ))
+      | true, l ->
+          let l =
+            match l with
+              (* Its definitions are those of the package, and it is no value. *)
+              | { Parsed_term.stmt = `Expr { term = `Static_if _; _ }; _ } :: _
+                ->
+                  with_exports (mk Parsed_term.unit) :: l
+              | { Parsed_term.stmt = `Expr value; _ } :: l ->
+                  with_exports value :: l
+              | l -> with_exports (mk Parsed_term.unit) :: l
+          in
+          mk_binding ~pos [Reserved.exports] (mk Parsed_term.unit) :: List.rev l
+  in
+  mk_binding ~pos [name]
+    (mk (`Block { Parsed_term.block_body; block_pos = pos }))
 
 (** Expand every `%include` in [tm] and normalize `Inline_if` into `If`.
     Everything else is left alone: the recursion over the other constructors is

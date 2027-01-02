@@ -128,10 +128,13 @@ and _try = {
   try_finally_block : block option;
 }
 
+(* [`Export] makes the variables part of the value of a package, and means
+   nothing anywhere else. *)
 and let_decoration =
   [ `None
   | `Recursive
   | `Replaces
+  | `Export
   | `Eval
   | `Sqlite_query
   | `Sqlite_row
@@ -491,8 +494,8 @@ and map_let fn ({ decoration; arglist; cast; def; _ } as l) =
     match decoration with
       | `Json_parse args ->
           `Json_parse (List.map (fun (lbl, tm) -> (lbl, fn tm)) args)
-      | ( `None | `Recursive | `Replaces | `Eval | `Sqlite_query | `Sqlite_row
-        | `Yaml_parse | `Xml_parse ) as d ->
+      | ( `None | `Recursive | `Replaces | `Export | `Eval | `Sqlite_query
+        | `Sqlite_row | `Yaml_parse | `Xml_parse ) as d ->
           d
   in
   let arglist =

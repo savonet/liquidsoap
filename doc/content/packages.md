@@ -164,21 +164,40 @@ echo "{\"url\": \"s3:$1\", \"checksum\": \"$checksum\"}"
 
 Put a `main.liq` at the root of a git repository, or in a directory of it, and push a tag. Add a `liq_pkg.json` to describe the package and the ones it needs.
 
-`main.liq` must end with a value, usually a module. This is what the name designates in the script:
+Define what the script can use with `let export` and `def export`:
 
 ```liquidsoap
 api_url = "https://ws.audioscrobbler.com/2.0/"
 
-let audioscrobbler = ()
+let export version = "1.0.0"
 
-def audioscrobbler.submit(~username, ~password, metadata) =
+def export submit(~username, ~password, metadata) =
   # ...
 end
-
-audioscrobbler
 ```
 
-Nothing else is visible in the script, here `api_url`: `%package "audioscrobbler"` is the same as `def audioscrobbler = ... end` around the content of `main.liq`. This also means that a package cannot add anything to an existing module such as `radio`. The script can, with `let radio.foo = foo`.
+`%package "audioscrobbler"` then defines `audioscrobbler.version` and `audioscrobbler.submit`. Nothing else is visible in the script, here `api_url`. To export a variable that is already defined, write `let export` with its name only:
+
+```liquidsoap
+version = "1.0.0"
+let export version
+```
+
+If `main.liq` ends with a value, `audioscrobbler` is this value, with what is exported added to it. Use this for a package that is called as a function, with `audioscrobbler(...)`.
+
+A package cannot add anything to an existing module such as `radio`, but the script can, with `let radio.foo = foo`. This goes for settings and errors too: export the ones that the package registers.
+
+```liquidsoap
+let settings.audioscrobbler =
+  settings.make.void("Audioscrobbler settings")
+
+let settings.audioscrobbler.api_key =
+  settings.make(description="API key", "")
+
+let export settings = settings.audioscrobbler
+```
+
+`let export` only has a meaning at the top level of `main.liq` and of the files that it includes. Elsewhere, it is the same as `let`.
 
 `main.liq` can use `%include` for the other files of the package, and `%package` for the packages it needs. Each package has its own `packages`, and decides for them:
 

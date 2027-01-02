@@ -38,11 +38,11 @@ exit: 1
 At script.liq, line 2:
 %package "foo"
 
-Error 3: The main.liq of package foo must end with a value, which is what %package "foo" defines.
+Error 3: Package foo defines nothing: its main.liq must have definitions such as `let export x = ...`, or end with a value.
 exit: 1
 == empty
 At script.liq, line 2:
 %package "foo"
 
-Error 3: The main.liq of package foo must end with a value, which is what %package "foo" defines.
+Error 3: Package foo defines nothing: its main.liq must have definitions such as `let export x = ...`, or end with a value.
 exit: 1

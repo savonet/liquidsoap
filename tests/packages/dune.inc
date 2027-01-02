@@ -94,6 +94,25 @@
   (diff expected/env_file_help.expected env_file_help.actual)))
 
 (rule
+ (target export.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:export.sh}))))
+
+(rule
+ (aliases test_packages_export citest)
+ (package liquidsoap)
+ (action
+  (diff expected/export.expected export.actual)))
+
+(rule
  (target file_protocol.actual)
  (deps
   helpers.sh
