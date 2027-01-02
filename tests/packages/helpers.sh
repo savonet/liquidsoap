@@ -53,7 +53,8 @@ normalize() {
     -e 's/[0-9a-f]{40,64}/COMMIT/g' \
     -e 's/This is liquidsoap [^ ]+\. /This is liquidsoap VERSION. /' \
     -e 's#/packages/[a-z]+_[^/ ]*-[0-9a-f]{32}#/packages/ID#g' \
-    -e 's/, char 0-[0-9]+:$/:/'
+    -e 's/, char 0-[0-9]+:$/:/' \
+    -e 's/ +$//'
 }
 
 # run TITLE ARGUMENTS...
