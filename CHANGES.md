@@ -24,7 +24,7 @@
 - `%package "name"` loads scripts published by other people. See [packages](doc/content/packages.md).
   - `liq_pkg.json` says where packages come from, and `liq_lock.json` keeps the exact versions.
   - `--add-package`, `--install-packages` and `--auto-install-packages` install them. Nothing is downloaded otherwise.
-  - Packages come from `git:` and `file:`. A program named `liquidsoap-package-foo` adds `foo:`.
+  - Packages come from `github:`, `git:` and `file:`. A program named `liquidsoap-package-foo` adds `foo:`.
   - Not supported on Windows.
 - Subtitles as a dedicated content type ([#4860](https://github.com/savonet/liquidsoap/pull/4860), [#4861](https://github.com/savonet/liquidsoap/pull/4861), [#4862](https://github.com/savonet/liquidsoap/pull/4862)).
   - Native SRT decoding.

@@ -1,0 +1,39 @@
+-- []
+Installing package git:file://WORK/up...
+the default branch
+-- [#tag=tagged]
+Installing package git:file://WORK/up#tag=tagged...
+the tag
+-- [#branch=tagged]
+Installing package git:file://WORK/up#branch=tagged...
+the branch
+-- [#ref=refs/pull/1/head]
+Installing package git:file://WORK/up#ref=refs/pull/1/head...
+the reference
+-- [#commit=COMMIT]
+the reference
+-- [#branch=other]
+Installing package git:file://WORK/up#branch=other...
+git fetch failed.
+
+Error 3: Could not install package git:file://WORK/up#branch=other.
+-- [#tag=tagged&branch=tagged]
+Installing package git:file://WORK/up#tag=tagged&branch=tagged...
+Only one of tag, branch, commit and ref can be used.
+
+Error 3: Could not install package git:file://WORK/up#tag=tagged&branch=tagged.
+-- [#tga=tagged]
+Installing package git:file://WORK/up#tga=tagged...
+Unknown option "tga": expected tag, branch, commit, ref or path.
+
+Error 3: Could not install package git:file://WORK/up#tga=tagged.
+-- [#tagged]
+Installing package git:file://WORK/up#tagged...
+Invalid option "tagged": expected KEY=VALUE.
+
+Error 3: Could not install package git:file://WORK/up#tagged.
+-- [#tag=]
+Installing package git:file://WORK/up#tag=...
+Invalid option "tag=": expected KEY=VALUE.
+
+Error 3: Could not install package git:file://WORK/up#tag=.

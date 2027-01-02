@@ -1,11 +1,11 @@
 == add a
-Installing package git:file://WORK/a@v1...
-Installing package git:file://WORK/foo@v1...
+Installing package git:file://WORK/a#tag=v1...
+Installing package git:file://WORK/foo#tag=v1...
 %package "a"
 exit: 0
 == add b
-Installing package git:file://WORK/b@v1...
-Installing package git:file://WORK/foo@v2...
+Installing package git:file://WORK/b#tag=v1...
+Installing package git:file://WORK/foo#tag=v2...
 %package "b"
 exit: 0
 == run
@@ -20,10 +20,10 @@ liq_packages/a
 liq_packages/b
 {
   "packages": {
-    "git:file://WORK/a@v1": "git:file://WORK/a@v1#COMMIT",
-    "git:file://WORK/b@v1": "git:file://WORK/b@v1#COMMIT",
-    "git:file://WORK/foo@v1": "git:file://WORK/foo@v1#COMMIT",
-    "git:file://WORK/foo@v2": "git:file://WORK/foo@v2#COMMIT"
+    "git:file://WORK/a#tag=v1": "git:file://WORK/a#commit=COMMIT",
+    "git:file://WORK/b#tag=v1": "git:file://WORK/b#commit=COMMIT",
+    "git:file://WORK/foo#tag=v1": "git:file://WORK/foo#commit=COMMIT",
+    "git:file://WORK/foo#tag=v2": "git:file://WORK/foo#commit=COMMIT"
   }
 }
 -- through the links
@@ -36,8 +36,8 @@ At script.liq, line 2:
 Error 3: Package "foo" is not declared in ./liq_pkg.json.
 exit: 1
 == shared
-Installing package git:file://WORK/foo@v1...
-Installing package git:file://WORK/a@v1...
+Installing package git:file://WORK/foo#tag=v1...
+Installing package git:file://WORK/a#tag=v1...
 exit: 0
 -- stored: 2
 liq_packages/.store/*/packages/foo

@@ -5,7 +5,7 @@
 
 commit_package up v1 "hello v1"
 mkdir scripts
-printf '%%package "git:file://%s/up#%s"\nhello()\n' "$work" "$(commit_of up)" > scripts/script.liq
+printf '%%package "git:file://%s/up#commit=%s"\nhello()\n' "$work" "$(commit_of up)" > scripts/script.liq
 
 export LIQ_AUTO_INSTALL_PACKAGES=false
 run "false" scripts/script.liq

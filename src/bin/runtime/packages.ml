@@ -32,7 +32,7 @@ let parse name =
     | _ ->
         Printf.ksprintf failwith
           "Invalid package %S: expected \"protocol:address\", e.g. \
-           \"git:github.com/user/repository@v1.0.0\"."
+           \"github:user/repository#tag=v1.0.0\"."
           name
 
 let script_dir () =

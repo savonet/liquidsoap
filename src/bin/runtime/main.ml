@@ -302,7 +302,7 @@ let options =
        ( ["--add-package"],
          Arg.String add_package_option,
          "Install a package, e.g. audioscrobbler \
-          git:github.com/user/repository@v1.0.0. With a name, declare it in \
+          github:user/repository#tag=v1.0.0. With a name, declare it in \
           liq_pkg.json. Lock it in liq_lock.json and print the line that loads \
           it in a script." );
        ( ["--install-packages"],

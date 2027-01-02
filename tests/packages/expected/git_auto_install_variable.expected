@@ -1,18 +1,18 @@
 == false
 At scripts/script.liq, line 1:
-%package "git:file://WORK/up#COMMIT"
+%package "git:file://WORK/up#commit=COMMIT"
 
-Error 3: Package git:file://WORK/up#COMMIT is not installed. Run: liquidsoap --install-packages scripts/script.liq
+Error 3: Package git:file://WORK/up#commit=COMMIT is not installed. Run: liquidsoap --install-packages scripts/script.liq
 exit: 1
 == true
-Installing package git:file://WORK/up#COMMIT...
+Installing package git:file://WORK/up#commit=COMMIT...
 hello v1
 No output defined, nothing to do.
 exit: 1
 liq_packages
 script.liq
 == other directory
-Installing package git:file://WORK/up#COMMIT...
+Installing package git:file://WORK/up#commit=COMMIT...
 hello v1
 No output defined, nothing to do.
 exit: 1

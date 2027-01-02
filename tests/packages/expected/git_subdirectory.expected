@@ -1,5 +1,5 @@
 == one
-Installing package git:file://WORK/all//one@v1...
+Installing package git:file://WORK/all#tag=v1&path=one...
 %package "one"
 exit: 0
 == run
@@ -11,7 +11,7 @@ main.liq
 A  lib/hello.liq
 A  main.liq
 == two
-Installing package git:file://WORK/all//deep/two@v1...
+Installing package git:file://WORK/all#tag=v1&path=deep/two...
 %package "two"
 exit: 0
 == run
@@ -20,29 +20,29 @@ No output defined, nothing to do.
 exit: 1
 {
   "packages": {
-    "git:file://WORK/all//deep/two@v1": "git:file://WORK/all//deep/two@v1#COMMIT",
-    "git:file://WORK/all//one@v1": "git:file://WORK/all//one@v1#COMMIT"
+    "git:file://WORK/all#tag=v1&path=deep/two": "git:file://WORK/all#commit=COMMIT&path=deep/two",
+    "git:file://WORK/all#tag=v1&path=one": "git:file://WORK/all#commit=COMMIT&path=one"
   }
 }
 == from the lock
-Installing package git:file://WORK/all//deep/two@v1#COMMIT...
-Installing package git:file://WORK/all//one@v1#COMMIT...
+Installing package git:file://WORK/all#commit=COMMIT&path=deep/two...
+Installing package git:file://WORK/all#commit=COMMIT&path=one...
 hello from one
 No output defined, nothing to do.
 exit: 1
 == root without main.liq
-Installing package git:file://WORK/all@v1...
-Package git:file://WORK/all@v1 has no main.liq.
+Installing package git:file://WORK/all#tag=v1...
+Package git:file://WORK/all#tag=v1 has no main.liq.
 exit: 1
 == no such directory
-Installing package git:file://WORK/all//nope@v1...
+Installing package git:file://WORK/all#tag=v1&path=nope...
 git read-tree failed.
-Could not install package git:file://WORK/all//nope@v1.
+Could not install package git:file://WORK/all#tag=v1&path=nope.
 exit: 1
 == outside
-Installing package git:file://WORK/all//../all@v1...
+Installing package git:file://WORK/all#tag=v1&path=../all...
 git read-tree failed.
-Could not install package git:file://WORK/all//../all@v1.
+Could not install package git:file://WORK/all#tag=v1&path=../all.
 exit: 1
 -- stored: 2
 liq_packages/.store/*/packages/one

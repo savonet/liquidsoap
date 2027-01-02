@@ -11,7 +11,7 @@
       "version": "1.0.0",
       "liquidsoap": { "min": "2.5.0", "max": "2.6" },
       "packages": {
-        "foo": "git:github.com/user/foo@v1.0.0",
+        "foo": "github:user/foo#tag=v1.0.0",
         "bar": { "src": "git:...", "skipCompatibilityCheck": true }
       }
     }

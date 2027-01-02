@@ -15,7 +15,7 @@ Packages are not supported on Windows.
 Run this next to your script, with the name that you want to use and the address of the package:
 
 ```
-liquidsoap --add-package audioscrobbler git:github.com/user/audioscrobbler@v1.0.0
+liquidsoap --add-package audioscrobbler "github:user/audioscrobbler#tag=v1.0.0"
 ```
 
 It installs the package and prints the line to add to your script. It also writes:
@@ -26,7 +26,7 @@ It installs the package and prints the line to add to your script. It also write
 
 Keep the first two files with your script, in version control for instance.
 
-Without a name, `--add-package` leaves `liq_pkg.json` alone and the script uses the address: `%package "git:github.com/user/audioscrobbler@v1.0.0"`.
+Without a name, `--add-package` leaves `liq_pkg.json` alone and the script uses the address: `%package "github:user/audioscrobbler#tag=v1.0.0"`.
 
 ### Installing on another machine
 
@@ -43,7 +43,7 @@ Installed packages are read from disk, without using the network.
 
 Run `--add-package` again with the new address, or change it in `liq_pkg.json` and run `--install-packages`.
 
-An address such as `git:github.com/user/audioscrobbler@main` changes over time, but `liq_lock.json` keeps the version that you installed. Run `--add-package` again to get the latest one.
+A branch, as in `github:user/audioscrobbler#branch=main`, changes over time, but `liq_lock.json` keeps the version that you installed. Run `--add-package` again to get the latest one.
 
 ## `liq_pkg.json`
 
@@ -56,9 +56,9 @@ The same file describes a script, or a package for the people who use it:
   "version": "1.0.0",
   "liquidsoap": { "min": "2.5.0", "max": "2.6" },
   "packages": {
-    "foo": "git:github.com/user/foo@v1.0.0",
+    "foo": "github:user/foo#tag=v1.0.0",
     "bar": {
-      "src": "git:github.com/user/bar@v2.1.0",
+      "src": "github:user/bar#tag=v2.1.0",
       "skipCompatibilityCheck": true
     }
   }
@@ -76,19 +76,32 @@ The same file describes a script, or a package for the people who use it:
 
 The part of an address before the first `:` is the protocol.
 
-### `git`
+### `github` and `git`
 
 ```
-git:REPOSITORY[//SUBDIRECTORY][@TAG][#COMMIT]
+github:OWNER/REPOSITORY#OPTIONS
+git:URL#OPTIONS
 ```
 
-`git:github.com/user/repository` uses `https://github.com/user/repository`. Any git host works. Write the whole URL to use something else, for instance `git:ssh://git@github.com/user/repository` or `git:git@github.com:user/repository`. Private repositories work when `git` can already access them without asking for a password.
+`github:` is for the repositories of GitHub. `git:` takes any URL that `git` understands, for instance `git:https://gitlab.com/user/repository.git` or `git:git@example.org:user/repository.git`.
 
-A repository can contain several packages, each in its own directory: `git:github.com/user/packages//audioscrobbler@v1.0.0` is the `audioscrobbler` directory of the repository. Only this directory is installed, so a package cannot include files from the rest of the repository.
+Options are separated by `&`, as in `github:user/packages#tag=v1.0.0&path=audioscrobbler`:
 
-With a full commit, an address always designates the same content, and a script can use it without `liq_lock.json`.
+| Option           | Meaning                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `tag=NAME`       | A tag.                                                                              |
+| `branch=NAME`    | A branch.                                                                           |
+| `commit=HASH`    | A commit, with its full hash.                                                       |
+| `ref=NAME`       | Any other reference, for instance `refs/pull/12/head` for a pull request on GitHub. |
+| `path=DIRECTORY` | The directory of the package, when it is not the root of the repository.            |
 
-The `git` program must be installed.
+Only one of `tag`, `branch`, `commit` and `ref` can be used. Without them, the package comes from the default branch.
+
+With `path`, a repository can contain several packages. Only this directory is installed, so a package cannot include files from the rest of the repository.
+
+With `commit`, an address always designates the same content, and a script can use it without `liq_lock.json`.
+
+The `git` program must be installed. Private repositories work when it can already access them without asking for a password. For those of GitHub with an SSH key, use `git:git@github.com:user/repository.git`.
 
 ### `file`
 
@@ -110,11 +123,12 @@ aws s3 cp --quiet --recursive "s3://$1" "$2" >&2
 echo "$1"
 ```
 
+- It gets the environment of liquidsoap. Use it for passwords and keys, as in `AWS_PROFILE=radio liquidsoap --install-packages script.liq`, and not `liq_pkg.json`.
 - If the address can designate different contents over time, print one that cannot. This is what goes in `liq_lock.json`, and what the program is called with the next time.
 - Print everything else on the standard error, and exit with a status other than 0 when something fails.
 - The address comes from the script or from another package. Quote it, and never run it as a command.
 
-`git` and `file` are such programs, installed with liquidsoap. A program of the same name that comes first in the `PATH` replaces them.
+`git`, `github` and `file` are such programs, installed with liquidsoap. A program of the same name that comes first in the `PATH` replaces them.
 
 ## Publishing a package
 
@@ -141,5 +155,5 @@ Set `max` only when you know that a later version of liquidsoap does not work: i
 ## Security
 
 - **A package can do everything your script can**, such as running programs and reading files. Only use packages from people you trust.
-- With `git:`, `liq_lock.json` contains the commit to install. Nobody can change what your script loads, even by moving a tag. This says that the code is the one you installed first, not that it is safe.
+- With `git:` and `github:`, `liq_lock.json` contains the commit to install. Nobody can change what your script loads, even by moving a tag. This says that the code is the one you installed first, not that it is safe.
 - Installing a package does not run its code. It does contact the servers named by the script and its packages, so do not use `--install-packages` or `--auto-install-packages` with a script you do not trust.

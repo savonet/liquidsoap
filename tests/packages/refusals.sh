@@ -15,12 +15,12 @@ try() {
     grep -v '^fatal: \|^Please make sure\|^and the repository\|^$'
 }
 
-try "no commit" "git:file://$work/up@v1"
-try "short commit" "git:file://$work/up@v1#0123456789"
-try "unknown commit" "git:file://$work/up#0123456789012345678901234567890123456789"
-try "no repository" "git:file://$work/nowhere#$(commit_of up)"
-try "git transport running a command" "git:ext::sh://x#$(commit_of up)"
-try "no main.liq" "git:file://$work/empty#$(commit_of empty)"
+try "no commit" "git:file://$work/up#tag=v1"
+try "short commit" "git:file://$work/up#commit=0123456789"
+try "unknown commit" "git:file://$work/up#commit=0123456789012345678901234567890123456789"
+try "no repository" "git:file://$work/nowhere#commit=$(commit_of up)"
+try "git transport running a command" "git:ext::sh://x#commit=$(commit_of up)"
+try "no main.liq" "git:file://$work/empty#commit=$(commit_of empty)"
 try "no command" "nosuchprotocol:address"
 try "address read as an option" "git:--upload-pack=touch"
 try "no protocol" "some/file.liq"

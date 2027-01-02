@@ -1,30 +1,30 @@
 == not installed
 At script.liq, line 1:
-%package "git:file://WORK/up@v1"
+%package "git:file://WORK/up#tag=v1"
 
-Error 3: Package git:file://WORK/up@v1 is not installed. Run: liquidsoap --install-packages script.liq
+Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages script.liq
 exit: 1
 == not installed, check
 At script.liq, line 1:
-%package "git:file://WORK/up@v1"
+%package "git:file://WORK/up#tag=v1"
 
-Error 3: Package git:file://WORK/up@v1 is not installed. Run: liquidsoap --install-packages script.liq
+Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages script.liq
 exit: 1
 == not locked
-Installing package git:file://WORK/up@v1...
+Installing package git:file://WORK/up#tag=v1...
 At script.liq, line 1:
-%package "git:file://WORK/up@v1"
+%package "git:file://WORK/up#tag=v1"
 
-Error 3: Package git:file://WORK/up@v1 is not locked, and now designates git:file://WORK/up@v1#COMMIT. To use it, run: liquidsoap --install-packages script.liq
+Error 3: Package git:file://WORK/up#tag=v1 is not locked, and now designates git:file://WORK/up#commit=COMMIT. To use it, run: liquidsoap --install-packages script.liq
 exit: 1
 -- stored: 0
 == install
-Installing package git:file://WORK/up@v1...
+Installing package git:file://WORK/up#tag=v1...
 exit: 0
 -- stored: 1
 {
   "packages": {
-    "git:file://WORK/up@v1": "git:file://WORK/up@v1#COMMIT"
+    "git:file://WORK/up#tag=v1": "git:file://WORK/up#commit=COMMIT"
   }
 }
 == moved tag
@@ -32,7 +32,7 @@ hello v1
 No output defined, nothing to do.
 exit: 1
 == moved tag, locked
-Installing package git:file://WORK/up@v1#COMMIT...
+Installing package git:file://WORK/up#commit=COMMIT...
 hello v1
 No output defined, nothing to do.
 exit: 1
@@ -47,15 +47,15 @@ hello v1
 No output defined, nothing to do.
 exit: 1
 == add again
-Installing package git:file://WORK/up@v1...
-%package "git:file://WORK/up@v1"
+Installing package git:file://WORK/up#tag=v1...
+%package "git:file://WORK/up#tag=v1"
 exit: 0
 == run
 moved tag
 No output defined, nothing to do.
 exit: 1
 == pinned in the script
-Installing package git:file://WORK/up@v1#COMMIT...
+Installing package git:file://WORK/up#commit=COMMIT...
 moved tag
 No output defined, nothing to do.
 exit: 1

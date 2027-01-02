@@ -4,7 +4,7 @@
 . ./helpers.sh
 
 commit_package up v1 "hello v1"
-source="git:file://$work/up@v1"
+source="git:file://$work/up#tag=v1"
 printf '%%package "%s"\nhello()\n' "$source" > script.liq
 
 run "not installed" script.liq
@@ -30,6 +30,6 @@ run "run" script.liq
 
 # Pinned in the script, a package needs no lock.
 rm -rf liq_packages liq_lock.json
-printf '%%package "%s#%s"\nhello()\n' "$source" "$(commit_of up)" > script.liq
+printf '%%package "git:file://%s/up#commit=%s"\nhello()\n' "$work" "$(commit_of up)" > script.liq
 run "pinned in the script" --auto-install-packages script.liq
 ls

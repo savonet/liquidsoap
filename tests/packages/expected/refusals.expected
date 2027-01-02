@@ -1,42 +1,42 @@
 == no commit
-Installing package git:file://WORK/up@v1...
+Installing package git:file://WORK/up#tag=v1...
 At script.liq, line 1:
-%package "git:file://WORK/up@v1"
-Error 3: Package git:file://WORK/up@v1 is not locked, and now designates git:file://WORK/up@v1#COMMIT. To use it, run: liquidsoap --install-packages script.liq
+%package "git:file://WORK/up#tag=v1"
+Error 3: Package git:file://WORK/up#tag=v1 is not locked, and now designates git:file://WORK/up#commit=COMMIT. To use it, run: liquidsoap --install-packages script.liq
 exit: 1
 == short commit
-Installing package git:file://WORK/up@v1#0123456789...
+Installing package git:file://WORK/up#commit=0123456789...
 "0123456789" is not a full commit hash, in lowercase.
 At script.liq, line 1:
-%package "git:file://WORK/up@v1#0123456789"
-Error 3: Could not install package git:file://WORK/up@v1#0123456789.
+%package "git:file://WORK/up#commit=0123456789"
+Error 3: Could not install package git:file://WORK/up#commit=0123456789.
 exit: 1
 == unknown commit
-Installing package git:file://WORK/up#COMMIT...
+Installing package git:file://WORK/up#commit=COMMIT...
 git fetch failed.
 At script.liq, line 1:
-%package "git:file://WORK/up#COMMIT"
-Error 3: Could not install package git:file://WORK/up#COMMIT.
+%package "git:file://WORK/up#commit=COMMIT"
+Error 3: Could not install package git:file://WORK/up#commit=COMMIT.
 exit: 1
 == no repository
-Installing package git:file://WORK/nowhere#COMMIT...
+Installing package git:file://WORK/nowhere#commit=COMMIT...
 git fetch failed.
 At script.liq, line 1:
-%package "git:file://WORK/nowhere#COMMIT"
-Error 3: Could not install package git:file://WORK/nowhere#COMMIT.
+%package "git:file://WORK/nowhere#commit=COMMIT"
+Error 3: Could not install package git:file://WORK/nowhere#commit=COMMIT.
 exit: 1
 == git transport running a command
-Installing package git:ext::sh://x#COMMIT...
+Installing package git:ext::sh://x#commit=COMMIT...
 git fetch failed.
 At script.liq, line 1:
-%package "git:ext::sh://x#COMMIT"
-Error 3: Could not install package git:ext::sh://x#COMMIT.
+%package "git:ext::sh://x#commit=COMMIT"
+Error 3: Could not install package git:ext::sh://x#commit=COMMIT.
 exit: 1
 == no main.liq
-Installing package git:file://WORK/empty#COMMIT...
+Installing package git:file://WORK/empty#commit=COMMIT...
 At script.liq, line 1:
-%package "git:file://WORK/empty#COMMIT"
-Error 3: Package git:file://WORK/empty#COMMIT has no main.liq.
+%package "git:file://WORK/empty#commit=COMMIT"
+Error 3: Package git:file://WORK/empty#commit=COMMIT has no main.liq.
 exit: 1
 == no command
 Installing package nosuchprotocol:address...
@@ -47,7 +47,7 @@ exit: 1
 == address read as an option
 At script.liq, line 1:
 %package "git:--upload-pack=touch"
-Error 3: Invalid package "git:--upload-pack=touch": expected "protocol:address", e.g. "git:github.com/user/repository@v1.0.0".
+Error 3: Invalid package "git:--upload-pack=touch": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
 exit: 1
 == no protocol
 At script.liq, line 1:
@@ -57,6 +57,6 @@ exit: 1
 == protocol with a path
 At script.liq, line 1:
 %package "../git:address"
-Error 3: Invalid package "../git:address": expected "protocol:address", e.g. "git:github.com/user/repository@v1.0.0".
+Error 3: Invalid package "../git:address": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
 exit: 1
 -- stored: 0

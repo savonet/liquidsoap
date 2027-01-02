@@ -4,6 +4,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -23,6 +24,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -42,6 +44,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -63,6 +66,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -77,11 +81,32 @@
   (diff expected/git_install.expected git_install.actual)))
 
 (rule
+ (target git_revisions.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:git_revisions.sh}))))
+
+(rule
+ (aliases test_packages_git_revisions citest)
+ (package liquidsoap)
+ (action
+  (diff expected/git_revisions.expected git_revisions.actual)))
+
+(rule
  (target git_subdirectory.actual)
  (deps
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -96,11 +121,32 @@
   (diff expected/git_subdirectory.expected git_subdirectory.actual)))
 
 (rule
+ (target github_protocol.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  %{bin:liquidsoap-package-file}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:github_protocol.sh}))))
+
+(rule
+ (aliases test_packages_github_protocol citest)
+ (package liquidsoap)
+ (action
+  (diff expected/github_protocol.expected github_protocol.actual)))
+
+(rule
  (target loop.actual)
  (deps
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -120,6 +166,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -139,6 +186,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -158,6 +206,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action
@@ -177,6 +226,7 @@
   helpers.sh
   %{bin:liquidsoap}
   %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
   %{bin:liquidsoap-package-file}
   (package liquidsoap))
  (action

@@ -1,0 +1,27 @@
+== add
+Installing package github:user/repository#tag=v1...
+%package "hello"
+exit: 0
+== run
+hello v1
+No output defined, nothing to do.
+exit: 1
+{
+  "packages": {
+    "github:user/repository#tag=v1": "github:user/repository#commit=COMMIT"
+  }
+}
+== directory
+Installing package github:user/repository#tag=v1&path=lib...
+Package github:user/repository#tag=v1&path=lib has no main.liq.
+exit: 1
+== not a repository
+Installing package github:user...
+Invalid repository "user": expected OWNER/REPOSITORY.
+Could not install package github:user.
+exit: 1
+== a URL
+Installing package github:https://github.com/user/repository...
+Invalid repository "https://github.com/user/repository": expected OWNER/REPOSITORY.
+Could not install package github:https://github.com/user/repository.
+exit: 1

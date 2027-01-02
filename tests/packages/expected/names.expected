@@ -1,12 +1,12 @@
 == add with a name
-Installing package git:file://WORK/up@v1...
+Installing package git:file://WORK/up#tag=v1...
 %package "hello"
 exit: 0
 {
   "title": "My radio é",
   "other": [ 1, 2.5, null ],
   "packages": {
-    "hello": "git:file://WORK/up@v1"
+    "hello": "git:file://WORK/up#tag=v1"
   }
 }
 == run
@@ -16,14 +16,14 @@ exit: 1
 -- stored: 1
 liq_packages/hello
 == change the version
-Installing package git:file://WORK/up@v2...
+Installing package git:file://WORK/up#tag=v2...
 %package "hello"
 exit: 0
 {
   "title": "My radio é",
   "other": [ 1, 2.5, null ],
   "packages": {
-    "hello": "git:file://WORK/up@v2"
+    "hello": "git:file://WORK/up#tag=v2"
   }
 }
 == run
@@ -43,13 +43,13 @@ exit: 0
 Warning: package extra is declared in liq_pkg.json but not used by this script.
 exit: 0
 == add keeps the options
-Installing package git:file://WORK/up@v2...
+Installing package git:file://WORK/up#tag=v2...
 %package "hello"
 exit: 0
 {
   "packages": {
     "hello": {
-      "src": "git:file://WORK/up@v2",
+      "src": "git:file://WORK/up#tag=v2",
       "skipCompatibilityCheck": true
     },
     "extra": "git:nowhere"
