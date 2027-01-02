@@ -6,9 +6,11 @@
 
     {v
     {
-      "title": "...",
+      "name": "foo",
       "description": "...",
       "version": "1.0.0",
+      "license": "GPL-2.0-or-later",
+      "author": "Name <email>",
       "liquidsoap": { "min": "2.5.0", "max": "2.6" },
       "packages": {
         "foo": "github:user/foo#tag=v1.0.0",
@@ -20,12 +22,7 @@
     Every field is optional. Unknown ones are ignored, so that some can be added
     later. *)
 module Info : sig
-  type dependency = {
-    src : string;
-    checksum : string option;
-    skip_compatibility_check : bool;
-  }
-
+  type dependency = { src : string; skip_compatibility_check : bool }
   type t
 
   (** Path of the file in a directory. *)
@@ -41,15 +38,16 @@ module Info : sig
   (** The packages that [%package "name"] designates, by name. *)
   val packages : t -> (string * dependency) list
 
-  (** Title, version and description, when there are any. *)
-  val summary : t -> string option
+  (** The name that the package gives itself, as it wrote it. *)
+  val name : t -> string option
+
+  (** What the package says about itself, as lines to print. *)
+  val summary : t -> string list
 
   (** Set the source of a package in the file of a directory, created if need
-      be. A checksum already there is replaced. What else the file says is kept,
-      but numbers are only kept with the precision that liquidsoap prints them
-      with. *)
-  val declare :
-    dir:string -> name:string -> checksum:string option -> string -> unit
+      be. What else the file says is kept, but numbers are only kept with the
+      precision that liquidsoap prints them with. *)
+  val declare : dir:string -> name:string -> string -> unit
 end
 
 (** [liq_lock.json], written by liquidsoap next to the script: what the source

@@ -54,7 +54,7 @@ rather than to a file.
 : Stop parsing the command\-line and pass subsequent items to the script.
 
 \--add-package
-: Install a package, e.g. audioscrobbler github:user/repository#tag=v1.0.0. Declare it in liq_pkg.json, lock it in liq_lock.json and print the line that loads it in a script.
+: Install a package, e.g. github:user/repository#tag=v1.0.0. Write a name before the address to use another one than its own. Declare it in liq_pkg.json, lock it in liq_lock.json and print the line that loads it in a script.
 
 \--build-config
 : Display liquidsoap's build configuration.

@@ -33,21 +33,6 @@ installed
 run "add again" --add-package foo sum:address
 run "run" script.liq
 
-# The one of liq_pkg.json applies from the first install.
-declare_checksum() {
-  echo '{"packages": {"foo": {"src": "sum:address", "checksum": "'"$1"'"}}}' > liq_pkg.json
-}
-declare_checksum "sum of three"
-run "expected, run" script.liq
-run "expected, install" --install-packages
-echo three > content
-run "expected, install again" --install-packages
-run "run" script.liq
-echo four > content
-run "add replaces it" --add-package foo sum:address
-cat liq_pkg.json
-installed
-
 try() {
   run "printed $1" --add-package bad "bad:$1"
 }

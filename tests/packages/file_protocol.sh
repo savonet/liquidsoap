@@ -29,6 +29,3 @@ run "add" --add-package package file:../package
 cat liq_pkg.json
 run "no main.liq" --add-package other file:..
 run "no directory" --add-package other file:nowhere
-echo '{"packages": {"package": {"src": "file:../package", "checksum": "abc"}}}' > liq_pkg.json
-echo '%package "package"' > script.liq
-run "checksum" script.liq

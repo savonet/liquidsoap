@@ -10,10 +10,10 @@ audioscrobbler.submit(username="me", password="secret", metadata)
 
 ## Using a package
 
-Run this next to your script, with the name that you want to use and the address of the package:
+Run this next to your script, with the address of the package:
 
 ```
-liquidsoap --add-package audioscrobbler "github:user/audioscrobbler#tag=v1.0.0"
+liquidsoap --add-package "github:user/audioscrobbler#tag=v1.0.0"
 ```
 
 It installs the package and prints the line to add to your script. It also writes:
@@ -23,7 +23,11 @@ It installs the package and prints the line to add to your script. It also write
 
 Keep both files with your script, in version control for instance.
 
-You choose the name. It must be a valid variable name: `my_package`, not `my-package`.
+The package says what it is called. To use another name, write it before the address. It must be a valid variable name: `my_package`, not `my-package`. This is how a script uses two versions of a package:
+
+```
+liquidsoap --add-package old_audioscrobbler "github:user/audioscrobbler#tag=v0.9.0"
+```
 
 ### Installing on another machine
 
@@ -72,9 +76,11 @@ The same file describes a script, or a package for the people who use it:
 
 ```json
 {
-  "title": "Audioscrobbler",
+  "name": "audioscrobbler",
   "description": "Submit tracks to Last.fm",
   "version": "1.0.0",
+  "license": "GPL-2.0-or-later",
+  "author": "Jane Doe <jane@example.org>",
   "liquidsoap": { "min": "2.5.0", "max": "2.6" },
   "packages": {
     "foo": "github:user/foo#tag=v1.0.0",
@@ -87,10 +93,12 @@ The same file describes a script, or a package for the people who use it:
 ```
 
 - Everything is optional. Unknown fields are ignored.
-- `title`, `version` and `description` are shown by `--add-package`.
+- `name` is the variable that a package defines, unless the script chooses another one. It must be a valid variable name.
+- `license` is an [SPDX identifier](https://spdx.org/licenses/) or expression, as in opam packages.
+- `author` is a name and an email address.
+- `--add-package` shows `name`, `version`, `description`, `license` and `author`.
 - `liquidsoap` is the oldest and the newest version that the package supports. With `"max": "2.6"`, all the 2.6.x versions are supported.
 - `packages` are the names that `%package` can use. Liquidsoap refuses a package that does not support its version, unless `skipCompatibilityCheck` is set.
-- `checksum`, next to `src`, is the checksum that the package must have, even the first time it is installed. With `git:` and `github:`, `#commit=` in the address does the same. It cannot be used with `file:`.
 
 `--check` warns about the packages that are declared but not used by the script.
 
@@ -168,7 +176,7 @@ echo "{\"url\": \"s3:$1\", \"checksum\": \"$checksum\"}"
 
 ## Publishing a package
 
-Put a `main.liq` at the root of a git repository, or in a directory of it, and push a tag. Add a `liq_pkg.json` to describe the package and the ones it needs.
+Put a `main.liq` at the root of a git repository, or in a directory of it, and push a tag. Add a `liq_pkg.json` with at least the `name` of the package, which must be a valid variable name. The `license` tells people what they can do with it.
 
 Define what the script can use with `let export` and `def export`:
 

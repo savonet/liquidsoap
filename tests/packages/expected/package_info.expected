@@ -1,5 +1,6 @@
-== title and description
-Hello - 1.2 - Says [31m hello
+== name and description
+hello - 1.2 - Says [31m hello
+MIT - Me <me@example.org>
 %package "hello"
 exit: 0
 == min, this version
@@ -34,7 +35,7 @@ exit: 1
 loaded
 No output defined, nothing to do.
 exit: 1
-== no title
+== no name
 At script.liq, line 1:
 %package "hello"
 
@@ -82,7 +83,7 @@ exit: 1
 At script.liq, line 1:
 %package "hello"
 
-Error 3: ./package/liq_pkg.json: "title" must be a string.
+Error 3: ./package/liq_pkg.json: "name" must be a string.
 exit: 1
 == not json
 At script.liq, line 1:

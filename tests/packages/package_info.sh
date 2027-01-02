@@ -12,11 +12,11 @@ minor=${version%.*}
 
 info() { echo "$1" > package/liq_pkg.json; }
 
-info '{"title": "Hello", "version": "1.2", "description": "Says\u001b[31m hello", "other": [1]}'
-run "title and description" --add-package hello file:package
+info '{"name": "hello", "version": "1.2", "description": "Says\u001b[31m hello", "license": "MIT", "author": "Me <me@example.org>", "other": [1]}'
+run "name and description" --add-package hello file:package
 
 versions() {
-  info "{\"title\": \"Hello\", \"liquidsoap\": $2}"
+  info "{\"name\": \"hello\", \"liquidsoap\": $2}"
   run "$1" script.liq
 }
 
@@ -29,7 +29,7 @@ versions "max, earlier" '{"max": "1.4"}'
 versions "both" "{\"min\": \"1.4.1\", \"max\": \"99\"}"
 
 info '{"liquidsoap": {"min": "99"}}'
-run "no title" script.liq
+run "no name" script.liq
 run "check" --check script.liq
 
 echo '{"packages": {"hello": {"src": "file:'"$work"'/package", "skipCompatibilityCheck": true}}}' > liq_pkg.json
@@ -54,7 +54,7 @@ echo 'print("loaded")' > package/main.liq
 
 info '{"liquidsoap": {"min": "latest"}}'
 run "not a version" script.liq
-info '{"title": 1}'
+info '{"name": 1}'
 run "not a string" script.liq
-info '{"title": '
+info '{"name": '
 run "not json" script.liq

@@ -24,11 +24,11 @@
 val set_script : string -> unit
 
 (** Fetch a package even if it is already installed, lock it and print what it
-    is on the standard error. It is also declared in [liq_pkg.json]. [load] is
-    given the [%package] line for it, which is then returned. If it raises, both
-    files are put back as they were. Raises [Failure] with a message for the
-    user. *)
-val add : name:string -> load:(string -> unit) -> string -> string
+    is on the standard error. It is also declared in [liq_pkg.json], with the
+    name that it gives itself unless [name] is set. [load] is given the
+    [%package] line for it, which is then returned. If it raises, both files are
+    put back as they were. Raises [Failure] with a message for the user. *)
+val add : ?name:string -> load:(string -> unit) -> string -> string
 
 (** Install what the [liq_pkg.json] of the current directory declares, and what
     these packages need. The versions are those of the lock file, which gets the

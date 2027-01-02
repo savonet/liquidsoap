@@ -1,4 +1,23 @@
 (rule
+ (target add_address.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:add_address.sh}))))
+
+(rule
+ (aliases test_packages_add_address citest)
+ (package liquidsoap)
+ (action
+  (diff expected/add_address.expected add_address.actual)))
+
+(rule
  (target add_failure.actual)
  (deps
   helpers.sh

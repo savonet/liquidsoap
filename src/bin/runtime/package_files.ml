@@ -73,17 +73,14 @@ let set_field fields name value =
 
 module Info = struct
   type bound = { text : string; numbers : int list }
-
-  type dependency = {
-    src : string;
-    checksum : string option;
-    skip_compatibility_check : bool;
-  }
+  type dependency = { src : string; skip_compatibility_check : bool }
 
   type t = {
-    title : string option;
+    name : string option;
     description : string option;
     version : string option;
+    license : string option;
+    author : string option;
     min : bound option;
     max : bound option;
     packages : (string * dependency) list;
@@ -120,13 +117,12 @@ module Info = struct
         { text; numbers = List.filter_map Fun.id numbers })
 
   let dependency ~path name = function
-    | `String src -> { src; checksum = None; skip_compatibility_check = false }
+    | `String src -> { src; skip_compatibility_check = false }
     | `Assoc fields -> (
         match List.assoc_opt "src" fields with
           | Some (`String src) ->
               {
                 src;
-                checksum = string_field ~path fields "checksum";
                 skip_compatibility_check =
                   bool_field ~path fields "skipCompatibilityCheck";
               }
@@ -139,9 +135,11 @@ module Info = struct
     let fields = read path in
     let versions = object_field ~path fields "liquidsoap" in
     {
-      title = string_field ~path fields "title";
+      name = string_field ~path fields "name";
       description = string_field ~path fields "description";
       version = string_field ~path fields "version";
+      license = string_field ~path fields "license";
+      author = string_field ~path fields "author";
       min = bound_field ~path versions "min";
       max = bound_field ~path versions "max";
       packages =
@@ -169,25 +167,21 @@ module Info = struct
       | _ -> None
 
   let packages { packages; _ } = packages
+  let name { name; _ } = name
 
-  let summary { title; version; description; _ } =
-    match List.filter_map Fun.id [title; version; description] with
-      | [] -> None
-      | l -> Some (String.concat " - " l)
+  let summary { name; version; description; license; author; _ } =
+    [[name; version; description]; [license; author]]
+    |> List.map (List.filter_map Fun.id)
+    |> List.filter (( <> ) [])
+    |> List.map (String.concat " - ")
 
-  let declare ~dir ~name ~checksum src =
+  let declare ~dir ~name src =
     let path = path dir in
     let fields = read path in
     let packages = object_field ~path fields "packages" in
     let value =
       match List.assoc_opt name packages with
-        | Some (`Assoc fields) ->
-            let fields = set_field fields "src" (`String src) in
-            `Assoc
-              (match checksum with
-                | Some checksum when List.mem_assoc "checksum" fields ->
-                    set_field fields "checksum" (`String checksum)
-                | _ -> List.remove_assoc "checksum" fields)
+        | Some (`Assoc fields) -> `Assoc (set_field fields "src" (`String src))
         | _ -> `String src
     in
     write path

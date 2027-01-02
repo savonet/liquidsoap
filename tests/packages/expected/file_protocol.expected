@@ -31,9 +31,3 @@ exit: 1
 == no directory
 Package file:nowhere has no main.liq in ./nowhere.
 exit: 1
-== checksum
-At script.liq, line 1:
-%package "package"
-
-Error 3: Package file:../package cannot have a checksum: its files are used where they are.
-exit: 1

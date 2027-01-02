@@ -30,32 +30,6 @@ exit: 0
 two
 No output defined, nothing to do.
 exit: 1
-== expected, run
-At script.liq, line 1:
-%package "foo"
-
-Error 3: Package sum:address is not the expected one: its checksum is sum of two, and liq_pkg.json has sum of three.
-exit: 1
-== expected, install
-Installing package sum:address...
-Package sum:address is not the expected one: its checksum is sum of two, and liq_pkg.json has sum of three.
-exit: 1
-== expected, install again
-Installing package sum:address...
-exit: 0
-== run
-three
-No output defined, nothing to do.
-exit: 1
-== add replaces it
-Installing package sum:address...
-Installed in WORK/cache/packages/ID
-%package "foo"
-exit: 0
-{
-  "packages": { "foo": { "src": "sum:address", "checksum": "sum of four" } }
-}
--- stored: 3
 == printed text
 Installing package bad:text...
 liquidsoap-package-bad did not print what it installed: this is not valid JSON.

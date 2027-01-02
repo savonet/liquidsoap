@@ -254,29 +254,25 @@ let fetch ?(replace = false) ~accept package =
           move_into_place ~replace ~temporary ~store ~resolved dir;
           resolved))
 
-let check_checksum ?(hint = "") ~package ~expected_by expected
-    { Lock.checksum; _ } =
-  if expected <> None && checksum <> expected then
-    Printf.ksprintf failwith
-      "Package %s is not the expected one: its checksum is %s, and %s has %s.%s"
-      package
-      (Option.value ~default:"missing" checksum)
-      expected_by (Option.get expected) hint
-
 let fetch_locked ~package locked =
-  ignore
-    (fetch (parse locked.Lock.url) ~accept:(fun resolved ->
-         check_checksum ~package ~expected_by:"liq_lock.json"
-           ~hint:" To use it, add the package again with --add-package."
-           locked.Lock.checksum resolved;
-         locked))
+  let accept { Lock.checksum; _ } =
+    (match locked.Lock.checksum with
+      | Some expected when checksum <> Some expected ->
+          Printf.ksprintf failwith
+            "Package %s is not the expected one: its checksum is %s, and \
+             liq_lock.json has %s. To use it, add the package again with \
+             --add-package."
+            package
+            (Option.value ~default:"missing" checksum)
+            expected
+      | _ -> ());
+    locked
+  in
+  ignore (fetch ~accept (parse locked.Lock.url))
 
 (* Returns the package to load, installed if need be. *)
-let install ~checksum src =
+let install src =
   let dir = script_dir () in
-  let check =
-    check_checksum ~package:src ~expected_by:"liq_pkg.json" checksum
-  in
   let not_installed () =
     Printf.ksprintf failwith
       "Package %s is not installed. Run liquidsoap --install-packages%s." src
@@ -287,23 +283,17 @@ let install ~checksum src =
       | _ when !installing ->
           exclusively (fun () ->
               match Lock.find ~dir src with
-                | Some locked
-                  when checksum = None || checksum = locked.Lock.checksum ->
+                | Some locked ->
                     if installed_dir locked = None then
                       fetch_locked ~package:src locked;
                     locked
-                | _ ->
-                    let resolved =
-                      fetch (parse src) ~accept:(fun resolved ->
-                          check resolved;
-                          resolved)
-                    in
+                | None ->
+                    let resolved = fetch ~accept:Fun.id (parse src) in
                     Lock.add ~dir src resolved;
                     resolved)
-      | Some locked when installed_dir locked <> None -> locked
-      | _ -> not_installed ()
+      | Some locked -> locked
+      | None -> not_installed ()
   in
-  check resolved;
   match installed_dir resolved with Some dir -> dir | None -> not_installed ()
 
 (* Who loads a package: the script, or a package in this directory. *)
@@ -329,13 +319,16 @@ let local_dir ~owner src =
 let is_local src = (parse src).protocol = "file"
 
 (* [%package "foo"] defines the variable [foo]. *)
-let check_name name =
+let is_valid_name name =
   let is_valid = function
     | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' -> true
     | _ -> false
   in
   let starts_with_digit = name <> "" && name.[0] >= '0' && name.[0] <= '9' in
-  if name = "" || starts_with_digit || not (String.for_all is_valid name) then
+  name <> "" && (not starts_with_digit) && String.for_all is_valid name
+
+let check_name name =
+  if not (is_valid_name name) then
     Printf.ksprintf failwith
       "Invalid package name %S: a name declared in liq_pkg.json is expected, \
        made of letters, digits and \"_\"."
@@ -379,15 +372,8 @@ let check_loop ~packages ~name dir =
 
 let used = ref []
 
-let load ~owner { Info.src; checksum; _ } =
-  match is_local src with
-    | true when checksum <> None ->
-        Printf.ksprintf failwith
-          "Package %s cannot have a checksum: its files are used where they \
-           are."
-          src
-    | true -> local_dir ~owner src
-    | false -> install ~checksum src
+let load ~owner { Info.src; _ } =
+  if is_local src then local_dir ~owner src else install src
 
 let package_script ~packages name =
   let owner =
@@ -417,29 +403,57 @@ let install_all ~load:load_directive =
       load_directive (directive name))
     (Info.packages (Info.load dir))
 
-let add ~name ~load src =
-  check_name name;
+(* A package chooses its name, which must not replace another package. Another
+   version of the same one is expected to. *)
+let own_name ~dir ~src package =
+  let fail reason =
+    Printf.ksprintf failwith
+      "%s Choose a name with: liquidsoap --add-package NAME \"%s\"" reason src
+  in
+  let repository src = List.hd (String.split_on_char '#' src) in
+  match Info.name package with
+    | None -> fail (Printf.sprintf "Package %s has no name." src)
+    | Some name when not (is_valid_name name) ->
+        fail
+          (Printf.sprintf
+             "Package %s calls itself %S. A name is made of letters, digits \
+              and \"_\"."
+             src name)
+    | Some name -> (
+        match List.assoc_opt name (Info.packages (Info.load dir)) with
+          | Some declared when repository declared.Info.src <> repository src ->
+              fail
+                (Printf.sprintf "%s already declares %S, from %s."
+                   (Info.path dir) name declared.Info.src)
+          | _ -> name)
+
+let add ?name ~load src =
+  Option.iter check_name name;
   installing := true;
   let dir = script_dir () in
-  let directive = directive name in
   exclusively (fun () ->
       restore_on_failure
         [Info.path dir; Lock.path dir]
         (fun () ->
-          let package_dir, checksum =
-            if is_local src then (local_dir ~owner:`Script src, None)
+          let package_dir =
+            if is_local src then local_dir ~owner:`Script src
             else (
               let resolved = fetch ~replace:true ~accept:Fun.id (parse src) in
               Lock.add ~dir src resolved;
-              (Option.get (installed_dir resolved), resolved.Lock.checksum))
+              Option.get (installed_dir resolved))
           in
-          Info.declare ~dir ~name ~checksum src;
-          Option.iter (Printf.eprintf "%s\n%!")
-            (Info.summary (Info.load package_dir));
-          load directive;
+          let package = Info.load package_dir in
+          let name =
+            match name with
+              | Some name -> name
+              | None -> own_name ~dir ~src package
+          in
+          Info.declare ~dir ~name src;
+          List.iter (Printf.eprintf "%s\n%!") (Info.summary package);
+          load (directive name);
           if not (is_local src) then
-            Printf.eprintf "Installed in %s\n%!" package_dir));
-  directive
+            Printf.eprintf "Installed in %s\n%!" package_dir;
+          directive name))
 
 (* Only what looks like a package is removed: the directory is the user's. *)
 let clear () =

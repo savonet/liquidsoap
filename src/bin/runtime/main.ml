@@ -204,9 +204,9 @@ let install_packages install =
         Printf.eprintf "%s\n%!" message;
         exit 1
 
-let add_package ~name src =
+let add_package ?name src =
   install_packages (fun ~load ->
-      Printf.printf "%s\n%!" (Packages.add ~name ~load src))
+      Printf.printf "%s\n%!" (Packages.add ?name ~load src))
 
 let clear fn =
   match fn () with
@@ -221,14 +221,16 @@ let clear fn =
         Printf.eprintf "%s: %s\n%!" path (Unix.error_message error);
         exit 1
 
-(* [--add-package] takes two arguments. *)
-let add_package_option name =
+(* [--add-package] takes an address, with a name before it or not. *)
+let add_package_option arg =
   let next = !Arg.current + 2 in
-  if next < Array.length Shebang.argv then add_package ~name Shebang.argv.(next)
+  if String.contains arg ':' then add_package arg
+  else if next < Array.length Shebang.argv then
+    add_package ~name:arg Shebang.argv.(next)
   else
     raise
       (Arg.Bad
-         "--add-package needs a name and an address, e.g. audioscrobbler \
+         "--add-package needs an address, e.g. \
           github:user/repository#tag=v1.0.0")
 
 let process_request s =
@@ -314,9 +316,10 @@ let options =
          "Parse script but do not type-check and run them." );
        ( ["--add-package"],
          Arg.String add_package_option,
-         "Install a package, e.g. audioscrobbler \
-          github:user/repository#tag=v1.0.0. Declare it in liq_pkg.json, lock \
-          it in liq_lock.json and print the line that loads it in a script." );
+         "Install a package, e.g. github:user/repository#tag=v1.0.0. Write a \
+          name before the address to use another one than its own. Declare it \
+          in liq_pkg.json, lock it in liq_lock.json and print the line that \
+          loads it in a script." );
        ( ["--install-packages"],
          Arg.Unit (fun () -> install_packages Packages.install_all),
          "Install the packages declared in the liq_pkg.json of the current \
