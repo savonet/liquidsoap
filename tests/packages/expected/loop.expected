@@ -1,5 +1,5 @@
 == two packages
-At WORK/a/../b/main.liq, line 1:
+At a/../b/main.liq, line 1:
 %package "a"
 
 Error 3: Package a cannot be loaded here: it loads the package that needs it.

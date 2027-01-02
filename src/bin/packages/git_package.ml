@@ -18,16 +18,17 @@ let repository_variables =
   ]
 
 (* Without a prompt, a repository that does not exist is an error and not a
-   request for a password. *)
+   request for a password. The user can have another default hash. *)
+let settings = ["GIT_TERMINAL_PROMPT=0"; "GIT_DEFAULT_HASH=sha1"]
+
 let environment =
   Unix.environment () |> Array.to_list
   |> List.filter (fun binding ->
       not
         (List.exists
            (fun name -> String.starts_with ~prefix:(name ^ "=") binding)
-           ("GIT_TERMINAL_PROMPT" :: repository_variables)))
-  |> List.cons "GIT_TERMINAL_PROMPT=0"
-  |> Array.of_list
+           ("GIT_TERMINAL_PROMPT" :: "GIT_DEFAULT_HASH" :: repository_variables)))
+  |> List.append settings |> Array.of_list
 
 let git ?(stdout = Unix.stderr) ~dir arguments =
   let status =

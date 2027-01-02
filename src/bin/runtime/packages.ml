@@ -25,6 +25,8 @@ let parse name =
       when 0 < n
            && n < String.length name - 1
            && String.for_all is_protocol_char (String.sub name 0 n)
+           (* Addresses are printed, and these can drive a terminal. *)
+           && (not (String.exists (fun c -> c < ' ' || c = '\127') name))
            (* A command would take it as an option. *)
            && name.[n + 1] <> '-' ->
         {
@@ -127,14 +129,28 @@ let rec remove path =
 let rec make_directory ~perms dir =
   if not (Sys.file_exists dir) then (
     make_directory ~perms (Filename.dirname dir);
-    try Unix.mkdir dir perms with Unix.Unix_error (Unix.EEXIST, _, _) -> ())
+    try
+      Unix.mkdir dir perms;
+      Unix.chmod dir perms
+    with Unix.Unix_error (Unix.EEXIST, _, _) -> ())
+
+let is_shared () = Sys.getenv_opt "LIQ_CACHE_USER_DIR" <> None
+
+(* Another user can run the script, whatever the umask of this one. *)
+let rec share path =
+  if is_shared () then (
+    match Unix.lstat path with
+      | { Unix.st_kind = Unix.S_DIR; st_perm; _ } ->
+          Unix.chmod path (st_perm lor 0o755);
+          Array.iter
+            (fun name -> share (Filename.concat path name))
+            (Sys.readdir path)
+      | { Unix.st_kind = Unix.S_REG; st_perm; _ } ->
+          Unix.chmod path (st_perm lor 0o444)
+      | _ -> ())
 
 let create_store store =
-  (* Another user can run the script, unless this is the home of this one. *)
-  let perms =
-    if Sys.getenv_opt "LIQ_CACHE_USER_DIR" = None then !Cache.user_dir_perms
-    else 0o755
-  in
+  let perms = if is_shared () then 0o755 else !Cache.user_dir_perms in
   make_directory ~perms (Filename.dirname store);
   make_directory ~perms:0o755 store
 
@@ -213,11 +229,11 @@ let run_command ~dir { protocol; address } =
 
 (* The package only gets its final name once complete, so that an interrupted
    install is never mistaken for a package. The same checksum is the same
-   content, which a script may be reading. *)
-let move_into_place ~temporary ~store ~resolved dir =
+   content, which a script may be reading: it stays unless [replace] is set. *)
+let move_into_place ~replace ~temporary ~store ~resolved dir =
   let installed = Filename.concat store (store_id resolved) in
   let is_installed = has_main_script installed in
-  if not (is_installed && resolved.Lock.checksum <> None) then (
+  if replace || not (is_installed && resolved.Lock.checksum <> None) then (
     let old = Filename.concat temporary "old" in
     if Sys.file_exists installed then Unix.rename installed old;
     try Unix.rename dir installed
@@ -226,7 +242,7 @@ let move_into_place ~temporary ~store ~resolved dir =
       raise exn)
 
 (* [accept] sees what the command installed, and returns what to store it as. *)
-let fetch ~accept package =
+let fetch ?(replace = false) ~accept package =
   exclusively (fun () ->
       Printf.eprintf "Installing package %s...\n%!" (to_string package);
       let store = user_store () in
@@ -240,7 +256,8 @@ let fetch ~accept package =
           if not (has_main_script dir) then
             Printf.ksprintf failwith "Package %s has no main.liq."
               (to_string package);
-          move_into_place ~temporary ~store ~resolved dir;
+          share dir;
+          move_into_place ~replace ~temporary ~store ~resolved dir;
           resolved))
 
 let install_command () =
@@ -310,22 +327,6 @@ let install ~checksum src =
 (* Who loads a package: the script, or a package in this directory. *)
 type owner = [ `Script | `Package of string ]
 
-(* The directories of the packages loaded so far. *)
-let loaded = ref []
-
-(* Without a file, code comes from the command line. *)
-let owner_of_file file : owner =
-  let file = if file = "" then file else FilePath.reduce file in
-  let contains dir =
-    String.starts_with ~prefix:(FilePath.reduce dir ^ Filename.dir_sep) file
-  in
-  (* A package can be in the directory of another one. *)
-  List.filter contains !loaded
-  |> List.sort (fun a b -> compare (String.length b) (String.length a))
-  |> function
-  | dir :: _ -> `Package dir
-  | [] -> `Script
-
 let owner_dir = function `Script -> script_dir () | `Package dir -> dir
 
 (* [file:] is not installed: the package is used where it is. *)
@@ -386,30 +387,13 @@ let check_compatibility ~owner ~name dir =
                   path
             | `Package _ -> Printf.sprintf "It is needed by %s." path)
 
-(* The packages that each package loads, by directory. *)
-let loads : (string, string) Hashtbl.t = Hashtbl.create 10
-
 (* Includes are expanded without end when packages load each other. *)
-let check_loop ~owner ~name target =
-  match owner with
-    | `Script -> ()
-    | `Package dir ->
-        let dir = FilePath.reduce dir in
-        let target = FilePath.reduce target in
-        let rec reaches seen current =
-          current = dir
-          || (not (List.mem current seen))
-             && List.exists
-                  (reaches (current :: seen))
-                  (Hashtbl.find_all loads current)
-        in
-        if reaches [] target then
-          Printf.ksprintf failwith
-            "Package %s cannot be loaded here: it loads the package that needs \
-             it."
-            name;
-        if not (List.mem target (Hashtbl.find_all loads dir)) then
-          Hashtbl.add loads dir target
+let check_loop ~packages ~name dir =
+  let script = Unix.realpath (main_script dir) in
+  if List.exists (fun package -> Unix.realpath package = script) packages then
+    Printf.ksprintf failwith
+      "Package %s cannot be loaded here: it loads the package that needs it."
+      name
 
 let used = ref []
 
@@ -423,15 +407,18 @@ let load ~owner { Info.src; checksum; _ } =
     | true -> local_dir ~owner src
     | false -> install ~checksum src
 
-let package_script ~file name =
-  let owner = owner_of_file file in
+let package_script ~packages name =
+  let owner =
+    match packages with
+      | [] -> `Script
+      | script :: _ -> `Package (Filename.dirname script)
+  in
   let dependency = find ~owner name in
   let dir = load ~owner dependency in
   if owner = `Script then used := name :: !used;
-  check_loop ~owner ~name dir;
+  check_loop ~packages ~name dir;
   if not dependency.Info.skip_compatibility_check then
     check_compatibility ~owner ~name dir;
-  if not (List.mem dir !loaded) then loaded := dir :: !loaded;
   main_script dir
 
 let add ~name ~load src =
@@ -445,7 +432,7 @@ let add ~name ~load src =
           let package_dir, checksum =
             if is_local src then (local_dir ~owner:`Script src, None)
             else (
-              let resolved = fetch ~accept:Fun.id (parse src) in
+              let resolved = fetch ~replace:true ~accept:Fun.id (parse src) in
               Lock.add ~dir src resolved;
               (Option.get (installed_dir resolved), resolved.Lock.checksum))
           in
@@ -479,7 +466,13 @@ let clear () =
           Sys.readdir store |> Array.to_list |> List.filter is_package
           |> List.map (Filename.concat store)
         in
-        List.iter remove packages;
+        (* Renamed first: what an interruption leaves is not a package. *)
+        List.iter
+          (fun package ->
+            let removed = Filename.temp_dir ~temp_dir:store ".install-" "" in
+            Unix.rename package (Filename.concat removed "package");
+            remove removed)
+          packages;
         packages)
 
 let unused () =

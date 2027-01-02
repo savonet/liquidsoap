@@ -1,0 +1,25 @@
+== add
+Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
+%package "up"
+exit: 0
+== broken
+At WORK/cache/packages/ID/main.liq, line 1:
+%include "lib/hello.liq"
+
+Error 14: Uncaught runtime error:
+type: not_found,
+message: "File not found! Given path: lib/hello.liq, resolved path: WORK/cache/packages/ID/lib/hello.liq",
+stack: at WORK/cache/packages/ID/main.liq, line 1, char 0-24
+
+exit: 1
+== add again
+Installing package git:file://WORK/up#tag=v1...
+Installed in WORK/cache/packages/ID
+%package "up"
+exit: 0
+== repaired
+hello v1
+No output defined, nothing to do.
+exit: 1
+-- stored: 1

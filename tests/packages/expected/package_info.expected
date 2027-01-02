@@ -60,7 +60,7 @@ exit: 1
 At outer/main.liq, line 1:
 %package "hello"
 
-Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. It is needed by ./outer/liq_pkg.json.
+Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. It is needed by outer/liq_pkg.json.
 exit: 1
 == nested, skipped
 loaded

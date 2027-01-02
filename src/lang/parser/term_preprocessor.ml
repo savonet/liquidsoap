@@ -77,7 +77,9 @@ let mk_expr ?fname processor lexbuf =
    contributes no statements, which is how the minimal distributions build. *)
 exception No_extra
 
-let includer_reducer ~pos = function
+(* [packages] are the scripts of the packages being expanded, innermost first.
+   Returns those of the included file with its content. *)
+let includer_reducer ~packages ~pos = function
   | `Include { inc_type; inc_name; inc_pos } -> (
       try
         let fname =
@@ -91,9 +93,7 @@ let includer_reducer ~pos = function
                          "Cannot include " ^ inc_name
                          ^ ": the standard library's directory is unknown." )))
             | `Package -> (
-                try
-                  Hooks.get Hooks.package_script
-                    ~file:(fst inc_pos).Lexing.pos_fname inc_name
+                try Hooks.get Hooks.package_script ~packages inc_name
                 with Failure message ->
                   raise (Term.Parse_error (inc_pos, message)))
             | (`Default | `Extra) as v -> (
@@ -115,20 +115,24 @@ let includer_reducer ~pos = function
           (fun () ->
             let lexbuf = Sedlexing.Utf8.from_channel ic in
             if fname <> "-" then Sedlexing.set_filename lexbuf fname;
-            try mk_expr ~fname program lexbuf
+            let packages =
+              if inc_type = `Package then fname :: packages else packages
+            in
+            try (packages, mk_expr ~fname program lexbuf)
             with (Parser.Error | Parsing.Parse_error) as exn ->
               let bt = Printexc.get_raw_backtrace () in
               raise (Includer_error (exn, lexbuf, bt)))
       with No_extra ->
-        Parsed_term.make ~pos
-          (`Block { Parsed_term.block_body = []; block_pos = pos }))
+        ( packages,
+          Parsed_term.make ~pos
+            (`Block { Parsed_term.block_body = []; block_pos = pos }) ))
 
 (* The included program is a `Block`. Its statements are concatenated into the
    including block, so a binding in an included file scopes over the code that
    follows the `%include`. *)
-let included_statements ~pos ast =
-  match (includer_reducer ~pos ast).Parsed_term.term with
-    | `Block b -> b.block_body
+let included_statements ~packages ~pos ast =
+  match includer_reducer ~packages ~pos ast with
+    | packages, { Parsed_term.term = `Block b; _ } -> (packages, b.block_body)
     | _ -> assert false
 
 (* `%package "foo"` is `def foo = ... end` around the content of the package, so
@@ -160,45 +164,48 @@ let package_binding ~pos ~name block_body =
 (** Expand every `%include` in [tm] and normalize `Inline_if` into `If`.
     Everything else is left alone: the recursion over the other constructors is
     [Parsed_term.map_children], with the block hook doing the splicing. *)
-let rec expand_term tm =
+let rec expand_term ?(packages = []) tm =
   let ast =
     match tm.Parsed_term.term with `Inline_if p -> `If p | ast -> ast
   in
   {
     tm with
     Parsed_term.term =
-      Parsed_term.map_children ~block:expand_block expand_term ast;
+      Parsed_term.map_children ~block:(expand_block ~packages)
+        (expand_term ~packages) ast;
   }
 
-and expand_block b =
+and expand_block ~packages b =
   {
     b with
     Parsed_term.block_body =
-      expand_statements ~restore_script_path:false b.Parsed_term.block_body;
+      expand_statements ~packages ~restore_script_path:false
+        b.Parsed_term.block_body;
   }
 
 (* The last statement of a block is its value, hence the one that must not be
    followed by anything. *)
-and expand_statements ~restore_script_path = function
+and expand_statements ~packages ~restore_script_path = function
   | [] -> []
-  | [stmt] -> expand_statement ~restore_script_path stmt
+  | [stmt] -> expand_statement ~packages ~restore_script_path stmt
   | stmt :: stmts ->
-      expand_statement ~restore_script_path:true stmt
-      @ expand_statements ~restore_script_path stmts
+      expand_statement ~packages ~restore_script_path:true stmt
+      @ expand_statements ~packages ~restore_script_path stmts
 
-and expand_statement ~restore_script_path stmt =
+and expand_statement ~packages ~restore_script_path stmt =
   match stmt.Parsed_term.stmt with
     | `Include { inc_type = `Package; inc_name; _ } as ast ->
         let pos = stmt.Parsed_term.stmt_pos in
+        let packages, block_body = included_statements ~packages ~pos ast in
         let block_body =
-          expand_statements ~restore_script_path:false
-            (included_statements ~pos ast)
+          expand_statements ~packages ~restore_script_path:false block_body
         in
         [package_binding ~pos ~name:inc_name block_body]
     | `Include _ as ast ->
         let pos = stmt.Parsed_term.stmt_pos in
+        let packages, included = included_statements ~packages ~pos ast in
         let included =
-          expand_statements ~restore_script_path (included_statements ~pos ast)
+          expand_statements ~packages ~restore_script_path included
         in
         (* The included file binds its own `liquidsoap.script.path`, which the
            splice would otherwise leave in scope for the rest of the including
@@ -212,4 +219,8 @@ and expand_statement ~restore_script_path stmt =
           in
           included @ [script_path_binding ~filename ~pos:(stop, stop)])
         else included
-    | _ -> [Parsed_term.map_statement ~block:expand_block expand_term stmt]
+    | _ ->
+        [
+          Parsed_term.map_statement ~block:(expand_block ~packages)
+            (expand_term ~packages) stmt;
+        ]

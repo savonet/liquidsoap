@@ -199,7 +199,8 @@ let eval () =
       | `Stdin | `Expr_or_file _ -> None)
     scripts
   |> Option.iter Packages.set_script;
-  load_dot_env ();
+  (* Asking for help must not read the directory it is asked from. *)
+  if scripts <> [] then load_dot_env ();
   let t = Sys.time () in
   try
     eval_script script;

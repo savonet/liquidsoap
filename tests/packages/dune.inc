@@ -75,6 +75,25 @@
   (diff expected/env_file.expected env_file.actual)))
 
 (rule
+ (target env_file_help.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:env_file_help.sh}))))
+
+(rule
+ (aliases test_packages_env_file_help citest)
+ (package liquidsoap)
+ (action
+  (diff expected/env_file_help.expected env_file_help.actual)))
+
+(rule
  (target file_protocol.actual)
  (deps
   helpers.sh
@@ -113,6 +132,25 @@
   (diff
    expected/git_auto_install_variable.expected
    git_auto_install_variable.actual)))
+
+(rule
+ (target git_default_hash.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:git_default_hash.sh}))))
+
+(rule
+ (aliases test_packages_git_default_hash citest)
+ (package liquidsoap)
+ (action
+  (diff expected/git_default_hash.expected git_default_hash.actual)))
 
 (rule
  (target git_install.actual)
@@ -286,6 +324,25 @@
   (diff expected/nested.expected nested.actual)))
 
 (rule
+ (target owner.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:owner.sh}))))
+
+(rule
+ (aliases test_packages_owner citest)
+ (package liquidsoap)
+ (action
+  (diff expected/owner.expected owner.actual)))
+
+(rule
  (target package_info.actual)
  (deps
   helpers.sh
@@ -322,6 +379,25 @@
  (package liquidsoap)
  (action
   (diff expected/refusals.expected refusals.actual)))
+
+(rule
+ (target repair.actual)
+ (deps
+  helpers.sh
+  %{bin:liquidsoap}
+  %{bin:liquidsoap-package-git}
+  %{bin:liquidsoap-package-github}
+  (package liquidsoap))
+ (action
+  (with-stdout-to
+   %{target}
+   (run sh %{dep:repair.sh}))))
+
+(rule
+ (aliases test_packages_repair citest)
+ (package liquidsoap)
+ (action
+  (diff expected/repair.expected repair.actual)))
 
 (rule
  (target simultaneous.actual)

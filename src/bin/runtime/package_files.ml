@@ -122,14 +122,15 @@ module Info = struct
   let dependency ~path name = function
     | `String src -> { src; checksum = None; skip_compatibility_check = false }
     | `Assoc fields -> (
-        match string_field ~path fields "src" with
-          | Some src ->
+        match List.assoc_opt "src" fields with
+          | Some (`String src) ->
               {
                 src;
                 checksum = string_field ~path fields "checksum";
                 skip_compatibility_check =
                   bool_field ~path fields "skipCompatibilityCheck";
               }
+          | Some _ -> invalid ~path "\"src\" must be a string."
           | None -> invalid ~path "package %S has no \"src\"." name)
     | _ -> invalid ~path "package %S must be a string or an object." name
 

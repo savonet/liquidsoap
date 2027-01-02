@@ -60,4 +60,16 @@ At script.liq, line 1:
 %package "refused"
 Error 3: Invalid package "../git:address": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
 exit: 1
+== control characters in an object
+At script.liq, line 1:
+%package "refused"
+
+Error 3: Invalid package "git:\027[2J": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
+exit: 1
+== control characters
+At script.liq, line 1:
+%package "refused"
+
+Error 3: Invalid package "git:\027[2J": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
+exit: 1
 -- stored: 0

@@ -25,4 +25,8 @@ try "no command" "nosuchprotocol:address"
 try "address read as an option" "git:--upload-pack=touch"
 try "no protocol" "some/file.liq"
 try "protocol with a path" "../git:address"
+printf '%s\n' '{"packages": {"refused": {"src": "git:\u001b[2J"}}}' > liq_pkg.json
+run "control characters in an object" --install-packages script.liq
+printf '%s\n' '{"packages": {"refused": "git:\u001b[2J"}}' > liq_pkg.json
+run "control characters" --install-packages script.liq
 installed
