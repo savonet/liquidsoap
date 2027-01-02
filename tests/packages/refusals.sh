@@ -10,7 +10,7 @@ git -C empty add .
 git -C empty commit -q -m empty
 
 try() {
-  printf '%%package "%s"\nprint("loaded")\n' "$2" > script.liq
+  write_script refused "$2"
   run "$1" --install-packages script.liq 2>&1 |
     sed -e '/^fatal: /d' -e '/^Please make sure/d' -e '/^and the repository/d' -e '/^$/d'
 }

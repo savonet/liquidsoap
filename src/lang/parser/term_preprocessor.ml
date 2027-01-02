@@ -131,6 +131,32 @@ let included_statements ~pos ast =
     | `Block b -> b.block_body
     | _ -> assert false
 
+(* `%package "foo"` is `def foo = ... end` around the content of the package, so
+   nothing else that it defines is visible. *)
+let package_binding ~pos ~name block_body =
+  (match List.rev block_body with
+    | { Parsed_term.stmt = `Expr _; _ } :: _ -> ()
+    | _ ->
+        raise
+          (Term.Parse_error
+             ( pos,
+               Printf.sprintf
+                 "The main.liq of package %s must end with a value, which is \
+                  what %%package \"%s\" defines."
+                 name name )));
+  Parser_helper.mk_stmt ~pos
+    (`Binding
+       {
+         Parsed_term.kind = `Def;
+         decoration = `None;
+         pat = { pat_pos = pos; pat_entry = `PVar [name] };
+         arglist = None;
+         cast = None;
+         def =
+           Parser_helper.mk ~pos
+             (`Block { Parsed_term.block_body; block_pos = pos });
+       })
+
 (** Expand every `%include` in [tm] and normalize `Inline_if` into `If`.
     Everything else is left alone: the recursion over the other constructors is
     [Parsed_term.map_children], with the block hook doing the splicing. *)
@@ -162,6 +188,13 @@ and expand_statements ~restore_script_path = function
 
 and expand_statement ~restore_script_path stmt =
   match stmt.Parsed_term.stmt with
+    | `Include { inc_type = `Package; inc_name; _ } as ast ->
+        let pos = stmt.Parsed_term.stmt_pos in
+        let block_body =
+          expand_statements ~restore_script_path:false
+            (included_statements ~pos ast)
+        in
+        [package_binding ~pos ~name:inc_name block_body]
     | `Include _ as ast ->
         let pos = stmt.Parsed_term.stmt_pos in
         let included =

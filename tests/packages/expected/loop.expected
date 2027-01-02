@@ -1,12 +1,12 @@
 == two packages
-At WORK/b/main.liq, line 1:
+At WORK/a/../b/main.liq, line 1:
 %package "a"
 
 Error 3: Package a cannot be loaded here: it loads the package that needs it.
 exit: 1
 == one package
-At WORK/a/main.liq, line 1:
-%package "file:WORK/a"
+At a/main.liq, line 1:
+%package "a"
 
-Error 3: Package file:WORK/a cannot be loaded here: it loads the package that needs it.
+Error 3: Package a cannot be loaded here: it loads the package that needs it.
 exit: 1

@@ -9,7 +9,7 @@ commit_package up v2 "hello v2"
 for version in v1 v2; do
   mkdir $version
   echo '{"packages": {"up": "git:file://'"$work/up#tag=$version"'"}}' > $version/liq_pkg.json
-  printf '%%package "up"\nhello()\n' > $version/script.liq
+  printf '%%package "up"\nup()\n' > $version/script.liq
   run "install $version" --install-packages $version/script.liq
 done
 run "run v1" v1/script.liq

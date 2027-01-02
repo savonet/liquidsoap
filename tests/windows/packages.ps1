@@ -10,9 +10,9 @@ function Check($what) {
   if ($LASTEXITCODE -ne 0) { Write-Host "$what failed."; exit 1 }
 }
 
-Set-Content "$work\nested\main.liq" '%include "lib/hello.liq"'
+Set-Content "$work\nested\main.liq" "%include `"lib/hello.liq`"`nhello"
 Set-Content "$work\nested\lib\hello.liq" 'def hello() = print("hello from nested") end'
-Set-Content "$work\outer\main.liq" '%package "nested"'
+Set-Content "$work\outer\main.liq" "%package `"nested`"`nnested"
 Set-Content "$work\outer\liq_pkg.json" "{`"packages`": {`"nested`": `"file:$url/nested`"}}"
 Set-Location "$work\outer"
 git init -q; Check "git init"
@@ -23,7 +23,7 @@ git tag v1; Check "git tag"
 Set-Location "$work\radio"
 $env:LIQ_CACHE_USER_DIR = "$work\cache"
 & $Liquidsoap --add-package outer "git:file:///$url/outer#tag=v1"; Check "--add-package"
-Set-Content script.liq "%package `"outer`"`nhello()`noutput.dummy(blank())`nthread.run(delay=0.1, shutdown)"
+Set-Content script.liq "%package `"outer`"`nouter()`noutput.dummy(blank())`nthread.run(delay=0.1, shutdown)"
 
 function Run($what) {
   $output = & $Liquidsoap --no-cache @args script.liq 2>&1 | Out-String

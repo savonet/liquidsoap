@@ -51,21 +51,24 @@ mkdir bin
 cat > bin/liquidsoap-package-env << 'S'
 #!/bin/sh
 echo "print('$1 installed with [${PLAIN-unset}] [${NESTED-unset}]')" > "$2/main.liq"
-[ "$1" = nested ] || echo '%package "env:nested"' >> "$2/main.liq"
+if [ "$1" != nested ]; then
+  printf '%%package "nested"\n()\n' >> "$2/main.liq"
+  echo '{"packages": {"nested": "env:nested"}}' > "$2/liq_pkg.json"
+fi
 echo 'NESTED=nested' > "$2/.env"
 echo "{\"url\": \"env:$1\"}"
 S
 chmod +x bin/*
 export PATH="$work/bin:$PATH"
-echo '%package "env:outer"' > scripts/script.liq
+(cd scripts && write_script outer env:outer)
 run "install" --install-packages scripts/script.liq
 run "run" scripts/script.liq
 
 cd scripts || exit 1
-run "add" --add-package env:added
-run "add without the file" --no-dotenv --add-package env:bare
+run "add" --add-package added env:added
+run "add without the file" --no-dotenv --add-package bare env:bare
 grep -h bare "$store"/*/main.liq
-echo '%package "env:added"' > script.liq
+echo '%package "added"' > script.liq
 run "run" script.liq
 
 cd ..

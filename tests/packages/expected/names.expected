@@ -66,10 +66,18 @@ exit: 1
 At script.liq, line 1:
 %package "../up"
 
-Error 3: Invalid package name "../up": only letters, digits, "_", "-" and "." are allowed.
+Error 3: Invalid package name "../up": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
 exit: 1
-== no address
-liquidsoap: package hello has no address.
+== an address
+At script.liq, line 1:
+%package "git:address"
+
+Error 3: Invalid package name "git:address": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
+exit: 1
+== add without a name
+== add with a bad name
+Invalid package name "my-package": a name declared in liq_pkg.json is expected, made of letters, digits and "_".
+exit: 1
 == no src
 At script.liq, line 1:
 %package "hello"

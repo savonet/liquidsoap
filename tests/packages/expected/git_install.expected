@@ -1,18 +1,18 @@
 == not installed
 At script.liq, line 1:
-%package "git:file://WORK/up#tag=v1"
+%package "up"
 
 Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages script.liq
 exit: 1
 == not installed, check
 At script.liq, line 1:
-%package "git:file://WORK/up#tag=v1"
+%package "up"
 
 Error 3: Package git:file://WORK/up#tag=v1 is not installed. Run: liquidsoap --install-packages script.liq
 exit: 1
 == not locked
 At script.liq, line 1:
-%package "git:file://WORK/up#tag=v1"
+%package "up"
 
 Error 3: Package git:file://WORK/up#tag=v1 is not in liq_lock.json. Run: liquidsoap --install-packages script.liq
 exit: 1
@@ -51,7 +51,7 @@ exit: 1
 == add again
 Installing package git:file://WORK/up#tag=v1...
 Installed in WORK/cache/packages/ID
-%package "git:file://WORK/up#tag=v1"
+%package "up"
 exit: 0
 == run
 moved tag
@@ -59,7 +59,7 @@ No output defined, nothing to do.
 exit: 1
 == commit, not locked
 At script.liq, line 1:
-%package "git:file://WORK/up#path=lib&commit=COMMIT"
+%package "up"
 
 Error 3: Package git:file://WORK/up#path=lib&commit=COMMIT is not in liq_lock.json. Run: liquidsoap --install-packages script.liq
 exit: 1

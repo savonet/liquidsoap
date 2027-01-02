@@ -226,12 +226,12 @@ let lang_doc name =
       try Lang_string.kprint_string ~pager:true (Doc.Value.print name)
       with Not_found -> Printf.printf "Plugin not found!\n%!")
 
-let add_package ?name src =
+let add_package ~name src =
   load_dot_env ();
   Packages.install_mode := `Always;
   (* Loading the package installs the ones it needs. *)
   let load directive = ignore (Runtime.parse directive) in
-  match Packages.add ?name ~load src with
+  match Packages.add ~name ~load src with
     | directive ->
         Printf.printf "%s\n%!" directive;
         exit 0
@@ -256,13 +256,15 @@ let clear fn =
         Printf.eprintf "%s: %s\n%!" path (Unix.error_message error);
         exit 1
 
-(* [--add-package] takes an optional name before the address. *)
-let add_package_option argument =
+(* [--add-package] takes two arguments. *)
+let add_package_option name =
   let next = !Arg.current + 2 in
-  if String.contains argument ':' then add_package argument
-  else if next < Array.length Shebang.argv then
-    add_package ~name:argument Shebang.argv.(next)
-  else raise (Arg.Bad (Printf.sprintf "package %s has no address" argument))
+  if next < Array.length Shebang.argv then add_package ~name Shebang.argv.(next)
+  else
+    raise
+      (Arg.Bad
+         "--add-package needs a name and an address, e.g. audioscrobbler \
+          github:user/repository#tag=v1.0.0")
 
 let process_request s =
   with_toplevel (fun () ->
@@ -348,9 +350,8 @@ let options =
        ( ["--add-package"],
          Arg.String add_package_option,
          "Install a package, e.g. audioscrobbler \
-          github:user/repository#tag=v1.0.0. With a name, declare it in \
-          liq_pkg.json. Lock it in liq_lock.json and print the line that loads \
-          it in a script." );
+          github:user/repository#tag=v1.0.0. Declare it in liq_pkg.json, lock \
+          it in liq_lock.json and print the line that loads it in a script." );
        ( ["--install-packages"],
          Arg.Unit
            (fun () ->

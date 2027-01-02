@@ -6,7 +6,7 @@
 # Used where it is, without installing it.
 mkdir -p radio package/nested
 echo 'print("first")' > package/main.liq
-echo '%package "file:../package"' > radio/script.liq
+(cd radio && write_script package file:../package)
 run "run" radio/script.liq
 echo 'print("edited")' > package/main.liq
 run "edited" radio/script.liq
@@ -18,17 +18,17 @@ installed
 
 # A relative path starts from the package that needs it.
 echo '{"packages": {"nested": "file:nested"}}' > package/liq_pkg.json
-echo '%package "nested"' > package/main.liq
+printf '%%package "nested"\nnested\n' > package/main.liq
 echo 'print("nested")' > package/nested/main.liq
 run "nested" radio/script.liq
-printf '%%package "file:%s/package"\n' "$work" > radio/script.liq
+(cd radio && write_script package "file:$work/package")
 run "absolute" radio/script.liq
 
 cd radio || exit 1
 run "add" --add-package package file:../package
 cat liq_pkg.json
-run "no main.liq" --add-package file:..
-run "no directory" --add-package file:nowhere
+run "no main.liq" --add-package other file:..
+run "no directory" --add-package other file:nowhere
 echo '{"packages": {"package": {"src": "file:../package", "checksum": "abc"}}}' > liq_pkg.json
 echo '%package "package"' > script.liq
 run "checksum" script.liq

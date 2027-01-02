@@ -6,6 +6,7 @@ bin
 cache
 here
 liq_lock.json
+liq_pkg.json
 output.log
 script.liq
 == our command replaced
@@ -15,7 +16,7 @@ exit: 0
 == relative path
 Installing package here:address...
 At script.liq, line 1:
-%package "here:address"
+%package "here"
 
 Error 3: Packages in "here:" need the command liquidsoap-package-here, which was not found.
 exit: 1

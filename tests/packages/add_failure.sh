@@ -14,7 +14,7 @@ commit up v2
 run "add again" --add-package up "git:file://$work/up#branch=main"
 cmp liq_pkg.json before_pkg.json
 cmp liq_lock.json before_lock.json
-printf '%%package "up"\nhello()\n' > script.liq
+printf '%%package "up"\nup()\n' > script.liq
 run "run" script.liq
 
 mkdir new

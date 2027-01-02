@@ -16,6 +16,6 @@ run "add" --add-package hello "github:user/repository#tag=v1"
 printf '%%package "hello"\nhello()\n' > script.liq
 run "run" script.liq
 normalize < liq_lock.json
-run "directory" --add-package "github:user/repository#tag=v1&path=lib"
-run "not a repository" --add-package github:user
-run "a URL" --add-package github:https://github.com/user/repository
+run "directory" --add-package other "github:user/repository#tag=v1&path=lib"
+run "not a repository" --add-package other github:user
+run "a URL" --add-package other github:https://github.com/user/repository

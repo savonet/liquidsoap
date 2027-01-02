@@ -8,26 +8,26 @@ commit_package all/one v1 "hello from one"
 rm -rf all/one/.git
 mkdir -p all/more
 git init -q all
-echo '%package "one"' > all/more/main.liq
+printf '%%package "one"\none\n' > all/more/main.liq
 echo '{"packages": {"one": "git:file://'"$work"'/all#tag=v1&path=one"}}' > all/more/liq_pkg.json
 mkdir -p all/deep
 mv all/more all/deep/two
 commit all v1
 
 run "one" --add-package one "git:file://$work/all#tag=v1&path=one"
-printf '%%package "one"\nhello()\n' > script.liq
+printf '%%package "one"\none()\n' > script.liq
 run "run" script.liq
 ls "$store"/*
 
 run "two" --add-package two "git:file://$work/all#tag=v1&path=deep/two"
-printf '%%package "two"\nhello()\n' > script.liq
+printf '%%package "two"\ntwo()\n' > script.liq
 run "run" script.liq
 normalize < liq_lock.json
 
 rm -rf "$store"
 run "from the lock" --auto-install-packages script.liq
 
-run "root without main.liq" --add-package "git:file://$work/all#tag=v1"
-run "no such directory" --add-package "git:file://$work/all#tag=v1&path=nope" | grep -v '^fatal'
-run "outside" --add-package "git:file://$work/all#tag=v1&path=../all" | grep -v '^fatal'
+run "root without main.liq" --add-package other "git:file://$work/all#tag=v1"
+run "no such directory" --add-package other "git:file://$work/all#tag=v1&path=nope" | grep -v '^fatal'
+run "outside" --add-package other "git:file://$work/all#tag=v1&path=../all" | grep -v '^fatal'
 installed

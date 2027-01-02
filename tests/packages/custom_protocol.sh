@@ -15,14 +15,14 @@ sed -e 's/echo command/replaced git/' -e 's/echo:/git:/' bin/liquidsoap-package-
 chmod +x bin/* here/*
 export PATH="$work/bin:$PATH"
 
-echo '%package "echo:some $(touch pwned) address"' > script.liq
+write_script echoed 'echo:some $(touch pwned) address'
 run "custom command" --install-packages script.liq
 ls
-echo '%package "git:anything"' > script.liq
+write_script echoed git:anything
 run "our command replaced" --install-packages script.liq
 
 # A command is never taken from the current directory.
 cd here || exit 1
-echo '%package "here:address"' > script.liq
+write_script here here:address
 PATH=".::$PATH"
 run "relative path" --install-packages script.liq

@@ -50,7 +50,7 @@ cat liq_pkg.json
 installed
 
 try() {
-  run "printed $1" --add-package "bad:$1"
+  run "printed $1" --add-package bad "bad:$1"
 }
 try 'text'
 try '[1]'

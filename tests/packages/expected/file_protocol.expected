@@ -6,6 +6,7 @@ exit: 1
 edited
 No output defined, nothing to do.
 exit: 1
+liq_pkg.json
 script.liq
 no cache
 == install

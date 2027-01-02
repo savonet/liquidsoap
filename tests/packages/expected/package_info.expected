@@ -1,6 +1,6 @@
 == title and description
 Hello - 1.2 - Says [31m hello
-%package "file:WORK/package"
+%package "hello"
 exit: 0
 == min, this version
 loaded
@@ -12,9 +12,9 @@ No output defined, nothing to do.
 exit: 1
 == min, later
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: Package file:WORK/package needs liquidsoap 99.0 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
+Error 3: Package hello needs liquidsoap 99.0 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
 exit: 1
 == max, this version
 loaded
@@ -26,9 +26,9 @@ No output defined, nothing to do.
 exit: 1
 == max, earlier
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: Package file:WORK/package needs liquidsoap 1.4 or earlier. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
+Error 3: Package hello needs liquidsoap 1.4 or earlier. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
 exit: 1
 == both
 loaded
@@ -36,21 +36,15 @@ No output defined, nothing to do.
 exit: 1
 == no title
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: Package file:WORK/package needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
+Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
 exit: 1
 == check
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: Package file:WORK/package needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
-exit: 1
-== declared, address in the script
-At script.liq, line 1:
-%package "file:WORK/package"
-
-Error 3: Package file:WORK/package needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
+Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
 exit: 1
 == skipped
 loaded
@@ -63,10 +57,10 @@ At script.liq, line 1:
 Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
 exit: 1
 == nested, not skipped
-At WORK/outer/main.liq, line 1:
+At outer/main.liq, line 1:
 %package "hello"
 
-Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. It is needed by WORK/outer/liq_pkg.json.
+Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. It is needed by ./outer/liq_pkg.json.
 exit: 1
 == nested, skipped
 loaded
@@ -74,25 +68,25 @@ No output defined, nothing to do.
 exit: 1
 == syntax error
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: Package file:WORK/package needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
+Error 3: Package hello needs liquidsoap 99 or later. This is liquidsoap VERSION. To use it anyway, declare it with "skipCompatibilityCheck": true in ./liq_pkg.json.
 exit: 1
 == not a version
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: WORK/package/liq_pkg.json: "min" must be a version such as "2.5" or "2.5.0", not "latest".
+Error 3: ./package/liq_pkg.json: "min" must be a version such as "2.5" or "2.5.0", not "latest".
 exit: 1
 == not a string
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: WORK/package/liq_pkg.json: "title" must be a string.
+Error 3: ./package/liq_pkg.json: "title" must be a string.
 exit: 1
 == not json
 At script.liq, line 1:
-%package "file:WORK/package"
+%package "hello"
 
-Error 3: WORK/package/liq_pkg.json: this is not valid JSON.
+Error 3: ./package/liq_pkg.json: this is not valid JSON.
 exit: 1

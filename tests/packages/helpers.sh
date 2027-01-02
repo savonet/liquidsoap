@@ -21,11 +21,18 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.org
 
-# commit_package REPOSITORY TAG MESSAGE: a package whose hello() prints MESSAGE.
+# write_script NAME SOURCE: a script loading a package.
+write_script() {
+  echo "{\"packages\": {\"$1\": \"$2\"}}" > liq_pkg.json
+  echo "%package \"$1\"" > script.liq
+}
+
+# commit_package REPOSITORY TAG MESSAGE: a package that is a function printing
+# MESSAGE.
 commit_package() {
   [ -d "$1" ] || git init -q "$1"
   mkdir -p "$1/lib"
-  echo '%include "lib/hello.liq"' > "$1/main.liq"
+  printf '%%include "lib/hello.liq"\nhello\n' > "$1/main.liq"
   echo "def hello() = print(\"$3\") end" > "$1/lib/hello.liq"
   commit "$1" "$2"
 }

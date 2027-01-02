@@ -5,7 +5,8 @@
 
 commit_package up v1 "hello v1"
 source="git:file://$work/up#tag=v1"
-printf '%%package "%s"\nhello()\n' "$source" > script.liq
+write_script up "$source"
+echo "up()" >> script.liq
 
 run "not installed" script.liq
 run "not installed, check" --check script.liq
@@ -25,14 +26,14 @@ run "moved tag, run" script.liq
 mv up gone
 run "no repository" script.liq
 mv gone up
-run "add again" --add-package "$source"
+run "add again" --add-package up "$source"
 run "run" script.liq
 
 # A full commit in the script still goes through the lock.
 rm -rf "$store" liq_lock.json
 echo 'print("in lib")' > up/lib/main.liq
 commit up v2
-printf '%%package "git:file://%s/up#path=lib&commit=%s"\n' "$work" "$(commit_of up)" > script.liq
+write_script up "git:file://$work/up#path=lib&commit=$(commit_of up)"
 run "commit, not locked" --auto-install-packages script.liq
 run "commit, install" --install-packages script.liq
 rm -rf "$store"

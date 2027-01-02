@@ -345,29 +345,28 @@ let local_dir ~owner src =
 
 let is_local src = (parse src).protocol = "file"
 
+(* [%package "foo"] defines the variable [foo]. *)
 let check_name name =
   let is_valid = function
-    | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '-' | '.' -> true
+    | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' -> true
     | _ -> false
   in
-  if name = "" || name.[0] = '.' || not (String.for_all is_valid name) then
+  let starts_with_digit = name <> "" && name.[0] >= '0' && name.[0] <= '9' in
+  if name = "" || starts_with_digit || not (String.for_all is_valid name) then
     Printf.ksprintf failwith
-      "Invalid package name %S: only letters, digits, \"_\", \"-\" and \".\" \
-       are allowed."
+      "Invalid package name %S: a name declared in liq_pkg.json is expected, \
+       made of letters, digits and \"_\"."
       name
 
 (* Returns what [%package] designates in a file of [owner]. *)
 let find ~owner name =
-  if String.contains name ':' then
-    { Info.src = name; checksum = None; skip_compatibility_check = false }
-  else (
-    check_name name;
-    let dir = owner_dir owner in
-    match List.assoc_opt name (Info.packages (Info.load dir)) with
-      | Some dependency -> dependency
-      | None ->
-          Printf.ksprintf failwith "Package %S is not declared in %s." name
-            (Info.path dir))
+  check_name name;
+  let dir = owner_dir owner in
+  match List.assoc_opt name (Info.packages (Info.load dir)) with
+    | Some dependency -> dependency
+    | None ->
+        Printf.ksprintf failwith "Package %S is not declared in %s." name
+          (Info.path dir)
 
 (* Done each time the package is loaded: liquidsoap may have changed since it
    was installed. *)
@@ -428,19 +427,17 @@ let package_script ~file name =
   let owner = owner_of_file file in
   let dependency = find ~owner name in
   let dir = load ~owner dependency in
-  if owner = `Script && name <> dependency.Info.src then used := name :: !used;
+  if owner = `Script then used := name :: !used;
   check_loop ~owner ~name dir;
   if not dependency.Info.skip_compatibility_check then
     check_compatibility ~owner ~name dir;
   if not (List.mem dir !loaded) then loaded := dir :: !loaded;
   main_script dir
 
-let add ?name ~load src =
-  Option.iter check_name name;
+let add ~name ~load src =
+  check_name name;
   let dir = script_dir () in
-  let directive =
-    Printf.sprintf "%%package \"%s\"" (Option.value ~default:src name)
-  in
+  let directive = Printf.sprintf "%%package \"%s\"" name in
   exclusively (fun () ->
       restore_on_failure
         [Info.path dir; Lock.path dir]
@@ -452,7 +449,7 @@ let add ?name ~load src =
               Lock.add ~dir src resolved;
               (Option.get (installed_dir resolved), resolved.Lock.checksum))
           in
-          Option.iter (fun name -> Info.declare ~dir ~name ~checksum src) name;
+          Info.declare ~dir ~name ~checksum src;
           Option.iter (Printf.eprintf "%s\n%!")
             (Info.summary (Info.load package_dir));
           load directive;

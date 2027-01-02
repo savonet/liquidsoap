@@ -2,62 +2,62 @@
 Installing package git:file://WORK/up#commit=0123456789...
 "0123456789" is not a full commit hash, in lowercase.
 At script.liq, line 1:
-%package "git:file://WORK/up#commit=0123456789"
+%package "refused"
 Error 3: Could not install package git:file://WORK/up#commit=0123456789.
 exit: 1
 == unknown commit
 Installing package git:file://WORK/up#commit=COMMIT...
 git fetch failed.
 At script.liq, line 1:
-%package "git:file://WORK/up#commit=COMMIT"
+%package "refused"
 Error 3: Could not install package git:file://WORK/up#commit=COMMIT.
 exit: 1
 == no repository
 Installing package git:file://WORK/nowhere#commit=COMMIT...
 git fetch failed.
 At script.liq, line 1:
-%package "git:file://WORK/nowhere#commit=COMMIT"
+%package "refused"
 Error 3: Could not install package git:file://WORK/nowhere#commit=COMMIT.
 exit: 1
 == git transport running a command
 Installing package git:ext::sh://x#commit=COMMIT...
 git fetch failed.
 At script.liq, line 1:
-%package "git:ext::sh://x#commit=COMMIT"
+%package "refused"
 Error 3: Could not install package git:ext::sh://x#commit=COMMIT.
 exit: 1
 == no main.liq
 Installing package git:file://WORK/empty#commit=COMMIT...
 At script.liq, line 1:
-%package "git:file://WORK/empty#commit=COMMIT"
+%package "refused"
 Error 3: Package git:file://WORK/empty#commit=COMMIT has no main.liq.
 exit: 1
 == SHA-256 commit
 Installing package git:file://WORK/up#commit=COMMIT...
 "COMMIT" is not a full commit hash, in lowercase.
 At script.liq, line 1:
-%package "git:file://WORK/up#commit=COMMIT"
+%package "refused"
 Error 3: Could not install package git:file://WORK/up#commit=COMMIT.
 exit: 1
 == no command
 Installing package nosuchprotocol:address...
 At script.liq, line 1:
-%package "nosuchprotocol:address"
+%package "refused"
 Error 3: Packages in "nosuchprotocol:" need the command liquidsoap-package-nosuchprotocol, which was not found.
 exit: 1
 == address read as an option
 At script.liq, line 1:
-%package "git:--upload-pack=touch"
+%package "refused"
 Error 3: Invalid package "git:--upload-pack=touch": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
 exit: 1
 == no protocol
 At script.liq, line 1:
-%package "some/file.liq"
-Error 3: Invalid package name "some/file.liq": only letters, digits, "_", "-" and "." are allowed.
+%package "refused"
+Error 3: Invalid package "some/file.liq": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
 exit: 1
 == protocol with a path
 At script.liq, line 1:
-%package "../git:address"
+%package "refused"
 Error 3: Invalid package "../git:address": expected "protocol:address", e.g. "github:user/repository#tag=v1.0.0".
 exit: 1
 -- stored: 0

@@ -72,12 +72,12 @@ exit: 1
 == add
 Installing package env:added...
 Installed in WORK/cache/packages/ID
-%package "env:added"
+%package "added"
 exit: 0
 == add without the file
 Installing package env:bare...
 Installed in WORK/cache/packages/ID
-%package "env:bare"
+%package "bare"
 exit: 0
 print('bare installed with [unset] [unset]')
 == run

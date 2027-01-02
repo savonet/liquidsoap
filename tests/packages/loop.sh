@@ -4,12 +4,13 @@
 . ./helpers.sh
 
 mkdir a b
-printf '%%package "b"\n' > a/main.liq
-printf '%%package "a"\n' > b/main.liq
-echo '{"packages": {"b": "file:'"$work"'/b"}}' > a/liq_pkg.json
+printf '%%package "b"\nb\n' > a/main.liq
+printf '%%package "a"\na\n' > b/main.liq
+echo '{"packages": {"b": "file:../b"}}' > a/liq_pkg.json
 echo '{"packages": {"a": "file:'"$work"'/a"}}' > b/liq_pkg.json
-printf '%%package "file:%s/a"\n' "$work" > script.liq
+write_script a file:a
 run "two packages" --install-packages script.liq
 
-printf '%%package "file:%s/a"\n' "$work" > a/main.liq
+printf '%%package "a"\na\n' > a/main.liq
+echo '{"packages": {"a": "file:."}}' > a/liq_pkg.json
 run "one package" --install-packages script.liq

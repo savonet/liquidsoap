@@ -9,8 +9,8 @@ commit_package foo v2 "foo v2"
 for package in a b; do
   git init -q $package
   mkdir $package/lib
-  echo '%include "lib/module.liq"' > $package/main.liq
-  printf '%%package "foo"\ndef %s() = hello() end\n' $package > $package/lib/module.liq
+  printf '%%include "lib/module.liq"\n%s\n' $package > $package/main.liq
+  printf '%%package "foo"\ndef %s() = foo() end\n' $package > $package/lib/module.liq
 done
 echo '{"packages": {"foo": "git:file://'"$work"'/foo#tag=v1"}}' > a/liq_pkg.json
 echo '{"packages": {"foo": "git:file://'"$work"'/foo#tag=v2"}}' > b/liq_pkg.json

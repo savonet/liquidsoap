@@ -28,7 +28,10 @@ echo '%package "nope"' > script.liq
 run "not declared" script.liq
 echo '%package "../up"' > script.liq
 run "not a name" script.liq
-run "no address" --add-package hello | sed -n "1,2p"
+echo '%package "git:address"' > script.liq
+run "an address" script.liq
+run "add without a name" --add-package "git:file://$work/up#tag=v1" | sed -n "1p"
+run "add with a bad name" --add-package my-package "git:file://$work/up#tag=v1"
 echo '{"packages": {"hello": {}}}' > liq_pkg.json
 echo '%package "hello"' > script.liq
 run "no src" script.liq

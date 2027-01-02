@@ -5,7 +5,8 @@
 
 commit_package up v1 "hello v1"
 mkdir scripts
-printf '%%package "git:file://%s/up#commit=%s"\nhello()\n' "$work" "$(commit_of up)" > scripts/script.liq
+commit=$(commit_of up)
+(cd scripts && write_script up "git:file://$work/up#commit=$commit" && echo "up()" >> script.liq)
 
 run "lock" --install-packages scripts/script.liq
 rm -rf "$store"

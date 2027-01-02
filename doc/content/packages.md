@@ -1,11 +1,11 @@
 # Packages
 
-A package is a directory of liquidsoap scripts that somebody else maintains. Once it is installed, a script loads it by name:
+A package is a directory of liquidsoap scripts that somebody else maintains. Once it is installed, a script loads it by name, which defines a variable:
 
 ```liquidsoap
 %package "audioscrobbler"
 
-# What the package defines can be used from here.
+audioscrobbler.submit(username="me", password="secret", metadata)
 ```
 
 ## Using a package
@@ -23,7 +23,7 @@ It installs the package and prints the line to add to your script. It also write
 
 Keep both files with your script, in version control for instance.
 
-Without a name, `--add-package` leaves `liq_pkg.json` alone and the script uses the address: `%package "github:user/audioscrobbler#tag=v1.0.0"`.
+You choose the name. It must be a valid variable name: `my_package`, not `my-package`.
 
 ### Installing on another machine
 
@@ -83,7 +83,7 @@ The same file describes a script, or a package for the people who use it:
 - Everything is optional. Unknown fields are ignored.
 - `title`, `version` and `description` are shown by `--add-package`.
 - `liquidsoap` is the oldest and the newest version that the package supports. With `"max": "2.6"`, all the 2.6.x versions are supported.
-- `packages` are the names that `%package` can use. Liquidsoap refuses a package that does not support its version, unless `skipCompatibilityCheck` is set. A package loaded by its address is always checked.
+- `packages` are the names that `%package` can use. Liquidsoap refuses a package that does not support its version, unless `skipCompatibilityCheck` is set.
 - `checksum`, next to `src`, is the checksum that the package must have, even the first time it is installed. With `git:` and `github:`, `#commit=` in the address does the same. It cannot be used with `file:`.
 
 `--check` and `--install-packages` warn about the packages that are declared but not used by the script.
@@ -164,38 +164,25 @@ echo "{\"url\": \"s3:$1\", \"checksum\": \"$checksum\"}"
 
 Put a `main.liq` at the root of a git repository, or in a directory of it, and push a tag. Add a `liq_pkg.json` to describe the package and the ones it needs.
 
-**`main.liq` should define one thing: a module named after the package.** Everything else that it defines is also visible in the script that loads it, and could replace something there. Liquidsoap does not enforce this.
+`main.liq` must end with a value, usually a module. This is what the name designates in the script:
 
 ```liquidsoap
-def audioscrobbler =
-  # Only visible here.
-  api_url = "https://ws.audioscrobbler.com/2.0/"
-  {url = api_url}
-end
+api_url = "https://ws.audioscrobbler.com/2.0/"
+
+let audioscrobbler = ()
 
 def audioscrobbler.submit(~username, ~password, metadata) =
   # ...
 end
+
+audioscrobbler
 ```
 
-Load the packages that yours needs inside the definition, for the same reason:
+Nothing else is visible in the script, here `api_url`: `%package "audioscrobbler"` is the same as `def audioscrobbler = ... end` around the content of `main.liq`. This also means that a package cannot add anything to an existing module such as `radio`. The script can, with `let radio.foo = foo`.
 
-```liquidsoap
-def audioscrobbler =
-  %package "foo"
-  let audioscrobbler = ()
-  def audioscrobbler.submit(~username, ~password, metadata) =
-    foo.request(username, password, metadata)
-  end
-  audioscrobbler
-end
-```
+`main.liq` can use `%include` for the other files of the package, and `%package` for the packages it needs. Each package has its own `packages`, and decides for them:
 
-The script does not see this `foo`, and can use another version of it under the same name.
-
-`main.liq` can also use `%include` for the other files of the package. Each package has its own `packages`, and decides for them:
-
-- Two packages can use the same name for different packages, or for different versions of one package.
+- Two packages can use the same name for different packages, or for different versions of one package. Each gets its own, and so does the script.
 - A package is checked against the `skipCompatibilityCheck` of the package that needs it, not the one of the script.
 - Their versions are kept in the `liq_lock.json` of the script. The one of a package is ignored.
 
